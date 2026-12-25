@@ -16,18 +16,22 @@ void main() {
   for (final size in sizes) {
     for (final scale in [1.0, 1.3]) {
       for (final e in pages.entries) {
-        testWidgets('${e.key} fits ${size.width.toInt()}px @${scale}x', (tester) async {
+        testWidgets('${e.key} fits ${size.width.toInt()}px @${scale}x', (
+          tester,
+        ) async {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
-          await tester.pumpWidget(MaterialApp(
-            theme: ThemeData(useMaterial3: true),
-            home: MediaQuery.withClampedTextScaling(
-              minScaleFactor: scale,
-              maxScaleFactor: scale,
-              child: e.value,
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(useMaterial3: true),
+              home: MediaQuery.withClampedTextScaling(
+                minScaleFactor: scale,
+                maxScaleFactor: scale,
+                child: e.value,
+              ),
             ),
-          ));
+          );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
         });

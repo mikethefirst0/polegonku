@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
+import 'package:opennutritracker/features/lazy/insights.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/lazy/food_myths.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
@@ -18,6 +21,8 @@ class LazyPage extends StatefulWidget {
 
 class _LazyPageState extends State<LazyPage> {
   List<TrendPoint> _trend = [];
+  AdaptiveTdee? _tdee;
+  List<CalorieSource> _sources = [];
 
   @override
   void initState() {
@@ -28,9 +33,39 @@ class _LazyPageState extends State<LazyPage> {
   Future<void> _loadWeights() async {
     final entries = await locator<GetWeightLogUsecase>().getAllEntries();
     if (!mounted) return;
-    setState(
-      () => _trend = emaTrend([for (final e in entries) (e.date, e.weightKg)]),
-    );
+    final trend = emaTrend([for (final e in entries) (e.date, e.weightKg)]);
+    setState(() => _trend = trend);
+    try {
+      final now = DateTime.now();
+      final days = await locator<GetTrackedDayUsecase>().getTrackedDaysByRange(
+        now.subtract(const Duration(days: 28)),
+        now,
+      );
+      final intakeUc = locator<GetIntakeUsecase>();
+      final items = <(String, DateTime, double)>[];
+      for (var i = 0; i < 7; i++) {
+        final day = now.subtract(Duration(days: i));
+        for (final list in await Future.wait([
+          intakeUc.getBreakfastIntakeByDay(day),
+          intakeUc.getLunchIntakeByDay(day),
+          intakeUc.getDinnerIntakeByDay(day),
+          intakeUc.getSnackIntakeByDay(day),
+        ])) {
+          for (final it in list) {
+            items.add((it.meal.name ?? '', it.dateTime, it.totalKcal));
+          }
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _tdee = adaptiveTdee([
+          for (final d in days) (d.day, d.caloriesTracked),
+        ], trend);
+        _sources = topCalorieSources(items);
+      });
+    } catch (_) {
+      // Аналитика необязательна: при ошибке данных вкладка работает без неё.
+    }
   }
 
   @override
@@ -48,6 +83,14 @@ class _LazyPageState extends State<LazyPage> {
             children: [
               _WeightTrendCard(trend: _trend),
               const SizedBox(height: 12),
+              if (_tdee != null) ...[
+                _TdeeCard(tdee: _tdee!),
+                const SizedBox(height: 12),
+              ],
+              if (_sources.isNotEmpty) ...[
+                _SwapsCard(sources: _sources),
+                const SizedBox(height: 12),
+              ],
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.photo_camera_outlined),
@@ -211,4 +254,66 @@ class _NavTile extends StatelessWidget {
           Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)),
     ),
   );
+}
+
+class _TdeeCard extends StatelessWidget {
+  final AdaptiveTdee tdee;
+  const _TdeeCard({required this.tdee});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final target = (tdee.tdee - 400).round();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Ваш расход по факту', style: t.titleMedium),
+            const SizedBox(height: 8),
+            Text('≈ ${tdee.tdee.round()} ккал/день', style: t.headlineSmall),
+            Text(
+              'По ${tdee.loggedDays} дням дневника и тренду веса. В среднем вы съедали ${tdee.avgIntake.round()} ккал.',
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Для снижения около 0,4 кг в неделю: примерно $target ккал в день.',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SwapsCard extends StatelessWidget {
+  final List<CalorieSource> sources;
+  const _SwapsCard({required this.sources});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Где проще всего сэкономить', style: t.titleMedium),
+            const Text(
+              'Топ-3 источника калорий за 7 дней. Без запретов, только замены.',
+            ),
+            for (final s in sources)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.swap_horiz),
+                title: Text('${s.name} — ${s.weeklyKcal.round()} ккал/нед'),
+                subtitle: Text(s.tip),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

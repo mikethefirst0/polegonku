@@ -125,7 +125,7 @@
   "alphaVersionName": "[Альфа]",
   "appDescription": "OpenNutriTracker — бесплатный трекер калорий и нутриентов с открытым кодом, уважающий вашу приватность.",
   "appLicenseLabel": "Лицензия GPL-3.0",
-  "appTitle": "OpenNutriTracker",
+  "appTitle": "Полегоньку",
   "appVersionName": "Версия {versionNumber}",
   "@appVersionName": {
     "placeholders": {
@@ -1095,7 +1095,7 @@
   "sourcesOpenSourceLabel": "Посмотреть источник",
   "sourcesScreenIntro": "OpenNutriTracker использует проверенные, рецензируемые методики для каждого показанного расчёта. Ссылки ниже ведут на первоисточники, чтобы вы могли сами проверить любое число.",
   "sugarLabel": "сахар",
-  "suppliedLabel": "предоставлено",
+  "suppliedLabel": "съедено",
   "transFatLabel": "трансжиры",
   "unitLabel": "Единица",
   "vitaminALabel": "витамин A",
