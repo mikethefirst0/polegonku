@@ -1,0 +1,235 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:opennutritracker/features/lazy/first_steps.dart';
+import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
+import 'package:opennutritracker/features/lazy/if_then_plans.dart';
+import 'package:opennutritracker/features/lazy/measurements.dart';
+
+void main() {
+  group('waist', () {
+    test('input accepts comma or dot and rejects nonsense', () {
+      expect(parseWaist('92'), 92.0);
+      expect(parseWaist('92,5'), 92.5);
+      expect(parseWaist(' 92.46 '), 92.5);
+      expect(parseWaist('abc'), isNull);
+      expect(parseWaist(''), isNull);
+      expect(parseWaist('20'), isNull);
+      expect(parseWaist('250'), isNull);
+    });
+
+    test('one entry per day, sorted by date', () {
+      var items = <WaistEntry>[];
+      items = addWaist(items, WaistEntry(DateTime(2026, 12, 20, 9), 96));
+      items = addWaist(items, WaistEntry(DateTime(2026, 12, 1, 9), 98));
+      items = addWaist(items, WaistEntry(DateTime(2026, 12, 20, 21), 95.5));
+      expect([for (final e in items) e.cm], [98, 95.5]);
+    });
+
+    test('stored list survives a round trip and ignores garbage', () {
+      final items = [
+        WaistEntry(DateTime(2026, 12, 1), 98),
+        WaistEntry(DateTime(2026, 12, 20), 95.5),
+      ];
+      final restored = waistFromJson([
+        for (final e in items.reversed) e.toJson(),
+        'oops',
+        {'d': 'not a date', 'cm': 90},
+        {'d': '2026-12-21'},
+      ]);
+      expect([for (final e in restored) e.cm], [98, 95.5]);
+      expect(restored.first.date, DateTime(2026, 12, 1));
+      expect(waistFromJson(null), isEmpty);
+    });
+
+    test('ratio matches the NICE worked example', () {
+      expect(waistToHeight(96.5, 170), closeTo(0.57, 0.005));
+      expect(waistToHeight(null, 170), isNull);
+      expect(waistToHeight(90, null), isNull);
+      expect(waistToHeight(90, 1.7), isNull);
+    });
+
+    test('risk bands follow NICE boundaries', () {
+      expect(waistRisk(0.39), WaistRisk.belowRange);
+      expect(waistRisk(0.4), WaistRisk.healthy);
+      expect(waistRisk(0.49), WaistRisk.healthy);
+      expect(waistRisk(0.5), WaistRisk.increased);
+      expect(waistRisk(0.59), WaistRisk.increased);
+      expect(waistRisk(0.6), WaistRisk.high);
+      for (final r in WaistRisk.values) {
+        expect(waistRiskText(r), isNotEmpty);
+      }
+    });
+
+    testWidgets('dialog validates and returns centimetres', (tester) async {
+      double? result;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result = await showDialog<double>(
+                context: context,
+                builder: (_) => const WaistDialog(),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '300');
+      await tester.tap(find.text('Сохранить'));
+      await tester.pump();
+      expect(find.text('Введите число от 40 до 200'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '92,5');
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+      expect(result, 92.5);
+    });
+
+    testWidgets('card shows ratio, verdict and change', (tester) async {
+      tester.view.physicalSize = const Size(411, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: WaistCard(
+                entries: [
+                  WaistEntry(DateTime(2026, 11, 1), 99),
+                  WaistEntry(DateTime(2026, 12, 20), 96.5),
+                ],
+                heightCm: 170,
+                onAdd: () => taps++,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('96,5 см'), findsWidgets);
+      expect(find.text('−2,5 см с первого замера'), findsOneWidget);
+      expect(find.textContaining('Талия к росту: 0,57'), findsOneWidget);
+      expect(find.textContaining('риск для здоровья повышен'), findsOneWidget);
+      await tester.tap(find.text('Записать талию'));
+      expect(taps, 1);
+    });
+  });
+
+  group('if-then plans', () {
+    test('own list toggles and is capped', () {
+      var own = <String>[];
+      own = togglePlan(own, 'evening');
+      own = togglePlan(own, 'overate');
+      own = togglePlan(own, 'feast');
+      expect(own, ['evening', 'overate', 'feast']);
+      final capped = togglePlan(own, 'tired');
+      expect(identical(capped, own), isTrue);
+      expect(togglePlan(own, 'overate'), ['evening', 'feast']);
+    });
+
+    test('unknown ids from storage are dropped', () {
+      expect(plansFromJson(['evening', 'nope', 3, 'stress']), [
+        'evening',
+        'stress',
+      ]);
+      expect(plansFromJson('x'), isEmpty);
+    });
+
+    test('plans replace a behaviour instead of forbidding it', () {
+      final ids = <String>{};
+      for (final p in ifThenPlans) {
+        expect(ids.add(p.id), isTrue, reason: 'duplicate id ${p.id}');
+        expect(
+          p.action.contains(RegExp('не (буду|стану|ем|съем)')),
+          isFalse,
+          reason: p.id,
+        );
+      }
+    });
+
+    test('sentence reads naturally', () {
+      expect(
+        planSentence(ifThenPlans.firstWhere((p) => p.id == 'overate')),
+        'Если вчера я переел — сегодня ем как обычно, без голодания и «отработки».',
+      );
+    });
+
+    testWidgets('a fourth plan is refused with an explanation', (tester) async {
+      tester.view.physicalSize = const Size(411, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: IfThenPlansPage(initialOwn: ['evening', 'overate', 'feast']),
+        ),
+      );
+      expect(find.text('Мои планы'), findsOneWidget);
+      await tester.tap(find.text('Нет сил готовить'));
+      await tester.pump();
+      expect(find.textContaining('Трёх планов достаточно'), findsOneWidget);
+    });
+  });
+
+  group('pause before eating', () {
+    test('countdown format', () {
+      expect(formatCountdown(600), '10:00');
+      expect(formatCountdown(59), '0:59');
+      expect(formatCountdown(0), '0:00');
+    });
+
+    testWidgets('runs for ten minutes and ends without judgement', (
+      tester,
+    ) async {
+      var now = DateTime(2026, 12, 25, 20);
+      await tester.pumpWidget(
+        MaterialApp(home: HungerCheckInPage(now: () => now)),
+      );
+      await tester.pump();
+      expect(find.text('Пауза 10 минут'), findsNothing);
+      // Сдвигаем шкалу голода к минимуму: пауза предлагается только тогда.
+      await tester.drag(find.byType(Slider), const Offset(-600, 0));
+      await tester.pump();
+      await tester.tap(find.text('Пауза 10 минут'));
+      await tester.pump();
+      expect(find.text('10:00'), findsOneWidget);
+      now = now.add(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('9:59'), findsOneWidget);
+      now = now.add(const Duration(minutes: 10));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Пауза закончилась'), findsOneWidget);
+      expect(find.text('Пауза 10 минут'), findsNothing);
+    });
+
+    testWidgets('can be stopped', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: HungerCheckInPage()));
+      await tester.pump();
+      await tester.drag(find.byType(Slider), const Offset(-600, 0));
+      await tester.pump();
+      await tester.tap(find.text('Пауза 10 минут'));
+      await tester.pump();
+      await tester.tap(find.text('Остановить'));
+      await tester.pump();
+      expect(find.text('Пауза 10 минут'), findsOneWidget);
+    });
+  });
+
+  test('first steps count', () {
+    const none = FirstSteps(
+      weighed: false,
+      photographed: false,
+      habitPicked: false,
+    );
+    expect(none.done, 0);
+    expect(none.complete, isFalse);
+    const all = FirstSteps(
+      weighed: true,
+      photographed: true,
+      habitPicked: true,
+    );
+    expect(all.done, 3);
+    expect(all.complete, isTrue);
+  });
+}

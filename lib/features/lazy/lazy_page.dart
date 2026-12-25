@@ -9,6 +9,10 @@ import 'package:opennutritracker/core/domain/usecase/add_weight_log_usecase.dart
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
+import 'package:opennutritracker/features/lazy/first_steps.dart';
+import 'package:opennutritracker/features/lazy/if_then_plans.dart';
+import 'package:opennutritracker/features/lazy/measurements.dart';
+import 'package:opennutritracker/features/lazy/portion_guide.dart';
 import 'package:opennutritracker/features/lazy/goal_forecast.dart';
 import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:opennutritracker/features/profile/presentation/widgets/set_weight_dialog.dart';
@@ -194,6 +198,7 @@ class _LazyPageState extends State<LazyPage> {
         sources: _sources,
         habit: _habit,
         photosToday: countOnDay(_photoTimes, now),
+        hasPhotos: _photoTimes.isNotEmpty,
         targetKg: _targetKg,
         weighedToday: countOnDay(_weighTimes, now) > 0,
         onLogWeight: _logWeight,
@@ -238,10 +243,10 @@ final _tools = <_Tool>[
     () => const HungerCheckInPage(),
   ),
   _Tool(
-    Icons.shopping_basket_outlined,
-    'Полезно и приятно',
-    'Наборы продуктов',
-    () => const ProductSetsPage(),
+    Icons.straighten,
+    'Замеры',
+    'Талия и напоминание',
+    () => const MeasurementsPage(),
   ),
   _Tool(
     Icons.directions_walk,
@@ -250,16 +255,38 @@ final _tools = <_Tool>[
     () => const MicroActivitiesPage(),
   ),
   _Tool(
-    Icons.volunteer_activism_outlined,
-    'Поддержка',
-    'Группы и самопроверка',
-    () => const SupportPage(),
+    Icons.pie_chart_outline,
+    'Тарелка и ладонь',
+    'Порции без подсчёта',
+    () => const PortionGuidePage(),
+  ),
+  _Tool(
+    Icons.alt_route,
+    'Трудные моменты',
+    'Планы «если — то»',
+    () => const IfThenPlansPage(),
+  ),
+];
+
+/// Справочные разделы: открываются реже, поэтому списком, а не плитками.
+final _references = <_Tool>[
+  _Tool(
+    Icons.shopping_basket_outlined,
+    'Полезно и приятно',
+    'Готовые наборы продуктов из магазинов',
+    () => const ProductSetsPage(),
   ),
   _Tool(
     Icons.science_outlined,
     'Как это устроено',
-    'Доказательная диетология',
+    'Доказательная диетология без мифов',
     () => const EvidencePage(),
+  ),
+  _Tool(
+    Icons.volunteer_activism_outlined,
+    'Поддержка',
+    'Группы взаимопомощи и самопроверка',
+    () => const SupportPage(),
   ),
 ];
 
@@ -271,6 +298,9 @@ class LazyView extends StatelessWidget {
   final List<CalorieSource> sources;
   final HabitState habit;
   final int photosToday;
+
+  /// Есть ли в фотодневнике хотя бы одно фото (для «Первых шагов»).
+  final bool hasPhotos;
   final WeekSummary week;
 
   /// Целевой вес из профиля; null — прогноз не показывается.
@@ -291,6 +321,7 @@ class LazyView extends StatelessWidget {
     required this.sources,
     required this.habit,
     required this.photosToday,
+    this.hasPhotos = false,
     required this.week,
     this.targetKg,
     this.weighedToday = false,
@@ -305,6 +336,11 @@ class LazyView extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final dayIndex = now.difference(DateTime(2026)).inDays;
     final myth = foodMyths[dayIndex % foodMyths.length];
+    final steps = FirstSteps(
+      weighed: trend.isNotEmpty,
+      photographed: hasPhotos || photosToday > 0,
+      habitPicked: habit.habitId != null,
+    );
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -313,6 +349,19 @@ class LazyView extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
+            if (!steps.complete) ...[
+              FirstStepsCard(
+                steps: steps,
+                onWeigh: onLogWeight,
+                onPhoto: onQuickPhoto,
+                onPickHabit: () => showHabitPicker(
+                  context,
+                  current: habit.habitId,
+                  onPick: onPickHabit,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             _QuickPhotoCard(count: photosToday, onTap: onQuickPhoto),
             const SizedBox(height: 12),
             HabitCard(
@@ -343,6 +392,10 @@ class LazyView extends StatelessWidget {
             Text('Инструменты', style: t.titleMedium),
             const SizedBox(height: 8),
             _ToolGrid(tools: _tools),
+            const SizedBox(height: 12),
+            Text('Полезное', style: t.titleMedium),
+            const SizedBox(height: 8),
+            _ReferenceList(items: _references),
             const SizedBox(height: 20),
             Text('Еда не враг', style: t.titleMedium),
             const SizedBox(height: 8),
@@ -353,6 +406,42 @@ class LazyView extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ReferenceList extends StatelessWidget {
+  final List<_Tool> items;
+  const _ReferenceList({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 16,
+                color: scheme.outlineVariant,
+              ),
+            ListTile(
+              leading: Icon(items[i].icon, color: scheme.primary),
+              title: Text(items[i].title),
+              subtitle: Text(items[i].subtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => items[i].page())),
+            ),
+          ],
+        ],
       ),
     );
   }

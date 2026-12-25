@@ -270,44 +270,52 @@ class HabitCard extends StatelessWidget {
     );
   }
 
-  void _pick(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (c) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.7,
-        maxChildSize: 0.9,
-        builder: (_, controller) => ListView(
-          controller: controller,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                'Привычка на эту неделю',
-                style: Theme.of(c).textTheme.titleLarge,
-              ),
+  void _pick(BuildContext context) =>
+      showHabitPicker(context, current: state.habitId, onPick: onPick);
+}
+
+/// Нижний лист с выбором привычки недели.
+void showHabitPicker(
+  BuildContext context, {
+  required String? current,
+  required ValueChanged<String> onPick,
+}) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (c) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      maxChildSize: 0.9,
+      builder: (_, controller) => ListView(
+        controller: controller,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              'Привычка на эту неделю',
+              style: Theme.of(c).textTheme.titleLarge,
             ),
-            for (final h in habits)
-              ListTile(
-                leading: Icon(
-                  h.id == state.habitId
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                ),
-                title: Text(h.title),
-                subtitle: Text(h.why),
-                onTap: () {
-                  Navigator.pop(c);
-                  onPick(h.id);
-                },
+          ),
+          for (final h in habits)
+            ListTile(
+              leading: Icon(
+                h.id == current
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_off,
               ),
-          ],
-        ),
+              title: Text(h.title),
+              subtitle: Text(h.why),
+              onTap: () {
+                Navigator.pop(c);
+                onPick(h.id);
+              },
+            ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _DayDot extends StatelessWidget {

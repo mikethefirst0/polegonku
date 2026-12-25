@@ -11,6 +11,9 @@ import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/app_theme.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
+import 'package:opennutritracker/features/lazy/if_then_plans.dart';
+import 'package:opennutritracker/features/lazy/measurements.dart';
+import 'package:opennutritracker/features/lazy/portion_guide.dart';
 import 'package:opennutritracker/features/lazy/insights.dart';
 import 'package:opennutritracker/features/lazy/lazy_page.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
@@ -90,8 +93,35 @@ void main() {
   setUpAll(_loadFonts);
 
   final shots = <String, (Widget, bool, double)>{
-    'lazy_light': (_lazy(full: true), false, 2800),
-    'lazy_empty_dark': (_lazy(full: false), true, 1700),
+    'lazy_light': (_lazy(full: true), false, 2750),
+    'portion': (const PortionGuidePage(), false, 1900),
+    'plans': (
+      const IfThenPlansPage(initialOwn: ['evening', 'overate']),
+      false,
+      2100,
+    ),
+    'waist': (
+      Scaffold(
+        appBar: AppBar(title: const Text('Замеры')),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            WaistCard(
+              entries: [
+                WaistEntry(DateTime(2026, 11, 1), 99),
+                WaistEntry(DateTime(2026, 11, 28), 97.5),
+                WaistEntry(DateTime(2026, 12, 20), 96.5),
+              ],
+              heightCm: 170,
+              onAdd: () {},
+            ),
+          ],
+        ),
+      ),
+      true,
+      760,
+    ),
+    'lazy_empty_dark': (_lazy(full: false), true, 1900),
     'evidence': (const EvidencePage(), false, 2680),
     'lazy_next_habit': (_lazy(full: true, nextHabit: true), false, 1300),
     'evidence_dark': (const EvidencePage(), true, 2680),

@@ -17,6 +17,8 @@ class NotificationService {
   static const String _fastingChannelId = 'fasting_complete';
   static const int _moveBaseId = 100;
   static const String _moveChannelId = 'move_reminder';
+  static const int _weighReminderId = 90;
+  static const String _weighChannelId = 'weigh_reminder';
 
   final _log = Logger('NotificationService');
   final FlutterLocalNotificationsPlugin _plugin =
@@ -234,6 +236,47 @@ class NotificationService {
     for (var hour = 0; hour < 24; hour++) {
       await _plugin.cancel(id: _moveBaseId + hour);
     }
+  }
+
+  /// «Полегоньку»: ежедневное напоминание взвеситься. Один идентификатор,
+  /// поэтому повторный вызов заменяет прежнее время.
+  Future<void> scheduleWeighReminder({
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
+  }) async {
+    await _ensureInitialized();
+    await _plugin.zonedSchedule(
+      id: _weighReminderId,
+      title: title,
+      body: body,
+      scheduledDate: computeNextOccurrence(
+        tz.TZDateTime.now(tz.local),
+        hour,
+        minute,
+      ),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _weighChannelId,
+          channelName,
+          channelDescription: channelDescription,
+          importance: Importance.low,
+          priority: Priority.low,
+        ),
+        iOS: const DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+    _log.fine('Weigh-in reminder scheduled for $hour:$minute');
+  }
+
+  Future<void> cancelWeighReminder() async {
+    await _ensureInitialized();
+    await _plugin.cancel(id: _weighReminderId);
   }
 
   /// Cancels every notification this app has scheduled.

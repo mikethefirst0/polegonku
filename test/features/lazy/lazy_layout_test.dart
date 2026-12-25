@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
+import 'package:opennutritracker/features/lazy/if_then_plans.dart';
+import 'package:opennutritracker/features/lazy/measurements.dart';
+import 'package:opennutritracker/features/lazy/portion_guide.dart';
 import 'package:opennutritracker/features/lazy/insights.dart';
 import 'package:opennutritracker/features/lazy/lazy_page.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
@@ -79,6 +82,22 @@ void main() {
       weighedToday: true,
     ),
     'evidence': () => const EvidencePage(),
+    'portion guide': () => const PortionGuidePage(),
+    'if-then plans': () =>
+        const IfThenPlansPage(initialOwn: ['evening', 'overate']),
+    'measurements': () => const MeasurementsPage(),
+    'waist card': () => Scaffold(
+      body: SingleChildScrollView(
+        child: WaistCard(
+          entries: [
+            WaistEntry(DateTime(2026, 11, 1), 99),
+            WaistEntry(DateTime(2026, 12, 20), 96.5),
+          ],
+          heightCm: 170,
+          onAdd: () {},
+        ),
+      ),
+    ),
     'product sets': () => const ProductSetsPage(),
     'micro activities': () => const MicroActivitiesPage(),
     'support': () => const SupportPage(),
@@ -233,6 +252,48 @@ void main() {
     await tester.tap(find.text('Как это устроено'));
     await tester.pumpAndSettle();
     expect(find.text('Чему верить больше'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('first steps guide a newcomer and vanish when done', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var weighs = 0;
+    var photos = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _lazyView(
+          full: false,
+          onLogWeight: () => weighs++,
+          onQuickPhoto: () => photos++,
+        ),
+      ),
+    );
+    expect(find.text('Первые шаги'), findsOneWidget);
+    expect(find.text('0 из 3'), findsOneWidget);
+    await tester.tap(find.text('Записать первый вес'));
+    await tester.tap(find.text('Снять первую еду'));
+    expect((weighs, photos), (1, 1));
+    await tester.tap(find.text('Выбрать одну привычку'));
+    await tester.pumpAndSettle();
+    expect(find.text('Привычка на эту неделю'), findsOneWidget);
+
+    await tester.pumpWidget(MaterialApp(home: _lazyView()));
+    await tester.pumpAndSettle();
+    expect(find.text('Первые шаги'), findsNothing);
+  });
+
+  testWidgets('reference list opens its screens', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: _lazyView()));
+    await tester.tap(find.text('Тарелка и ладонь'));
+    await tester.pumpAndSettle();
+    expect(find.text('Мерка рукой'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

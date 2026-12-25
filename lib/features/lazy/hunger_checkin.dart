@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -79,8 +80,85 @@ double emotionalShare(List<CheckIn> items, {DateTime? now}) {
   return e.length / recent.length;
 }
 
+/// Пауза перед едой «не от голода»: не запрет, а время проверить желание.
+const pauseSeconds = 600;
+
+String formatCountdown(int seconds) =>
+    '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+class _PauseCard extends StatelessWidget {
+  final int left;
+  final VoidCallback onStop;
+  const _PauseCard({required this.left, required this.onStop});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Пауза', style: t.labelLarge),
+            Text(
+              formatCountdown(left),
+              style: t.displaySmall?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Пока идёт время: выпейте воды, пройдитесь по комнате или '
+              'напишите кому-нибудь. Еда никуда не денется.',
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: onStop,
+                child: const Text('Остановить'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PauseDoneCard extends StatelessWidget {
+  const _PauseDoneCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.check_circle_outline, color: scheme.primary),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Пауза закончилась. Если всё ещё хочется — ешьте спокойно: '
+                'это осознанный выбор, а не срыв.',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class HungerCheckInPage extends StatefulWidget {
-  const HungerCheckInPage({super.key});
+  /// Источник времени; в тестах подменяется.
+  final DateTime Function() now;
+  const HungerCheckInPage({super.key, this.now = DateTime.now});
 
   @override
   State<HungerCheckInPage> createState() => _HungerCheckInPageState();
@@ -90,6 +168,51 @@ class _HungerCheckInPageState extends State<HungerCheckInPage> {
   double _hunger = 5;
   String _reason = checkInReasons.first;
   List<CheckIn> _items = [];
+  Timer? _timer;
+  DateTime? _pauseEnd;
+  int _left = 0;
+  bool _pauseDone = false;
+
+  void _startPause() {
+    _timer?.cancel();
+    setState(() {
+      _pauseEnd = widget.now().add(const Duration(seconds: pauseSeconds));
+      _left = pauseSeconds;
+      _pauseDone = false;
+    });
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  void _tick() {
+    final end = _pauseEnd;
+    if (end == null || !mounted) return;
+    // Считаем от времени окончания: так пауза не сбивается, пока приложение свёрнуто.
+    final left = end.difference(widget.now()).inSeconds;
+    if (left <= 0) {
+      _timer?.cancel();
+      setState(() {
+        _pauseEnd = null;
+        _left = 0;
+        _pauseDone = true;
+      });
+    } else {
+      setState(() => _left = left);
+    }
+  }
+
+  void _stopPause() {
+    _timer?.cancel();
+    setState(() {
+      _pauseEnd = null;
+      _left = 0;
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -141,6 +264,23 @@ class _HungerCheckInPageState extends State<HungerCheckInPage> {
             onChanged: (v) => setState(() => _hunger = v),
           ),
           Text(_hint),
+          if (_pauseEnd != null) ...[
+            const SizedBox(height: 12),
+            _PauseCard(left: _left, onStop: _stopPause),
+          ] else if (_pauseDone) ...[
+            const SizedBox(height: 12),
+            const _PauseDoneCard(),
+          ] else if (_hunger.round() <= 3) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: _startPause,
+                icon: const Icon(Icons.timer_outlined),
+                label: const Text('Пауза 10 минут'),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Text('Что подталкивает поесть?', style: t.titleMedium),
           const SizedBox(height: 8),
