@@ -68,6 +68,13 @@ Habit? habitById(String? id) {
   return null;
 }
 
+/// Следующая по списку привычка: список идёт от простого к сложному,
+/// после последней снова первая.
+Habit nextHabit(String? id) {
+  final i = habits.indexWhere((h) => h.id == id);
+  return habits[(i + 1) % habits.length];
+}
+
 /// Русская форма множественного числа: 1 день, 2 дня, 5 дней.
 String ruPlural(int n, String one, String few, String many) {
   final mod100 = n.abs() % 100;
@@ -242,6 +249,16 @@ class HabitCard extends StatelessWidget {
                       'На прошлой неделе получилось ${state.lastWeekDone} ${ruPlural(state.lastWeekDone, 'день', 'дня', 'дней')} из 7. '
                       'Можно оставить эту привычку или взять следующую.',
                       style: t.bodySmall,
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: () => onPick(nextHabit(habit.id).id),
+                        icon: const Icon(Icons.arrow_forward),
+                        label: Text(
+                          'Дальше: ${nextHabit(habit.id).title.toLowerCase()}',
+                        ),
+                      ),
                     ),
                   ],
                 ],

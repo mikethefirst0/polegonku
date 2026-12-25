@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opennutritracker/features/lazy/evidence_page.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/insights.dart';
 import 'package:opennutritracker/features/lazy/lazy_page.dart';
@@ -26,6 +27,9 @@ Widget _lazyView({
   VoidCallback? onToggle,
   VoidCallback? onQuickPhoto,
   ValueChanged<String>? onPick,
+  VoidCallback? onLogWeight,
+  HabitState? habit,
+  bool weighedToday = false,
 }) => Scaffold(
   body: LazyView(
     now: _now,
@@ -42,12 +46,17 @@ Widget _lazyView({
             CalorieSource('Шоколад молочный с орехами', 990, 'Меньшая порция.'),
           ]
         : const [],
-    habit: full
-        ? const HabitState(
-            habitId: 'walk',
-            doneDays: {'2026-12-21', '2026-12-22'},
-          )
-        : const HabitState(),
+    targetKg: full ? 82 : null,
+    weighedToday: weighedToday,
+    onLogWeight: onLogWeight ?? () {},
+    habit:
+        habit ??
+        (full
+            ? const HabitState(
+                habitId: 'walk',
+                doneDays: {'2026-12-21', '2026-12-22'},
+              )
+            : const HabitState()),
     photosToday: full ? 2 : 0,
     week: full
         ? const WeekSummary(weighIns: 3, photos: 5, checkIns: 2, habitDays: 2)
@@ -65,6 +74,11 @@ void main() {
   final pages = <String, Widget Function()>{
     'lazy tab with data': () => _lazyView(),
     'lazy tab empty': () => _lazyView(full: false),
+    'lazy tab next habit': () => _lazyView(
+      habit: const HabitState(habitId: 'photo', lastWeekDone: 5),
+      weighedToday: true,
+    ),
+    'evidence': () => const EvidencePage(),
     'product sets': () => const ProductSetsPage(),
     'micro activities': () => const MicroActivitiesPage(),
     'support': () => const SupportPage(),
@@ -164,6 +178,62 @@ void main() {
     expect(find.text('Сегодня в фотодневнике: 2'), findsOneWidget);
     await tester.tap(find.text('Снять еду'));
     expect(taps, 1);
+  });
+
+  testWidgets('weight can be logged from the trend card', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(home: _lazyView(onLogWeight: () => taps++)),
+    );
+    expect(find.textContaining('До цели 82,0 кг осталось'), findsOneWidget);
+    await tester.tap(find.text('Записать вес'));
+    expect(taps, 1);
+    expect(find.text('Изменить вес за сегодня'), findsNothing);
+  });
+
+  testWidgets('empty trend card still offers to log weight', (tester) async {
+    tester.view.physicalSize = const Size(411, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(home: _lazyView(full: false, onLogWeight: () => taps++)),
+    );
+    await tester.tap(find.text('Записать вес'));
+    expect(taps, 1);
+  });
+
+  testWidgets('a good week offers the next habit', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    String? picked;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _lazyView(
+          habit: const HabitState(habitId: 'photo', lastWeekDone: 5),
+          weighedToday: true,
+          onPick: (id) => picked = id,
+        ),
+      ),
+    );
+    expect(find.text('Изменить вес за сегодня'), findsOneWidget);
+    await tester.tap(find.textContaining('Дальше: белок'));
+    expect(picked, 'protein');
+  });
+
+  testWidgets('evidence tile opens the explainer', (tester) async {
+    tester.view.physicalSize = const Size(411, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: _lazyView(full: false)));
+    await tester.tap(find.text('Как это устроено'));
+    await tester.pumpAndSettle();
+    expect(find.text('Чему верить больше'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('photos are counted per calendar day', () {

@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/app_theme.dart';
+import 'package:opennutritracker/features/lazy/evidence_page.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/insights.dart';
 import 'package:opennutritracker/features/lazy/lazy_page.dart';
@@ -40,7 +41,11 @@ final _trend = emaTrend([
     ),
 ]);
 
-Widget _lazy({required bool full, VoidCallback? onQuickPhoto}) => Scaffold(
+Widget _lazy({
+  required bool full,
+  VoidCallback? onQuickPhoto,
+  bool nextHabit = false,
+}) => Scaffold(
   appBar: AppBar(title: const Text('Легко')),
   body: LazyView(
     now: _now,
@@ -60,13 +65,18 @@ Widget _lazy({required bool full, VoidCallback? onQuickPhoto}) => Scaffold(
             ),
           ]
         : const [],
-    habit: full
+    weighedToday: nextHabit,
+    habit: nextHabit
+        ? const HabitState(habitId: 'photo', lastWeekDone: 5)
+        : full
         ? const HabitState(
             habitId: 'walk',
             doneDays: {'2026-12-21', '2026-12-22'},
           )
         : const HabitState(),
     photosToday: full ? 2 : 0,
+    targetKg: full ? 82 : null,
+    onLogWeight: () {},
     week: full
         ? const WeekSummary(weighIns: 3, photos: 5, checkIns: 2, habitDays: 2)
         : const WeekSummary(),
@@ -80,8 +90,11 @@ void main() {
   setUpAll(_loadFonts);
 
   final shots = <String, (Widget, bool, double)>{
-    'lazy_light': (_lazy(full: true), false, 2500),
-    'lazy_empty_dark': (_lazy(full: false), true, 1500),
+    'lazy_light': (_lazy(full: true), false, 2800),
+    'lazy_empty_dark': (_lazy(full: false), true, 1700),
+    'evidence': (const EvidencePage(), false, 2500),
+    'lazy_next_habit': (_lazy(full: true, nextHabit: true), false, 1300),
+    'evidence_dark': (const EvidencePage(), true, 2500),
     'products': (const ProductSetsPage(), false, 1500),
     'hunger': (const HungerCheckInPage(), false, 900),
     'movement': (const MicroActivitiesPage(), true, 1300),

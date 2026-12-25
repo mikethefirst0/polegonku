@@ -3,6 +3,15 @@ import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
+import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
+import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
+import 'package:opennutritracker/core/domain/usecase/add_weight_log_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
+import 'package:opennutritracker/features/lazy/evidence_page.dart';
+import 'package:opennutritracker/features/lazy/goal_forecast.dart';
+import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:opennutritracker/features/profile/presentation/widgets/set_weight_dialog.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/lazy/week_summary.dart';
 import 'package:opennutritracker/features/lazy/food_myths.dart';
@@ -35,6 +44,9 @@ class _LazyPageState extends State<LazyPage> {
   List<DateTime> _photoTimes = [];
   List<DateTime> _checkInTimes = [];
   List<DateTime> _weighTimes = [];
+  double? _targetKg;
+  double? _profileKg;
+  BodyWeightUnit _unit = BodyWeightUnit.kg;
 
   @override
   void initState() {
@@ -70,6 +82,18 @@ class _LazyPageState extends State<LazyPage> {
       _photoTimes = photos;
       _checkInTimes = checkIns;
     });
+    try {
+      final user = await locator<GetUserUsecase>().getUserData();
+      final config = await locator<GetConfigUsecase>().getConfig();
+      if (!mounted) return;
+      setState(() {
+        _targetKg = user.targetWeightKg;
+        _profileKg = user.weightKG;
+        _unit = config.bodyWeightUnit;
+      });
+    } catch (_) {
+      // Профиль ещё не заполнен — прогноз по цели просто не показываем.
+    }
     try {
       final entries = await locator<GetWeightLogUsecase>().getAllEntries();
       if (!mounted) return;
@@ -125,6 +149,34 @@ class _LazyPageState extends State<LazyPage> {
     }
   }
 
+  Future<void> _logWeight() async {
+    final initial = _trend.isNotEmpty ? _trend.last.weightKg : _profileKg;
+    final newKg = await showDialog<double>(
+      context: context,
+      builder: (_) => SetWeightDialog(initialKg: initial ?? 70, unit: _unit),
+    );
+    if (newKg == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final now = DateTime.now();
+      await locator<AddWeightLogUsecase>().addEntry(
+        WeightLogEntity(
+          date: DateTime(now.year, now.month, now.day),
+          weightKg: newKg,
+        ),
+      );
+      // Через ProfileBloc, чтобы главный экран и профиль обновились сразу.
+      final user = await locator<GetUserUsecase>().getUserData();
+      await locator<ProfileBloc>().updateUser(user);
+      messenger.showSnackBar(const SnackBar(content: Text('Вес записан.')));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Не удалось записать вес.')),
+      );
+    }
+    LazyData.notifyChanged();
+  }
+
   void _setHabit(HabitState next) {
     setState(() => _habit = next);
     LazyStore.update((d) => d['habit'] = next.toJson(DateTime.now()));
@@ -142,6 +194,9 @@ class _LazyPageState extends State<LazyPage> {
         sources: _sources,
         habit: _habit,
         photosToday: countOnDay(_photoTimes, now),
+        targetKg: _targetKg,
+        weighedToday: countOnDay(_weighTimes, now) > 0,
+        onLogWeight: _logWeight,
         week: WeekSummary.of(
           now: now,
           weighIns: _weighTimes,
@@ -200,6 +255,12 @@ final _tools = <_Tool>[
     'Группы и самопроверка',
     () => const SupportPage(),
   ),
+  _Tool(
+    Icons.science_outlined,
+    'Как это устроено',
+    'Доказательная диетология',
+    () => const EvidencePage(),
+  ),
 ];
 
 /// Содержимое вкладки «Легко» без загрузки данных — удобно тестировать.
@@ -211,6 +272,13 @@ class LazyView extends StatelessWidget {
   final HabitState habit;
   final int photosToday;
   final WeekSummary week;
+
+  /// Целевой вес из профиля; null — прогноз не показывается.
+  final double? targetKg;
+  final bool weighedToday;
+
+  /// null — кнопка записи веса скрыта.
+  final VoidCallback? onLogWeight;
   final VoidCallback onQuickPhoto;
   final VoidCallback onToggleHabitToday;
   final ValueChanged<String> onPickHabit;
@@ -224,6 +292,9 @@ class LazyView extends StatelessWidget {
     required this.habit,
     required this.photosToday,
     required this.week,
+    this.targetKg,
+    this.weighedToday = false,
+    this.onLogWeight,
     required this.onQuickPhoto,
     required this.onToggleHabitToday,
     required this.onPickHabit,
@@ -253,7 +324,13 @@ class LazyView extends StatelessWidget {
             const SizedBox(height: 12),
             WeekSummaryCard(week: week),
             const SizedBox(height: 12),
-            _WeightTrendCard(trend: trend),
+            _WeightTrendCard(
+              trend: trend,
+              now: now,
+              targetKg: targetKg,
+              weighedToday: weighedToday,
+              onLogWeight: onLogWeight,
+            ),
             if (tdee != null) ...[
               const SizedBox(height: 12),
               _TdeeCard(tdee: tdee!),
@@ -362,17 +439,56 @@ class _ToolTile extends StatelessWidget {
 
 class _WeightTrendCard extends StatelessWidget {
   final List<TrendPoint> trend;
-  const _WeightTrendCard({required this.trend});
+  final DateTime now;
+  final double? targetKg;
+  final bool weighedToday;
+  final VoidCallback? onLogWeight;
+  const _WeightTrendCard({
+    required this.trend,
+    required this.now,
+    this.targetKg,
+    this.weighedToday = false,
+    this.onLogWeight,
+  });
+
+  Widget? _logButton() {
+    if (onLogWeight == null) return null;
+    return SizedBox(
+      width: double.infinity,
+      // «Снять еду» остаётся единственной залитой кнопкой на экране.
+      child: weighedToday
+          ? TextButton.icon(
+              onPressed: onLogWeight,
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Изменить вес за сегодня'),
+            )
+          : OutlinedButton.icon(
+              onPressed: onLogWeight,
+              icon: const Icon(Icons.monitor_weight_outlined),
+              label: const Text('Записать вес'),
+            ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final button = _logButton();
     if (trend.isEmpty) {
-      return const Card(
+      return Card(
         child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Text(
-            'Взвешивайтесь утром после туалета, 3–7 раз в неделю. '
-            'Добавьте вес на главном экране — здесь появится сглаженный тренд.',
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Тренд веса', style: t.titleMedium),
+              const SizedBox(height: 8),
+              const Text(
+                'Взвешивайтесь утром после туалета, 3–7 раз в неделю. '
+                'После первой записи здесь появится сглаженный тренд.',
+              ),
+              if (button != null) ...[const SizedBox(height: 12), button],
+            ],
           ),
         ),
       );
@@ -393,18 +509,16 @@ class _WeightTrendCard extends StatelessWidget {
       verdict =
           'Тренд стабилен. Для снижения хватит минус 200–300 ккал в день или +2000 шагов.';
     }
+    final forecast = goalForecast(trend, targetKg);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Тренд веса', style: Theme.of(context).textTheme.titleMedium),
+            Text('Тренд веса', style: t.titleMedium),
             const SizedBox(height: 8),
-            Text(
-              '${_ru(last.trendKg, 1)} кг',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            Text('${_ru(last.trendKg, 1)} кг', style: t.headlineMedium),
             Text('Последнее взвешивание: ${_ru(last.weightKg, 1)} кг'),
             if (trend.length >= 3) ...[
               const SizedBox(height: 12),
@@ -412,14 +526,81 @@ class _WeightTrendCard extends StatelessWidget {
             ],
             const SizedBox(height: 8),
             Text(verdict),
+            if (forecast != null) ...[
+              const SizedBox(height: 8),
+              _GoalLine(forecast: forecast, targetKg: targetKg!, now: now),
+            ],
             const SizedBox(height: 4),
             Text(
               'Скачки на весах — это вода и соль; ориентируйтесь на тренд.',
-              style: Theme.of(context).textTheme.bodySmall,
+              style: t.bodySmall,
             ),
+            if (button != null) ...[const SizedBox(height: 12), button],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Строка «до цели осталось…» с прогнозом срока.
+class _GoalLine extends StatelessWidget {
+  final GoalForecast forecast;
+  final double targetKg;
+  final DateTime now;
+  const _GoalLine({
+    required this.forecast,
+    required this.targetKg,
+    required this.now,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final goal = _ru(targetKg, 1);
+    final String text;
+    if (forecast.reached) {
+      text =
+          'Цель $goal кг достигнута по тренду. Дальше задача — удержать: '
+          'продолжайте взвешиваться и ешьте на уровне своего расхода.';
+    } else {
+      final left =
+          'До цели $goal кг осталось ${_ru(forecast.remainingKg, 1)} кг.';
+      final weeks = forecast.weeks;
+      if (weeks == null) {
+        text = '$left Прогноз появится, когда тренд пойдёт к цели.';
+      } else {
+        final span =
+            'примерно $weeks ${ruPlural(weeks, 'неделя', 'недели', 'недель')}';
+        text =
+            '$left При текущем темпе это $span — '
+            '${etaLabel(forecast.eta!, now)}.';
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              forecast.reached ? Icons.flag : Icons.flag_outlined,
+              size: 20,
+              color: scheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text)),
+          ],
+        ),
+        if (forecast.tooFast) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Темп выше 1 % массы тела в неделю — быстрее, чем обычно советуют. '
+            'Можно есть немного больше: результат будет устойчивее.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ],
     );
   }
 }
