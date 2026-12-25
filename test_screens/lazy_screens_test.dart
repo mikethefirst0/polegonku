@@ -92,9 +92,9 @@ void main() {
   final shots = <String, (Widget, bool, double)>{
     'lazy_light': (_lazy(full: true), false, 2800),
     'lazy_empty_dark': (_lazy(full: false), true, 1700),
-    'evidence': (const EvidencePage(), false, 2500),
+    'evidence': (const EvidencePage(), false, 2680),
     'lazy_next_habit': (_lazy(full: true, nextHabit: true), false, 1300),
-    'evidence_dark': (const EvidencePage(), true, 2500),
+    'evidence_dark': (const EvidencePage(), true, 2680),
     'products': (const ProductSetsPage(), false, 1500),
     'hunger': (const HungerCheckInPage(), false, 900),
     'movement': (const MicroActivitiesPage(), true, 1300),
