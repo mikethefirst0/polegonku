@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Небольшое локальное хранилище настроек вкладки «Легко» (один JSON-файл).
@@ -8,7 +9,7 @@ import 'package:path_provider/path_provider.dart';
 class LazyStore {
   static Future<File> _file() async {
     final d = await getApplicationDocumentsDirectory();
-    return File('${d.path}${Platform.pathSeparator}lazy_settings.json');
+    return File('${d.path}${Platform.pathSeparator}${LazyData.settingsFile}');
   }
 
   static Future<Map<String, dynamic>> read() async {

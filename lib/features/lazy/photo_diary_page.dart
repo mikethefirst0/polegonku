@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/features/lazy/photo_store.dart';
 
 /// Фотодневник без подсчёта калорий: одно касание — одно фото приёма пищи.
@@ -34,6 +35,7 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
 
   Future<void> _delete(File f) async {
     await f.delete();
+    LazyData.notifyChanged();
     await _load();
   }
 

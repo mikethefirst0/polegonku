@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
+import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/lazy/week_summary.dart';
 import 'package:opennutritracker/features/lazy/food_myths.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/insights.dart';
@@ -30,12 +32,21 @@ class _LazyPageState extends State<LazyPage> {
   AdaptiveTdee? _tdee;
   List<CalorieSource> _sources = [];
   HabitState _habit = const HabitState();
-  int _photosToday = 0;
+  List<DateTime> _photoTimes = [];
+  List<DateTime> _checkInTimes = [];
+  List<DateTime> _weighTimes = [];
 
   @override
   void initState() {
     super.initState();
+    LazyData.changed.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    LazyData.changed.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -47,14 +58,26 @@ class _LazyPageState extends State<LazyPage> {
         DateTime.now(),
       );
     });
-    final photos = await PhotoDiary.countOn(DateTime.now());
+    var photos = <DateTime>[];
+    try {
+      photos = [for (final f in await PhotoDiary.list()) PhotoDiary.timeOf(f)!];
+    } catch (_) {
+      // Нет доступа к папке с фото — показываем вкладку без счётчика.
+    }
+    final checkIns = [for (final c in await CheckInStore.load()) c.at];
     if (!mounted) return;
-    setState(() => _photosToday = photos);
+    setState(() {
+      _photoTimes = photos;
+      _checkInTimes = checkIns;
+    });
     try {
       final entries = await locator<GetWeightLogUsecase>().getAllEntries();
       if (!mounted) return;
       final trend = emaTrend([for (final e in entries) (e.date, e.weightKg)]);
-      setState(() => _trend = trend);
+      setState(() {
+        _trend = trend;
+        _weighTimes = [for (final e in entries) e.date];
+      });
       final now = DateTime.now();
       final days = await locator<GetTrackedDayUsecase>().getTrackedDaysByRange(
         now.subtract(const Duration(days: 28)),
@@ -92,8 +115,6 @@ class _LazyPageState extends State<LazyPage> {
     try {
       if (!await PhotoDiary.capture(ImageSource.camera)) return;
       final count = await PhotoDiary.countOn(DateTime.now());
-      if (!mounted) return;
-      setState(() => _photosToday = count);
       messenger.showSnackBar(
         SnackBar(content: Text('Фото сохранено. Сегодня: $count')),
       );
@@ -120,7 +141,14 @@ class _LazyPageState extends State<LazyPage> {
         tdee: _tdee,
         sources: _sources,
         habit: _habit,
-        photosToday: _photosToday,
+        photosToday: countOnDay(_photoTimes, now),
+        week: WeekSummary.of(
+          now: now,
+          weighIns: _weighTimes,
+          photos: _photoTimes,
+          checkIns: _checkInTimes,
+          habitDays: _habit.doneDays.length,
+        ),
         onQuickPhoto: _quickPhoto,
         onToggleHabitToday: () => _setHabit(_habit.toggle(now)),
         onPickHabit: (id) => _setHabit(_habit.pick(id)),
@@ -182,6 +210,7 @@ class LazyView extends StatelessWidget {
   final List<CalorieSource> sources;
   final HabitState habit;
   final int photosToday;
+  final WeekSummary week;
   final VoidCallback onQuickPhoto;
   final VoidCallback onToggleHabitToday;
   final ValueChanged<String> onPickHabit;
@@ -194,6 +223,7 @@ class LazyView extends StatelessWidget {
     required this.sources,
     required this.habit,
     required this.photosToday,
+    required this.week,
     required this.onQuickPhoto,
     required this.onToggleHabitToday,
     required this.onPickHabit,
@@ -220,6 +250,8 @@ class LazyView extends StatelessWidget {
               onToggleToday: onToggleHabitToday,
               onPick: onPickHabit,
             ),
+            const SizedBox(height: 12),
+            WeekSummaryCard(week: week),
             const SizedBox(height: 12),
             _WeightTrendCard(trend: trend),
             if (tdee != null) ...[

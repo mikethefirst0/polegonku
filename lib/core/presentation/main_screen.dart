@@ -4,6 +4,7 @@ import 'package:opennutritracker/core/presentation/widgets/add_item_bottom_sheet
 import 'package:opennutritracker/core/presentation/widgets/demo_mode_banner.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/utils/health_rationale_service.dart';
+import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/meal_type_suggester.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
@@ -216,6 +217,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     setState(() {
       _selectedPageIndex = selectedIndex;
     });
+    // Вкладка «Легко» живёт в IndexedStack и сама не узнаёт, что её открыли.
+    if (selectedIndex == 4) LazyData.notifyChanged();
   }
 
   Future<void> _onFabPressed(BuildContext context) async {

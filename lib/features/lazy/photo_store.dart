@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
+import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Хранилище фотодневника: файлы `<documents>/photo_diary/<epochMs>.jpg`.
@@ -8,7 +9,9 @@ import 'package:path_provider/path_provider.dart';
 class PhotoDiary {
   static Future<Directory> dir() async {
     final docs = await getApplicationDocumentsDirectory();
-    final dir = Directory('${docs.path}${Platform.pathSeparator}photo_diary');
+    final dir = Directory(
+      '${docs.path}${Platform.pathSeparator}${LazyData.photoDirName}',
+    );
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }
@@ -42,6 +45,7 @@ class PhotoDiary {
     final ms = DateTime.now().millisecondsSinceEpoch;
     final target = '${(await dir()).path}${Platform.pathSeparator}$ms.jpg';
     await File(picked.path).copy(target);
+    LazyData.notifyChanged();
     return true;
   }
 

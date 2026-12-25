@@ -3,6 +3,7 @@ import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/core/utils/daily_reminder_scheduler.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
+import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/core/utils/tracked_day_reconciler.dart';
 import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
@@ -82,6 +83,12 @@ class DeleteAllUserDataUsecase {
       ]);
       await recordTrackedDayBoundary(ConfigDataSource(_hiveDBProvider));
     });
+
+    // «Полегоньку»: фото еды, отметки голода и настройки вкладки «Легко»
+    // лежат в файлах, а не в Hive, и должны исчезнуть вместе с остальным.
+    if (!await LazyData.clearAll()) {
+      _log.severe('Could not remove some of the Lazy tab files');
+    }
 
     // The iOS widget reads its own copy of today's figures from the App
     // Group, not from Hive, so it would keep showing the deleted profile

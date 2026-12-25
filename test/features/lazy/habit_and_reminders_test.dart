@@ -41,6 +41,17 @@ void main() {
       expect(s.habitId, 'veg');
       expect(s.doneDays, isEmpty);
     });
+    test('russian plural forms', () {
+      String d(int n) => ruPlural(n, 'день', 'дня', 'дней');
+      expect(
+        [d(0), d(1), d(2), d(4), d(5)],
+        ['дней', 'день', 'дня', 'дня', 'дней'],
+      );
+      expect(
+        [d(11), d(12), d(14), d(21), d(22), d(111)],
+        ['дней', 'дней', 'дней', 'день', 'дня', 'дней'],
+      );
+    });
     test('every habit id is unique', () {
       expect({for (final h in habits) h.id}.length, habits.length);
     });

@@ -8,6 +8,7 @@ import 'package:opennutritracker/features/lazy/photo_store.dart';
 import 'package:opennutritracker/features/lazy/product_sets.dart';
 import 'package:opennutritracker/features/lazy/support_page.dart';
 import 'package:opennutritracker/features/lazy/trend_chart.dart';
+import 'package:opennutritracker/features/lazy/week_summary.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
 
@@ -48,6 +49,9 @@ Widget _lazyView({
           )
         : const HabitState(),
     photosToday: full ? 2 : 0,
+    week: full
+        ? const WeekSummary(weighIns: 3, photos: 5, checkIns: 2, habitDays: 2)
+        : const WeekSummary(),
     onQuickPhoto: onQuickPhoto ?? () {},
     onToggleHabitToday: onToggle ?? () {},
     onPickHabit: onPick ?? (_) {},

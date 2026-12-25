@@ -9,6 +9,8 @@ import 'package:opennutritracker/features/add_activity/presentation/add_activity
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_screen.dart';
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/meal_item_card.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:opennutritracker/features/lazy/photo_store.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 class AddItemBottomSheet extends StatelessWidget {
@@ -212,6 +214,40 @@ class AddItemBottomSheet extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).pushNamed(NavigationOptions.recipesRoute);
+              },
+            ),
+          ),
+          const Divider(indent: 16, endIndent: 16),
+          // «Полегоньку»: ленивый путь — фото приёма пищи без подсчёта.
+          Semantics(
+            identifier: 'add-item-photo-only',
+            child: ListTile(
+              title: Text(
+                'Фото без подсчёта',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+              ),
+              subtitle: const Text('Просто снять еду в фотодневник'),
+              // ignore: sized_box_for_whitespace
+              leading: Container(
+                height: double.infinity,
+                child: const Icon(Icons.photo_camera_outlined),
+              ),
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                Navigator.of(context).pop();
+                try {
+                  if (!await PhotoDiary.capture(ImageSource.camera)) return;
+                  final count = await PhotoDiary.countOn(DateTime.now());
+                  messenger.showSnackBar(
+                    SnackBar(content: Text('Фото сохранено. Сегодня: $count')),
+                  );
+                } catch (_) {
+                  messenger.showSnackBar(
+                    const SnackBar(content: Text('Не удалось открыть камеру.')),
+                  );
+                }
               },
             ),
           ),

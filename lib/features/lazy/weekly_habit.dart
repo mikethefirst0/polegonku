@@ -68,6 +68,16 @@ Habit? habitById(String? id) {
   return null;
 }
 
+/// Русская форма множественного числа: 1 день, 2 дня, 5 дней.
+String ruPlural(int n, String one, String few, String many) {
+  final mod100 = n.abs() % 100;
+  final mod10 = mod100 % 10;
+  if (mod100 >= 11 && mod100 <= 14) return many;
+  if (mod10 == 1) return one;
+  if (mod10 >= 2 && mod10 <= 4) return few;
+  return many;
+}
+
 DateTime weekStartOf(DateTime d) {
   final day = DateTime(d.year, d.month, d.day);
   return day.subtract(Duration(days: day.weekday - 1));
@@ -215,12 +225,12 @@ class HabitCard extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: doneToday
-                        ? OutlinedButton.icon(
+                        ? FilledButton.tonalIcon(
                             onPressed: onToggleToday,
                             icon: const Icon(Icons.check_circle),
                             label: const Text('Сегодня сделано'),
                           )
-                        : FilledButton.tonalIcon(
+                        : OutlinedButton.icon(
                             onPressed: onToggleToday,
                             icon: const Icon(Icons.check),
                             label: const Text('Отметить сегодня'),
@@ -229,7 +239,7 @@ class HabitCard extends StatelessWidget {
                   if (state.lastWeekDone >= 4 && state.doneDays.isEmpty) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'На прошлой неделе получилось ${state.lastWeekDone} дней из 7. '
+                      'На прошлой неделе получилось ${state.lastWeekDone} ${ruPlural(state.lastWeekDone, 'день', 'дня', 'дней')} из 7. '
                       'Можно оставить эту привычку или взять следующую.',
                       style: t.bodySmall,
                     ),

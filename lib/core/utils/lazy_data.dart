@@ -1,0 +1,49 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+/// Файлы вкладки «Легко», которые лежат рядом с базой, а не в ней:
+/// фото еды, отметки голода и настройки (привычка недели, напоминания).
+/// Имена собраны здесь, чтобы «удалить все данные» знало о каждом из них.
+class LazyData {
+  static const photoDirName = 'photo_diary';
+  static const checkInsFile = 'hunger_checkins.json';
+  static const settingsFile = 'lazy_settings.json';
+
+  /// Срабатывает, когда данные вкладки изменились где-то ещё (новое фото
+  /// через кнопку «+», отметка голода, переход на вкладку), чтобы вкладка
+  /// перечитала их.
+  static final changed = ValueNotifier<int>(0);
+
+  static void notifyChanged() => changed.value++;
+
+  static Future<Directory> root() => getApplicationDocumentsDirectory();
+
+  /// Удаляет все файлы вкладки. Никогда не бросает исключение: сбой здесь
+  /// не должен мешать удалению остальных данных. Возвращает false, если
+  /// хотя бы один файл удалить не удалось.
+  static Future<bool> clearAll({Directory? inRoot}) async {
+    var ok = true;
+    try {
+      final dir = inRoot ?? await root();
+      final sep = Platform.pathSeparator;
+      final targets = <FileSystemEntity>[
+        Directory('${dir.path}$sep$photoDirName'),
+        File('${dir.path}$sep$checkInsFile'),
+        File('${dir.path}$sep$settingsFile'),
+      ];
+      for (final target in targets) {
+        try {
+          if (await target.exists()) await target.delete(recursive: true);
+        } catch (_) {
+          ok = false;
+        }
+      }
+    } catch (_) {
+      ok = false;
+    }
+    notifyChanged();
+    return ok;
+  }
+}
