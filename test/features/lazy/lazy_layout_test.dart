@@ -1,35 +1,71 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
+import 'package:opennutritracker/features/lazy/insights.dart';
+import 'package:opennutritracker/features/lazy/lazy_page.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
-import 'package:opennutritracker/features/lazy/trend_chart.dart';
-import 'package:opennutritracker/features/lazy/weight_trend.dart';
 import 'package:opennutritracker/features/lazy/product_sets.dart';
 import 'package:opennutritracker/features/lazy/support_page.dart';
+import 'package:opennutritracker/features/lazy/trend_chart.dart';
+import 'package:opennutritracker/features/lazy/weekly_habit.dart';
+import 'package:opennutritracker/features/lazy/weight_trend.dart';
+
+final _now = DateTime(2026, 12, 23);
+final _trend = emaTrend([
+  for (var i = 0; i < 40; i++)
+    (
+      DateTime(2026, 11, 14).add(Duration(days: i)),
+      90 - i * 0.1 + (i % 3) * 0.4,
+    ),
+]);
+
+Widget _lazyView({
+  bool full = true,
+  VoidCallback? onToggle,
+  ValueChanged<String>? onPick,
+}) => Scaffold(
+  body: LazyView(
+    now: _now,
+    trend: full ? _trend : const [],
+    tdee: full ? const AdaptiveTdee(2450, 2100, 18) : null,
+    sources: full
+        ? const [
+            CalorieSource('Апельсиновый сок', 1400, 'Целый фрукт вместо сока.'),
+            CalorieSource(
+              'Сыр российский 50 %',
+              1250,
+              'Сыр 15–17 % или зернёный творог.',
+            ),
+            CalorieSource('Шоколад молочный с орехами', 990, 'Меньшая порция.'),
+          ]
+        : const [],
+    habit: full
+        ? const HabitState(
+            habitId: 'walk',
+            doneDays: {'2026-12-21', '2026-12-22'},
+          )
+        : const HabitState(),
+    onToggleHabitToday: onToggle ?? () {},
+    onPickHabit: onPick ?? (_) {},
+  ),
+);
 
 /// Регрессия на «RenderFlex overflowed»: любой overflow в тесте — исключение.
+/// Экраны прокручиваются до конца, чтобы проверить и то, что ниже первого экрана.
 void main() {
   const sizes = [Size(320, 640), Size(411, 891), Size(800, 1280)];
-  final pages = <String, Widget>{
-    'product sets': const ProductSetsPage(),
-    'micro activities': const MicroActivitiesPage(),
-    'support': const SupportPage(),
-    'hunger check-in': const HungerCheckInPage(),
-    'trend chart': Scaffold(
-      body: TrendChart(
-        points: emaTrend([
-          for (var i = 0; i < 40; i++)
-            (
-              DateTime(2026, 1, 1).add(Duration(days: i)),
-              90 - i * 0.1 + (i % 3) * 0.4,
-            ),
-        ]),
-      ),
-    ),
+  final pages = <String, Widget Function()>{
+    'lazy tab with data': () => _lazyView(),
+    'lazy tab empty': () => _lazyView(full: false),
+    'product sets': () => const ProductSetsPage(),
+    'micro activities': () => const MicroActivitiesPage(),
+    'support': () => const SupportPage(),
+    'hunger check-in': () => const HungerCheckInPage(),
+    'trend chart': () => Scaffold(body: TrendChart(points: _trend)),
   };
 
   for (final size in sizes) {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.0, 1.3, 2.0]) {
       for (final e in pages.entries) {
         testWidgets('${e.key} fits ${size.width.toInt()}px @${scale}x', (
           tester,
@@ -43,12 +79,28 @@ void main() {
               home: MediaQuery.withClampedTextScaling(
                 minScaleFactor: scale,
                 maxScaleFactor: scale,
-                child: e.value,
+                child: e.value(),
               ),
             ),
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          final scrollable = find.byType(Scrollable);
+          if (scrollable.evaluate().isNotEmpty) {
+            final position = tester
+                .state<ScrollableState>(scrollable.first)
+                .position;
+            for (
+              var i = 0;
+              i < 80 && position.pixels < position.maxScrollExtent;
+              i++
+            ) {
+              await tester.drag(scrollable.first, const Offset(0, -400));
+              await tester.pumpAndSettle();
+              expect(tester.takeException(), isNull);
+            }
+            expect(position.pixels, position.maxScrollExtent);
+          }
         });
       }
     }
@@ -59,6 +111,41 @@ void main() {
     await tester.tap(find.byTooltip('Где купить').first);
     await tester.pumpAndSettle();
     expect(find.text('Ozon'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('habit card marks today and opens the picker', (tester) async {
+    var toggled = 0;
+    String? picked;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _lazyView(onToggle: () => toggled++, onPick: (id) => picked = id),
+      ),
+    );
+    expect(find.text('10 минут ходьбы после еды'), findsOneWidget);
+    await tester.tap(find.text('Отметить сегодня'));
+    expect(toggled, 1);
+    await tester.tap(find.text('Сменить'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Овощи в двух приёмах пищи'));
+    await tester.pumpAndSettle();
+    expect(picked, 'veg');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('empty state invites to pick a habit', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: _lazyView(full: false)));
+    expect(find.text('Выберите привычку недели'), findsOneWidget);
+  });
+
+  testWidgets('tool tile opens its screen', (tester) async {
+    tester.view.physicalSize = const Size(411, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: _lazyView(full: false)));
+    await tester.tap(find.text('Движение'));
+    await tester.pumpAndSettle();
+    expect(find.text('Напоминать размяться'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

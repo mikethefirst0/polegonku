@@ -2,18 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
-import 'package:opennutritracker/features/lazy/insights.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/lazy/food_myths.dart';
+import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
+import 'package:opennutritracker/features/lazy/insights.dart';
+import 'package:opennutritracker/features/lazy/lazy_store.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
 import 'package:opennutritracker/features/lazy/photo_diary_page.dart';
 import 'package:opennutritracker/features/lazy/product_sets.dart';
 import 'package:opennutritracker/features/lazy/support_page.dart';
-import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/trend_chart.dart';
+import 'package:opennutritracker/features/lazy/weekly_habit.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
 
-/// Вкладка «Легко» — механики ленивого похудения (v0.1).
+/// Вкладка «Легко»: загружает данные и передаёт их в [LazyView].
 class LazyPage extends StatefulWidget {
   const LazyPage({super.key});
 
@@ -25,19 +27,28 @@ class _LazyPageState extends State<LazyPage> {
   List<TrendPoint> _trend = [];
   AdaptiveTdee? _tdee;
   List<CalorieSource> _sources = [];
+  HabitState _habit = const HabitState();
 
   @override
   void initState() {
     super.initState();
-    _loadWeights();
+    _load();
   }
 
-  Future<void> _loadWeights() async {
-    final entries = await locator<GetWeightLogUsecase>().getAllEntries();
+  Future<void> _load() async {
+    final stored = await LazyStore.read();
     if (!mounted) return;
-    final trend = emaTrend([for (final e in entries) (e.date, e.weightKg)]);
-    setState(() => _trend = trend);
+    setState(() {
+      _habit = HabitState.fromJson(
+        stored['habit'] as Map<String, dynamic>?,
+        DateTime.now(),
+      );
+    });
     try {
+      final entries = await locator<GetWeightLogUsecase>().getAllEntries();
+      if (!mounted) return;
+      final trend = emaTrend([for (final e in entries) (e.date, e.weightKg)]);
+      setState(() => _trend = trend);
       final now = DateTime.now();
       final days = await locator<GetTrackedDayUsecase>().getTrackedDaysByRange(
         now.subtract(const Duration(days: 28)),
@@ -70,74 +81,213 @@ class _LazyPageState extends State<LazyPage> {
     }
   }
 
+  void _setHabit(HabitState next) {
+    setState(() => _habit = next);
+    LazyStore.update((d) => d['habit'] = next.toJson(DateTime.now()));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final dayIndex = DateTime.now().difference(DateTime(2026)).inDays;
-    final myth = foodMyths[dayIndex % foodMyths.length];
+    final now = DateTime.now();
     return RefreshIndicator(
-      onRefresh: _loadWeights,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _WeightTrendCard(trend: _trend),
+      onRefresh: _load,
+      child: LazyView(
+        now: now,
+        trend: _trend,
+        tdee: _tdee,
+        sources: _sources,
+        habit: _habit,
+        onToggleHabitToday: () => _setHabit(_habit.toggle(now)),
+        onPickHabit: (id) => _setHabit(_habit.pick(id)),
+      ),
+    );
+  }
+}
+
+class _Tool {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget Function() page;
+  const _Tool(this.icon, this.title, this.subtitle, this.page);
+}
+
+final _tools = <_Tool>[
+  _Tool(
+    Icons.photo_camera_outlined,
+    'Фотодневник',
+    'Фото еды без подсчёта',
+    () => const PhotoDiaryPage(),
+  ),
+  _Tool(
+    Icons.psychology_alt_outlined,
+    'Я голоден?',
+    'Голод или эмоции',
+    () => const HungerCheckInPage(),
+  ),
+  _Tool(
+    Icons.shopping_basket_outlined,
+    'Полезно и приятно',
+    'Наборы продуктов',
+    () => const ProductSetsPage(),
+  ),
+  _Tool(
+    Icons.directions_walk,
+    'Движение',
+    'Идеи и напоминания',
+    () => const MicroActivitiesPage(),
+  ),
+  _Tool(
+    Icons.volunteer_activism_outlined,
+    'Поддержка',
+    'Группы и самопроверка',
+    () => const SupportPage(),
+  ),
+];
+
+/// Содержимое вкладки «Легко» без загрузки данных — удобно тестировать.
+class LazyView extends StatelessWidget {
+  final DateTime now;
+  final List<TrendPoint> trend;
+  final AdaptiveTdee? tdee;
+  final List<CalorieSource> sources;
+  final HabitState habit;
+  final VoidCallback onToggleHabitToday;
+  final ValueChanged<String> onPickHabit;
+
+  const LazyView({
+    super.key,
+    required this.now,
+    required this.trend,
+    required this.tdee,
+    required this.sources,
+    required this.habit,
+    required this.onToggleHabitToday,
+    required this.onPickHabit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final dayIndex = now.difference(DateTime(2026)).inDays;
+    final myth = foodMyths[dayIndex % foodMyths.length];
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          children: [
+            HabitCard(
+              state: habit,
+              now: now,
+              onToggleToday: onToggleHabitToday,
+              onPick: onPickHabit,
+            ),
+            const SizedBox(height: 12),
+            _WeightTrendCard(trend: trend),
+            if (tdee != null) ...[
               const SizedBox(height: 12),
-              if (_tdee != null) ...[
-                _TdeeCard(tdee: _tdee!),
-                const SizedBox(height: 12),
-              ],
-              if (_sources.isNotEmpty) ...[
-                _SwapsCard(sources: _sources),
-                const SizedBox(height: 12),
-              ],
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.photo_camera_outlined),
-                  title: const Text('Фотодневник еды'),
-                  subtitle: const Text('Одно фото на приём пищи, без подсчёта'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PhotoDiaryPage()),
-                  ),
+              _TdeeCard(tdee: tdee!),
+            ],
+            if (sources.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _SwapsCard(sources: sources),
+            ],
+            const SizedBox(height: 20),
+            Text('Инструменты', style: t.titleMedium),
+            const SizedBox(height: 8),
+            _ToolGrid(tools: _tools),
+            const SizedBox(height: 20),
+            Text('Еда не враг', style: t.titleMedium),
+            const SizedBox(height: 8),
+            _MythCard(myth: myth, highlighted: true),
+            ExpansionTile(
+              title: const Text('Все карточки'),
+              children: [for (final m in foodMyths) _MythCard(myth: m)],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolGrid extends StatelessWidget {
+  final List<_Tool> tools;
+  const _ToolGrid({required this.tools});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        final columns = constraints.maxWidth >= 560
+            ? 3
+            : (constraints.maxWidth < 300 || scale > 1.6 ? 1 : 2);
+        final rows = <Widget>[];
+        for (var i = 0; i < tools.length; i += columns) {
+          final chunk = tools.skip(i).take(columns).toList();
+          rows.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var c = 0; c < columns; c++) ...[
+                      if (c > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: c < chunk.length
+                            ? _ToolTile(tool: chunk[c])
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              _NavTile(
-                Icons.psychology_alt_outlined,
-                'Я голоден?',
-                'Отметка голода перед едой: физический или эмоциональный',
-                const HungerCheckInPage(),
+            ),
+          );
+        }
+        return Column(children: rows);
+      },
+    );
+  }
+}
+
+class _ToolTile extends StatelessWidget {
+  final _Tool tool;
+  const _ToolTile({required this.tool});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => tool.page())),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: scheme.primaryContainer,
+                foregroundColor: scheme.onPrimaryContainer,
+                child: Icon(tool.icon, size: 20),
               ),
-              _NavTile(
-                Icons.shopping_basket_outlined,
-                'Полезно и приятно',
-                'Наборы продуктов из магазинов, сладости до 150 ккал',
-                const ProductSetsPage(),
-              ),
-              _NavTile(
-                Icons.directions_walk,
-                'Движение без усилий',
-                'Микроактивности для сидячей работы и дома',
-                const MicroActivitiesPage(),
-              ),
-              _NavTile(
-                Icons.volunteer_activism_outlined,
-                'Поддержка',
-                'Группы 12 шагов и проверка отношений с едой',
-                const SupportPage(),
-              ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              Text(tool.title, style: t.titleSmall),
+              const SizedBox(height: 2),
               Text(
-                'Еда не враг',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              _MythCard(myth: myth, highlighted: true),
-              ExpansionTile(
-                title: const Text('Все карточки'),
-                children: [for (final m in foodMyths) _MythCard(myth: m)],
+                tool.subtitle,
+                style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -228,16 +378,22 @@ class _MythCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Миф: ${myth.myth}',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                Chip(label: Text('Уровень ${myth.level}')),
-              ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Text(
+                'Доказательность: ${myth.level}',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Миф: ${myth.myth}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
             Text(myth.evidence),
@@ -246,26 +402,6 @@ class _MythCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _NavTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Widget page;
-  const _NavTile(this.icon, this.title, this.subtitle, this.page);
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      leading: Icon(icon),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () =>
-          Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)),
-    ),
-  );
 }
 
 class _TdeeCard extends StatelessWidget {

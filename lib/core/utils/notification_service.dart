@@ -15,6 +15,8 @@ class NotificationService {
   // the system notification settings.
   static const String _channelId = 'daily_reminder';
   static const String _fastingChannelId = 'fasting_complete';
+  static const int _moveBaseId = 100;
+  static const String _moveChannelId = 'move_reminder';
 
   final _log = Logger('NotificationService');
   final FlutterLocalNotificationsPlugin _plugin =
@@ -183,6 +185,55 @@ class NotificationService {
     await _ensureInitialized();
     await _plugin.cancel(id: _fastingCompleteId);
     _log.fine('Fasting-complete notification cancelled');
+  }
+
+  /// «Полегоньку»: ежедневные напоминания размяться, по одному на каждый час
+  /// из [hours]. Идентификаторы 100 + час, поэтому повторный вызов заменяет
+  /// прежнее расписание, а часы вне списка снимаются.
+  Future<void> scheduleMoveReminders({
+    required List<int> hours,
+    required String title,
+    required String Function(int hour) bodyFor,
+    required String channelName,
+    required String channelDescription,
+  }) async {
+    await _ensureInitialized();
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        _moveChannelId,
+        channelName,
+        channelDescription: channelDescription,
+        importance: Importance.low,
+        priority: Priority.low,
+      ),
+      iOS: const DarwinNotificationDetails(),
+    );
+    final now = tz.TZDateTime.now(tz.local);
+    for (var hour = 0; hour < 24; hour++) {
+      final id = _moveBaseId + hour;
+      if (!hours.contains(hour)) {
+        await _plugin.cancel(id: id);
+        continue;
+      }
+      await _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: bodyFor(hour),
+        scheduledDate: computeNextOccurrence(now, hour, 0),
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    }
+    _log.fine('Move reminders scheduled for hours $hours');
+  }
+
+  /// Снимает все напоминания размяться.
+  Future<void> cancelMoveReminders() async {
+    await _ensureInitialized();
+    for (var hour = 0; hour < 24; hour++) {
+      await _plugin.cancel(id: _moveBaseId + hour);
+    }
   }
 
   /// Cancels every notification this app has scheduled.

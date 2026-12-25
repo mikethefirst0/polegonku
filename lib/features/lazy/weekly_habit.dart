@@ -1,0 +1,329 @@
+import 'package:flutter/material.dart';
+
+/// «Привычка недели»: одна маленькая привычка за раз, без серий и наказаний.
+class Habit {
+  final String id;
+  final String title;
+  final String why;
+  const Habit(this.id, this.title, this.why);
+}
+
+const habits = <Habit>[
+  Habit(
+    'weigh',
+    'Взвешиваться утром',
+    'Регулярное взвешивание — самый частый общий признак тех, кто удержал вес.',
+  ),
+  Habit(
+    'photo',
+    'Фотографировать каждую еду',
+    'Фиксация без подсчёта уже снижает «незаметные» перекусы.',
+  ),
+  Habit(
+    'protein',
+    'Белок в каждом приёме пищи',
+    'Белок насыщает лучше всего и сохраняет мышцы при дефиците.',
+  ),
+  Habit(
+    'veg',
+    'Овощи в двух приёмах пищи',
+    'Объём и клетчатка: сытость при малой калорийности.',
+  ),
+  Habit(
+    'drinks',
+    'Напитки без калорий',
+    'Жидкие калории почти не насыщают — их проще всего убрать.',
+  ),
+  Habit(
+    'walk',
+    '10 минут ходьбы после еды',
+    'Смягчает подъём сахара после еды и добавляет шаги.',
+  ),
+  Habit(
+    'standup',
+    'Вставать каждый час',
+    'Короткие перерывы в сидении повышают бытовую активность.',
+  ),
+  Habit(
+    'hunger',
+    'Отмечать голод перед едой',
+    'Помогает отличать физический голод от скуки и стресса.',
+  ),
+  Habit(
+    'sleep',
+    'Ложиться на 30 минут раньше',
+    'Недосып усиливает аппетит и тягу к калорийной еде.',
+  ),
+  Habit(
+    'slow',
+    'Есть без телефона хотя бы раз в день',
+    'Внимание к еде помогает вовремя заметить сытость.',
+  ),
+];
+
+Habit? habitById(String? id) {
+  for (final h in habits) {
+    if (h.id == id) return h;
+  }
+  return null;
+}
+
+DateTime weekStartOf(DateTime d) {
+  final day = DateTime(d.year, d.month, d.day);
+  return day.subtract(Duration(days: day.weekday - 1));
+}
+
+String dayKey(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+class HabitState {
+  final String? habitId;
+  final Set<String> doneDays;
+
+  /// Сколько дней привычка была отмечена на прошлой неделе (для мягкой подсказки).
+  final int lastWeekDone;
+  const HabitState({
+    this.habitId,
+    this.doneDays = const {},
+    this.lastWeekDone = 0,
+  });
+
+  /// Читает сохранённое состояние; при смене недели отметки обнуляются,
+  /// а привычка остаётся — пропуск не «сгорает» и ничего не отнимает.
+  factory HabitState.fromJson(Map<String, dynamic>? j, DateTime now) {
+    if (j == null) return const HabitState();
+    final done = {
+      for (final d in (j['done'] as List? ?? const [])) d as String,
+    };
+    final week = dayKey(weekStartOf(now));
+    if (j['week'] == week) {
+      return HabitState(
+        habitId: j['id'] as String?,
+        doneDays: done,
+        lastWeekDone: j['last'] as int? ?? 0,
+      );
+    }
+    final previous = dayKey(
+      weekStartOf(weekStartOf(now).subtract(const Duration(days: 1))),
+    );
+    return HabitState(
+      habitId: j['id'] as String?,
+      lastWeekDone: j['week'] == previous ? done.length : 0,
+    );
+  }
+
+  Map<String, dynamic> toJson(DateTime now) => {
+    'id': habitId,
+    'week': dayKey(weekStartOf(now)),
+    'done': doneDays.toList()..sort(),
+    'last': lastWeekDone,
+  };
+
+  bool doneOn(DateTime d) => doneDays.contains(dayKey(d));
+
+  HabitState toggle(DateTime d) {
+    final k = dayKey(d);
+    final next = {...doneDays};
+    if (!next.remove(k)) next.add(k);
+    return HabitState(
+      habitId: habitId,
+      doneDays: next,
+      lastWeekDone: lastWeekDone,
+    );
+  }
+
+  HabitState pick(String id) =>
+      id == habitId ? this : HabitState(habitId: id, lastWeekDone: 0);
+}
+
+class HabitCard extends StatelessWidget {
+  final HabitState state;
+  final DateTime now;
+  final VoidCallback onToggleToday;
+  final ValueChanged<String> onPick;
+  const HabitCard({
+    super.key,
+    required this.state,
+    required this.now,
+    required this.onToggleToday,
+    required this.onPick,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final habit = habitById(state.habitId);
+    if (habit == null) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.flag_outlined),
+          title: const Text('Выберите привычку недели'),
+          subtitle: const Text(
+            'Одна маленькая привычка за раз работает лучше, чем всё сразу',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _pick(context),
+        ),
+      );
+    }
+    final start = weekStartOf(now);
+    final doneToday = state.doneOn(now);
+    const letters = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Привычка недели',
+                    style: t.labelLarge?.copyWith(color: scheme.primary),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => _pick(context),
+                  child: const Text('Сменить'),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(habit.title, style: t.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(habit.why, style: t.bodySmall),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      for (var i = 0; i < 7; i++)
+                        Expanded(
+                          child: _DayDot(
+                            label: letters[i],
+                            done: state.doneOn(start.add(Duration(days: i))),
+                            today: i == now.weekday - 1,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: doneToday
+                        ? OutlinedButton.icon(
+                            onPressed: onToggleToday,
+                            icon: const Icon(Icons.check_circle),
+                            label: const Text('Сегодня сделано'),
+                          )
+                        : FilledButton.icon(
+                            onPressed: onToggleToday,
+                            icon: const Icon(Icons.check),
+                            label: const Text('Отметить сегодня'),
+                          ),
+                  ),
+                  if (state.lastWeekDone >= 4 && state.doneDays.isEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'На прошлой неделе получилось ${state.lastWeekDone} дней из 7. '
+                      'Можно оставить эту привычку или взять следующую.',
+                      style: t.bodySmall,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _pick(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.7,
+        maxChildSize: 0.9,
+        builder: (_, controller) => ListView(
+          controller: controller,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Привычка на эту неделю',
+                style: Theme.of(c).textTheme.titleLarge,
+              ),
+            ),
+            for (final h in habits)
+              ListTile(
+                leading: Icon(
+                  h.id == state.habitId
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                ),
+                title: Text(h.title),
+                subtitle: Text(h.why),
+                onTap: () {
+                  Navigator.pop(c);
+                  onPick(h.id);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DayDot extends StatelessWidget {
+  final String label;
+  final bool done;
+  final bool today;
+  const _DayDot({required this.label, required this.done, required this.today});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: '$label: ${done ? 'сделано' : 'не отмечено'}',
+      child: Column(
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: done ? scheme.primary : Colors.transparent,
+              border: Border.all(
+                color: done || today ? scheme.primary : scheme.outlineVariant,
+                width: today ? 2 : 1,
+              ),
+            ),
+            child: done
+                ? Icon(Icons.check, size: 14, color: scheme.onPrimary)
+                : null,
+          ),
+          const SizedBox(height: 4),
+          ExcludeSemantics(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
