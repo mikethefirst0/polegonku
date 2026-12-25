@@ -9,6 +9,8 @@ import 'package:opennutritracker/features/lazy/micro_activities.dart';
 import 'package:opennutritracker/features/lazy/photo_diary_page.dart';
 import 'package:opennutritracker/features/lazy/product_sets.dart';
 import 'package:opennutritracker/features/lazy/support_page.dart';
+import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
+import 'package:opennutritracker/features/lazy/trend_chart.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
 
 /// Вкладка «Легко» — механики ленивого похудения (v0.1).
@@ -103,6 +105,12 @@ class _LazyPageState extends State<LazyPage> {
                 ),
               ),
               _NavTile(
+                Icons.psychology_alt_outlined,
+                'Я голоден?',
+                'Отметка голода перед едой: физический или эмоциональный',
+                const HungerCheckInPage(),
+              ),
+              _NavTile(
                 Icons.shopping_basket_outlined,
                 'Полезно и приятно',
                 'Наборы продуктов из магазинов, сладости до 150 ккал',
@@ -187,6 +195,10 @@ class _WeightTrendCard extends StatelessWidget {
             Text(
               'Последнее взвешивание: ${last.weightKg.toStringAsFixed(1)} кг',
             ),
+            if (trend.length >= 3) ...[
+              const SizedBox(height: 12),
+              TrendChart(points: trend),
+            ],
             const SizedBox(height: 8),
             Text(verdict),
             const SizedBox(height: 4),

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
+import 'package:opennutritracker/features/lazy/trend_chart.dart';
+import 'package:opennutritracker/features/lazy/weight_trend.dart';
 import 'package:opennutritracker/features/lazy/product_sets.dart';
 import 'package:opennutritracker/features/lazy/support_page.dart';
 
@@ -11,6 +14,18 @@ void main() {
     'product sets': const ProductSetsPage(),
     'micro activities': const MicroActivitiesPage(),
     'support': const SupportPage(),
+    'hunger check-in': const HungerCheckInPage(),
+    'trend chart': Scaffold(
+      body: TrendChart(
+        points: emaTrend([
+          for (var i = 0; i < 40; i++)
+            (
+              DateTime(2026, 1, 1).add(Duration(days: i)),
+              90 - i * 0.1 + (i % 3) * 0.4,
+            ),
+        ]),
+      ),
+    ),
   };
 
   for (final size in sizes) {
