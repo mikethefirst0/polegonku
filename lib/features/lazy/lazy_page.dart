@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/lazy/food_myths.dart';
+import 'package:opennutritracker/features/lazy/micro_activities.dart';
 import 'package:opennutritracker/features/lazy/photo_diary_page.dart';
+import 'package:opennutritracker/features/lazy/product_sets.dart';
+import 'package:opennutritracker/features/lazy/support_page.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
 
 /// Вкладка «Легко» — механики ленивого похудения (v0.1).
@@ -52,6 +55,24 @@ class _LazyPageState extends State<LazyPage> {
               ).push(MaterialPageRoute(builder: (_) => const PhotoDiaryPage())),
             ),
           ),
+          _NavTile(
+            Icons.shopping_basket_outlined,
+            'Полезно и приятно',
+            'Наборы продуктов из магазинов, сладости до 150 ккал',
+            const ProductSetsPage(),
+          ),
+          _NavTile(
+            Icons.directions_walk,
+            'Движение без усилий',
+            'Микроактивности для сидячей работы и дома',
+            const MicroActivitiesPage(),
+          ),
+          _NavTile(
+            Icons.volunteer_activism_outlined,
+            'Поддержка',
+            'Группы 12 шагов и проверка отношений с едой',
+            const SupportPage(),
+          ),
           const SizedBox(height: 12),
           Text('Еда не враг', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -96,7 +117,8 @@ class _WeightTrendCard extends StatelessWidget {
           'Тренд растёт: +${weekly.toStringAsFixed(2)} кг/нед. Без паники — '
           'посмотрите на жидкие калории и шаги.';
     } else {
-      verdict = 'Тренд стабилен. Для снижения хватит минус 200–300 ккал в день или +2000 шагов.';
+      verdict =
+          'Тренд стабилен. Для снижения хватит минус 200–300 ккал в день или +2000 шагов.';
     }
     return Card(
       child: Padding(
@@ -160,4 +182,24 @@ class _MythCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _NavTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget page;
+  const _NavTile(this.icon, this.title, this.subtitle, this.page);
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () =>
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)),
+    ),
+  );
 }

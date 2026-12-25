@@ -127,7 +127,7 @@ android {
             def bundleTaskName = "bundle${variantName.capitalize()}"
             tasks.matching { it.name == bundleTaskName }.configureEach { task ->
                 task.doLast {
-                    def bundleDir = file("${buildDir}/outputs/bundle/${variantName}")
+                    def bundleDir = file("${layout.buildDirectory.get().asFile}/outputs/bundle/${variantName}")
                     def sourceAab = new File(bundleDir, "app-${variant.flavorName}-${buildTypeName}.aab")
                     def destAab = new File(bundleDir, "app-${buildTypeName}.aab")
                     if (sourceAab.exists()) {
