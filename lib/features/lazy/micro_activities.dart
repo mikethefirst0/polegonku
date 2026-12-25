@@ -225,6 +225,7 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
           ),
           for (final a in microActivities)
             Card(
+              margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
                 leading: const Icon(Icons.directions_walk),
                 title: Text(a.title),

@@ -8,7 +8,9 @@ import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/insights.dart';
 import 'package:opennutritracker/features/lazy/lazy_store.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:opennutritracker/features/lazy/photo_diary_page.dart';
+import 'package:opennutritracker/features/lazy/photo_store.dart';
 import 'package:opennutritracker/features/lazy/product_sets.dart';
 import 'package:opennutritracker/features/lazy/support_page.dart';
 import 'package:opennutritracker/features/lazy/trend_chart.dart';
@@ -28,6 +30,7 @@ class _LazyPageState extends State<LazyPage> {
   AdaptiveTdee? _tdee;
   List<CalorieSource> _sources = [];
   HabitState _habit = const HabitState();
+  int _photosToday = 0;
 
   @override
   void initState() {
@@ -44,6 +47,9 @@ class _LazyPageState extends State<LazyPage> {
         DateTime.now(),
       );
     });
+    final photos = await PhotoDiary.countOn(DateTime.now());
+    if (!mounted) return;
+    setState(() => _photosToday = photos);
     try {
       final entries = await locator<GetWeightLogUsecase>().getAllEntries();
       if (!mounted) return;
@@ -81,6 +87,23 @@ class _LazyPageState extends State<LazyPage> {
     }
   }
 
+  Future<void> _quickPhoto() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (!await PhotoDiary.capture(ImageSource.camera)) return;
+      final count = await PhotoDiary.countOn(DateTime.now());
+      if (!mounted) return;
+      setState(() => _photosToday = count);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Фото сохранено. Сегодня: $count')),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Не удалось открыть камеру.')),
+      );
+    }
+  }
+
   void _setHabit(HabitState next) {
     setState(() => _habit = next);
     LazyStore.update((d) => d['habit'] = next.toJson(DateTime.now()));
@@ -97,12 +120,18 @@ class _LazyPageState extends State<LazyPage> {
         tdee: _tdee,
         sources: _sources,
         habit: _habit,
+        photosToday: _photosToday,
+        onQuickPhoto: _quickPhoto,
         onToggleHabitToday: () => _setHabit(_habit.toggle(now)),
         onPickHabit: (id) => _setHabit(_habit.pick(id)),
       ),
     );
   }
 }
+
+/// Число с запятой в качестве десятичного разделителя.
+String _ru(double value, int digits) =>
+    value.toStringAsFixed(digits).replaceAll('.', ',');
 
 class _Tool {
   final IconData icon;
@@ -152,6 +181,8 @@ class LazyView extends StatelessWidget {
   final AdaptiveTdee? tdee;
   final List<CalorieSource> sources;
   final HabitState habit;
+  final int photosToday;
+  final VoidCallback onQuickPhoto;
   final VoidCallback onToggleHabitToday;
   final ValueChanged<String> onPickHabit;
 
@@ -162,6 +193,8 @@ class LazyView extends StatelessWidget {
     required this.tdee,
     required this.sources,
     required this.habit,
+    required this.photosToday,
+    required this.onQuickPhoto,
     required this.onToggleHabitToday,
     required this.onPickHabit,
   });
@@ -179,6 +212,8 @@ class LazyView extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
+            _QuickPhotoCard(count: photosToday, onTap: onQuickPhoto),
+            const SizedBox(height: 12),
             HabitCard(
               state: habit,
               now: now,
@@ -236,13 +271,9 @@ class _ToolGrid extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (var c = 0; c < columns; c++) ...[
+                    for (var c = 0; c < chunk.length; c++) ...[
                       if (c > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: c < chunk.length
-                            ? _ToolTile(tool: chunk[c])
-                            : const SizedBox.shrink(),
-                      ),
+                      Expanded(child: _ToolTile(tool: chunk[c])),
                     ],
                   ],
                 ),
@@ -321,10 +352,10 @@ class _WeightTrendCard extends StatelessWidget {
       verdict = 'Нужно ещё несколько взвешиваний, чтобы увидеть тренд.';
     } else if (weekly < -0.05) {
       verdict =
-          'Тренд снижается: ${weekly.toStringAsFixed(2)} кг/нед. Так держать.';
+          'Тренд снижается: на ${_ru(weekly.abs(), 2)} кг в неделю. Так держать.';
     } else if (weekly > 0.05) {
       verdict =
-          'Тренд растёт: +${weekly.toStringAsFixed(2)} кг/нед. Без паники — '
+          'Тренд растёт: на ${_ru(weekly, 2)} кг в неделю. Без паники — '
           'посмотрите на жидкие калории и шаги.';
     } else {
       verdict =
@@ -339,12 +370,10 @@ class _WeightTrendCard extends StatelessWidget {
             Text('Тренд веса', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             Text(
-              '${last.trendKg.toStringAsFixed(1)} кг',
+              '${_ru(last.trendKg, 1)} кг',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
-            Text(
-              'Последнее взвешивание: ${last.weightKg.toStringAsFixed(1)} кг',
-            ),
+            Text('Последнее взвешивание: ${_ru(last.weightKg, 1)} кг'),
             if (trend.length >= 3) ...[
               const SizedBox(height: 12),
               TrendChart(points: trend),
@@ -372,12 +401,21 @@ class _MythCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Card(
-      color: highlighted ? scheme.primaryContainer : null,
+      margin: EdgeInsets.only(bottom: highlighted ? 0 : 8),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (highlighted) ...[
+              Text(
+                'Миф дня',
+                style: Theme.of(
+                  context,
+                ).textTheme.labelLarge?.copyWith(color: scheme.primary),
+              ),
+              const SizedBox(height: 8),
+            ],
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
@@ -459,6 +497,40 @@ class _SwapsCard extends StatelessWidget {
                 title: Text('${s.name} — ${s.weeklyKcal.round()} ккал/нед'),
                 subtitle: Text(s.tip),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickPhotoCard extends StatelessWidget {
+  final int count;
+  final VoidCallback onTap;
+  const _QuickPhotoCard({required this.count, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton.icon(
+              onPressed: onTap,
+              icon: const Icon(Icons.photo_camera),
+              label: const Text('Снять еду'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              count == 0
+                  ? 'Одно фото на приём пищи. Считать ничего не нужно.'
+                  : 'Сегодня в фотодневнике: $count',
+              textAlign: TextAlign.center,
+              style: t.bodySmall,
+            ),
           ],
         ),
       ),

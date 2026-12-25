@@ -27,7 +27,7 @@ const productSets = <ProductSet>[
     [
       ProductItem('Желе без сахара', '5–40', 'желе без сахара'),
       ProductItem('Протеиновый пудинг', '70–100', 'протеиновый пудинг'),
-      ProductItem('Зефир, 1–2 шт', '~30–35 за шт', 'зефир'),
+      ProductItem('Зефир, 1–2 шт', '~30–35 ккал за штуку', 'зефир'),
       ProductItem('Мороженое протеиновое', '80–150', 'протеиновое мороженое'),
       ProductItem('Мармелад без сахара', '150–250', 'мармелад без сахара'),
     ],
@@ -51,11 +51,15 @@ const productSets = <ProductSet>[
     [
       ProductItem(
         'Попкорн без масла',
-        '~380, но лёгкий: 20 г = 75 ккал',
+        '~380 на 100 г, но 20 г — 75 ккал',
         'попкорн без масла',
       ),
-      ProductItem('Хлебцы', '300–380, 1 шт ≈ 30', 'хлебцы'),
-      ProductItem('Чипсы нори', '~400, пачка 5 г = 20', 'чипсы нори'),
+      ProductItem('Хлебцы', '300–380 на 100 г, 1 шт — 30 ккал', 'хлебцы'),
+      ProductItem(
+        'Чипсы нори',
+        '~400 на 100 г, пачка 5 г — 20 ккал',
+        'чипсы нори',
+      ),
       ProductItem('Огурцы, морковь, редис', '15–35', 'овощи для перекуса'),
     ],
   ),
@@ -234,7 +238,9 @@ class _ProductRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
-            '${item.kcal} ккал',
+            item.kcal.contains('ккал')
+                ? item.kcal
+                : '${item.kcal} ккал на 100 г',
             style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 12),
           ),
         ),

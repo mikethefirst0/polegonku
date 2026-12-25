@@ -3,11 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:opennutritracker/features/lazy/photo_store.dart';
 
 /// Фотодневник без подсчёта калорий: одно касание — одно фото приёма пищи.
-/// Фото хранятся локально в `<documents>/photo_diary/<epochMs>.jpg`,
-/// время берётся из имени файла, поэтому отдельная база не нужна.
+/// Хранение — в [PhotoDiary].
 class PhotoDiaryPage extends StatefulWidget {
   const PhotoDiaryPage({super.key});
 
@@ -24,42 +23,13 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
     _load();
   }
 
-  static Future<Directory> diaryDir() async {
-    final docs = await getApplicationDocumentsDirectory();
-    final dir = Directory('${docs.path}${Platform.pathSeparator}photo_diary');
-    if (!await dir.exists()) await dir.create(recursive: true);
-    return dir;
-  }
-
-  static DateTime? timeOf(File f) {
-    final name = f.uri.pathSegments.last.split('.').first;
-    final ms = int.tryParse(name);
-    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
-  }
-
   Future<void> _load() async {
-    final dir = await diaryDir();
-    final files =
-        dir
-            .listSync()
-            .whereType<File>()
-            .where((f) => timeOf(f) != null)
-            .toList()
-          ..sort((a, b) => timeOf(b)!.compareTo(timeOf(a)!));
+    final files = await PhotoDiary.list();
     if (mounted) setState(() => _photos = files);
   }
 
   Future<void> _add(ImageSource source) async {
-    final picked = await ImagePicker().pickImage(
-      source: source,
-      maxWidth: 1600,
-      imageQuality: 80,
-    );
-    if (picked == null) return;
-    final dir = await diaryDir();
-    final ms = DateTime.now().millisecondsSinceEpoch;
-    await File(picked.path).copy('${dir.path}${Platform.pathSeparator}$ms.jpg');
-    await _load();
+    if (await PhotoDiary.capture(source)) await _load();
   }
 
   Future<void> _delete(File f) async {
@@ -72,7 +42,7 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
     final byDay = <String, List<File>>{};
     final fmt = DateFormat.MMMMEEEEd();
     for (final f in _photos) {
-      byDay.putIfAbsent(fmt.format(timeOf(f)!), () => []).add(f);
+      byDay.putIfAbsent(fmt.format(PhotoDiary.timeOf(f)!), () => []).add(f);
     }
     return Scaffold(
       appBar: AppBar(title: const Text('Фотодневник еды')),
@@ -122,6 +92,11 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
                     children: [
                       for (final f in e.value)
                         GestureDetector(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => _PhotoView(file: f),
+                            ),
+                          ),
                           onLongPress: () => _confirmDelete(f),
                           child: Stack(
                             fit: StackFit.expand,
@@ -144,7 +119,9 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
                                   ),
                                   color: Colors.black54,
                                   child: Text(
-                                    DateFormat.Hm().format(timeOf(f)!),
+                                    DateFormat.Hm().format(
+                                      PhotoDiary.timeOf(f)!,
+                                    ),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 11,
@@ -181,5 +158,26 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
       ),
     );
     if (ok == true) await _delete(f);
+  }
+}
+
+class _PhotoView extends StatelessWidget {
+  final File file;
+  const _PhotoView({required this.file});
+
+  @override
+  Widget build(BuildContext context) {
+    final at = PhotoDiary.timeOf(file);
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: Text(at == null ? '' : DateFormat('d MMMM, HH:mm').format(at)),
+      ),
+      body: Center(
+        child: InteractiveViewer(maxScale: 5, child: Image.file(file)),
+      ),
+    );
   }
 }

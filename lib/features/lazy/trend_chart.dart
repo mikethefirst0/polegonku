@@ -18,8 +18,13 @@ class TrendChart extends StatelessWidget {
     final ys = [
       for (final p in pts) ...[p.weightKg, p.trendKg],
     ];
-    final minY = ys.reduce((a, b) => a < b ? a : b) - 0.5;
-    final maxY = ys.reduce((a, b) => a > b ? a : b) + 0.5;
+    final minY = (ys.reduce((a, b) => a < b ? a : b) - 0.5).floorToDouble();
+    final maxY = (ys.reduce((a, b) => a > b ? a : b) + 0.5).ceilToDouble();
+    final range = maxY - minY;
+    final double interval = range <= 4
+        ? 1
+        : (range <= 10 ? 2 : (range / 4).ceilToDouble());
+    final labelStyle = Theme.of(context).textTheme.labelSmall;
     return Semantics(
       label: 'График тренда веса за последние 60 дней',
       child: SizedBox(
@@ -30,16 +35,30 @@ class TrendChart extends StatelessWidget {
             maxY: maxY,
             gridData: const FlGridData(show: false),
             borderData: FlBorderData(show: false),
-            titlesData: const FlTitlesData(
-              topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              rightTitles: AxisTitles(
+            titlesData: FlTitlesData(
+              topTitles: const AxisTitles(
                 sideTitles: SideTitles(showTitles: false),
               ),
-              bottomTitles: AxisTitles(
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              bottomTitles: const AxisTitles(
                 sideTitles: SideTitles(showTitles: false),
               ),
               leftTitles: AxisTitles(
-                sideTitles: SideTitles(showTitles: true, reservedSize: 36),
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 34,
+                  interval: interval,
+                  getTitlesWidget: (value, meta) =>
+                      value == meta.min || value == meta.max
+                      ? const SizedBox.shrink()
+                      : Text(
+                          value.round().toString(),
+                          maxLines: 1,
+                          style: labelStyle,
+                        ),
+                ),
               ),
             ),
             lineTouchData: const LineTouchData(enabled: false),

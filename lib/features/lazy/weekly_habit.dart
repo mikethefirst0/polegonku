@@ -220,7 +220,7 @@ class HabitCard extends StatelessWidget {
                             icon: const Icon(Icons.check_circle),
                             label: const Text('Сегодня сделано'),
                           )
-                        : FilledButton.icon(
+                        : FilledButton.tonalIcon(
                             onPressed: onToggleToday,
                             icon: const Icon(Icons.check),
                             label: const Text('Отметить сегодня'),

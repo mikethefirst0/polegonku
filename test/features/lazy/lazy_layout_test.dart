@@ -4,6 +4,7 @@ import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/insights.dart';
 import 'package:opennutritracker/features/lazy/lazy_page.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
+import 'package:opennutritracker/features/lazy/photo_store.dart';
 import 'package:opennutritracker/features/lazy/product_sets.dart';
 import 'package:opennutritracker/features/lazy/support_page.dart';
 import 'package:opennutritracker/features/lazy/trend_chart.dart';
@@ -22,6 +23,7 @@ final _trend = emaTrend([
 Widget _lazyView({
   bool full = true,
   VoidCallback? onToggle,
+  VoidCallback? onQuickPhoto,
   ValueChanged<String>? onPick,
 }) => Scaffold(
   body: LazyView(
@@ -45,6 +47,8 @@ Widget _lazyView({
             doneDays: {'2026-12-21', '2026-12-22'},
           )
         : const HabitState(),
+    photosToday: full ? 2 : 0,
+    onQuickPhoto: onQuickPhoto ?? () {},
     onToggleHabitToday: onToggle ?? () {},
     onPickHabit: onPick ?? (_) {},
   ),
@@ -147,5 +151,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Напоминать размяться'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('quick photo button is one tap away', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(home: _lazyView(onQuickPhoto: () => taps++)),
+    );
+    expect(find.text('Сегодня в фотодневнике: 2'), findsOneWidget);
+    await tester.tap(find.text('Снять еду'));
+    expect(taps, 1);
+  });
+
+  test('photos are counted per calendar day', () {
+    final times = [
+      DateTime(2026, 12, 23, 8),
+      DateTime(2026, 12, 23, 23, 59),
+      DateTime(2026, 12, 24, 0, 1),
+    ];
+    expect(countOnDay(times, DateTime(2026, 12, 23, 12)), 2);
+    expect(countOnDay(times, DateTime(2026, 12, 25)), 0);
   });
 }
