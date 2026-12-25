@@ -103,51 +103,184 @@ enum Shop {
   Uri uri(String q) => Uri.parse('$base${Uri.encodeQueryComponent(q)}');
 }
 
-class ProductSetsPage extends StatelessWidget {
+class ProductSetsPage extends StatefulWidget {
   const ProductSetsPage({super.key});
 
   @override
+  State<ProductSetsPage> createState() => _ProductSetsPageState();
+}
+
+class _ProductSetsPageState extends State<ProductSetsPage> {
+  int? _filter;
+
+  @override
   Widget build(BuildContext context) {
+    final sets = _filter == null ? productSets : [productSets[_filter!]];
     return Scaffold(
       appBar: AppBar(title: const Text('Полезно и приятно')),
-      body: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          const Padding(
-            padding: EdgeInsets.all(4),
-            child: Text(
-              'Калорийность указана на 100 г как типичный диапазон. Точное значение — на упаковке или по штрихкоду.',
-            ),
-          ),
-          for (final s in productSets)
-            Card(
-              child: ExpansionTile(
-                leading: Icon(s.icon),
-                title: Text(s.title),
-                subtitle: Text(s.subtitle),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 56,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 children: [
-                  for (final p in s.items)
-                    ListTile(
-                      title: Text(p.name),
-                      subtitle: Text('${p.kcal} ккал'),
-                      trailing: Wrap(
-                        spacing: 4,
-                        children: [
-                          for (final shop in Shop.values)
-                            ActionChip(
-                              label: Text(shop.label),
-                              onPressed: () => launchUrl(
-                                shop.uri(p.query),
-                                mode: LaunchMode.externalApplication,
-                              ),
-                            ),
-                        ],
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      label: const Text('Все'),
+                      selected: _filter == null,
+                      onSelected: (_) => setState(() => _filter = null),
+                    ),
+                  ),
+                  for (var i = 0; i < productSets.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        avatar: Icon(productSets[i].icon, size: 18),
+                        label: Text(productSets[i].title),
+                        selected: _filter == i,
+                        onSelected: (_) =>
+                            setState(() => _filter = _filter == i ? null : i),
                       ),
                     ),
                 ],
               ),
             ),
+          ),
+          for (final s in sets) ...[
+            SliverToBoxAdapter(child: _SetHeader(set: s)),
+            SliverList.separated(
+              itemCount: s.items.length,
+              separatorBuilder: (_, _) =>
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+              itemBuilder: (context, i) => _ProductRow(item: s.items[i]),
+            ),
+          ],
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 32),
+              child: Text(
+                'Калорийность — типичный диапазон на 100 г. Точное значение смотрите на упаковке или по штрихкоду.',
+              ),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _SetHeader extends StatelessWidget {
+  final ProductSet set;
+  const _SetHeader({required this.set});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: scheme.primaryContainer,
+            foregroundColor: scheme.onPrimaryContainer,
+            child: Icon(set.icon),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(set.title, style: text.titleMedium),
+                Text(
+                  set.subtitle,
+                  style: text.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProductRow extends StatelessWidget {
+  final ProductItem item;
+  const _ProductRow({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      title: Text(item.name),
+      subtitle: Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          margin: const EdgeInsets.only(top: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: scheme.secondaryContainer,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            '${item.kcal} ккал',
+            style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 12),
+          ),
+        ),
+      ),
+      trailing: IconButton.filledTonal(
+        tooltip: 'Где купить',
+        icon: const Icon(Icons.shopping_cart_outlined),
+        onPressed: () => _showShops(context),
+      ),
+      onTap: () => _showShops(context),
+    );
+  }
+
+  void _showShops(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(item.name, style: Theme.of(c).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              Text('Поиск «${item.query}» в магазине'),
+              const SizedBox(height: 16),
+              for (final shop in Shop.values)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: FilledButton.tonalIcon(
+                    icon: const Icon(Icons.open_in_new),
+                    label: Text(shop.label),
+                    onPressed: () {
+                      Navigator.pop(c);
+                      launchUrl(
+                        shop.uri(item.query),
+                        mode: LaunchMode.externalApplication,
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

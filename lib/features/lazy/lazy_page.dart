@@ -39,49 +39,58 @@ class _LazyPageState extends State<LazyPage> {
     final myth = foodMyths[dayIndex % foodMyths.length];
     return RefreshIndicator(
       onRefresh: _loadWeights,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _WeightTrendCard(trend: _trend),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Фотодневник еды'),
-              subtitle: const Text('Одно фото на приём пищи, без подсчёта'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const PhotoDiaryPage())),
-            ),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _WeightTrendCard(trend: _trend),
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.photo_camera_outlined),
+                  title: const Text('Фотодневник еды'),
+                  subtitle: const Text('Одно фото на приём пищи, без подсчёта'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PhotoDiaryPage()),
+                  ),
+                ),
+              ),
+              _NavTile(
+                Icons.shopping_basket_outlined,
+                'Полезно и приятно',
+                'Наборы продуктов из магазинов, сладости до 150 ккал',
+                const ProductSetsPage(),
+              ),
+              _NavTile(
+                Icons.directions_walk,
+                'Движение без усилий',
+                'Микроактивности для сидячей работы и дома',
+                const MicroActivitiesPage(),
+              ),
+              _NavTile(
+                Icons.volunteer_activism_outlined,
+                'Поддержка',
+                'Группы 12 шагов и проверка отношений с едой',
+                const SupportPage(),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Еда не враг',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              _MythCard(myth: myth, highlighted: true),
+              ExpansionTile(
+                title: const Text('Все карточки'),
+                children: [for (final m in foodMyths) _MythCard(myth: m)],
+              ),
+            ],
           ),
-          _NavTile(
-            Icons.shopping_basket_outlined,
-            'Полезно и приятно',
-            'Наборы продуктов из магазинов, сладости до 150 ккал',
-            const ProductSetsPage(),
-          ),
-          _NavTile(
-            Icons.directions_walk,
-            'Движение без усилий',
-            'Микроактивности для сидячей работы и дома',
-            const MicroActivitiesPage(),
-          ),
-          _NavTile(
-            Icons.volunteer_activism_outlined,
-            'Поддержка',
-            'Группы 12 шагов и проверка отношений с едой',
-            const SupportPage(),
-          ),
-          const SizedBox(height: 12),
-          Text('Еда не враг', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          _MythCard(myth: myth, highlighted: true),
-          ExpansionTile(
-            title: const Text('Все карточки'),
-            children: [for (final m in foodMyths) _MythCard(myth: m)],
-          ),
-        ],
+        ),
       ),
     );
   }
