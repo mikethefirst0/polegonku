@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/add_item_bottom_sheet.dart';
 import 'package:opennutritracker/core/presentation/widgets/demo_mode_banner.dart';
@@ -10,6 +10,7 @@ import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/diary/diary_page.dart';
 import 'package:opennutritracker/core/presentation/widgets/home_appbar.dart';
 import 'package:opennutritracker/features/home/home_page.dart';
+import 'package:opennutritracker/features/lazy/lazy_page.dart';
 import 'package:opennutritracker/core/presentation/widgets/main_appbar.dart';
 import 'package:opennutritracker/features/profile/profile_page.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_page.dart';
@@ -106,12 +107,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       const DiaryPage(),
       const TrendsPage(),
       const ProfilePage(),
+      const LazyPage(),
     ];
     _appbarPages = [
       const HomeAppbar(),
       MainAppbar(title: S.of(context).diaryLabel, iconData: Icons.book),
       MainAppbar(title: S.of(context).trendsLabel, iconData: Icons.insights),
       MainAppbar(title: S.of(context).youLabel, iconData: Icons.account_circle),
+      const MainAppbar(title: 'Легко', iconData: Icons.spa),
     ];
     super.didChangeDependencies();
   }
@@ -168,6 +171,16 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               selectedIcon: Icons.book_rounded,
               label: S.of(context).diaryLabel,
               index: 1,
+              selectedIndex: _selectedPageIndex,
+              palette: palette,
+              onTap: _setPage,
+            ),
+            _NavItem(
+              id: 'nav-lazy',
+              icon: Icons.spa_outlined,
+              selectedIcon: Icons.spa_rounded,
+              label: 'Легко',
+              index: 4,
               selectedIndex: _selectedPageIndex,
               palette: palette,
               onTap: _setPage,
