@@ -17,6 +17,8 @@ class PhotoDiaryPage extends StatefulWidget {
 
 class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
   List<File> _photos = [];
+  Map<String, PhotoNote> _notes = {};
+  Future<void> _saving = Future.value();
 
   @override
   void initState() {
@@ -26,7 +28,12 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
 
   Future<void> _load() async {
     final files = await PhotoDiary.list();
-    if (mounted) setState(() => _photos = files);
+    final notes = await PhotoNotes.load();
+    if (!mounted) return;
+    setState(() {
+      _photos = files;
+      _notes = notes;
+    });
   }
 
   Future<void> _add(ImageSource source) async {
@@ -35,8 +42,24 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
 
   Future<void> _delete(File f) async {
     await f.delete();
+    if (!mounted) return;
+    _setNote(f, null);
     LazyData.notifyChanged();
     await _load();
+  }
+
+  void _setNote(File f, PhotoNote? note) {
+    final key = photoKey(f);
+    setState(() {
+      if (note == null) {
+        _notes.remove(key);
+      } else {
+        _notes[key] = note;
+      }
+    });
+    // Записи идут строго по очереди, чтобы быстрый ввод не перемешал их.
+    final snapshot = Map.of(_notes);
+    _saving = _saving.then((_) => PhotoNotes.saveAll(snapshot));
   }
 
   @override
@@ -96,7 +119,11 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
                         GestureDetector(
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => _PhotoView(file: f),
+                              builder: (_) => PhotoViewPage(
+                                file: f,
+                                note: _notes[photoKey(f)],
+                                onChanged: (note) => _setNote(f, note),
+                              ),
                             ),
                           ),
                           onLongPress: () => _confirmDelete(f),
@@ -109,8 +136,31 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
                                   f,
                                   fit: BoxFit.cover,
                                   cacheWidth: 400,
+                                  errorBuilder: (_, _, _) => const ColoredBox(
+                                    color: Colors.black12,
+                                    child: Icon(Icons.broken_image_outlined),
+                                  ),
                                 ),
                               ),
+                              if (_notes.containsKey(photoKey(f)))
+                                const Positioned(
+                                  right: 4,
+                                  top: 4,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: Colors.black54,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Padding(
+                                      padding: EdgeInsets.all(3),
+                                      child: Icon(
+                                        Icons.edit_note,
+                                        size: 14,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               Positioned(
                                 left: 4,
                                 bottom: 4,
@@ -163,22 +213,127 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
   }
 }
 
-class _PhotoView extends StatelessWidget {
+/// Фото на весь экран с необязательной заметкой и отметкой сытости.
+class PhotoViewPage extends StatefulWidget {
   final File file;
-  const _PhotoView({required this.file});
+  final PhotoNote? note;
+
+  /// Вызывается при каждом изменении; null — заметка стала пустой.
+  final ValueChanged<PhotoNote?> onChanged;
+  const PhotoViewPage({
+    super.key,
+    required this.file,
+    required this.note,
+    required this.onChanged,
+  });
+
+  @override
+  State<PhotoViewPage> createState() => _PhotoViewPageState();
+}
+
+class _PhotoViewPageState extends State<PhotoViewPage> {
+  late final _text = TextEditingController(text: widget.note?.text ?? '');
+  late int? _fullness = widget.note?.fullness;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _emit() {
+    final note = PhotoNote(text: _text.text, fullness: _fullness);
+    widget.onChanged(note.isEmpty ? null : note);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final at = PhotoDiary.timeOf(file);
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
+    final at = PhotoDiary.timeOf(widget.file);
+    // Экран всегда тёмный: так фото не теряется на светлом фоне.
+    final dark = ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorSchemeSeed: Theme.of(context).colorScheme.primary,
+    );
+    return Theme(
+      data: dark,
+      child: Scaffold(
         backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: Text(at == null ? '' : DateFormat('d MMMM, HH:mm').format(at)),
-      ),
-      body: Center(
-        child: InteractiveViewer(maxScale: 5, child: Image.file(file)),
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          title: Text(at == null ? '' : DateFormat('d MMMM, HH:mm').format(at)),
+        ),
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) => Column(
+              children: [
+                Expanded(
+                  child: InteractiveViewer(
+                    maxScale: 5,
+                    child: Center(
+                      child: Image.file(
+                        widget.file,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.broken_image_outlined,
+                          color: Colors.white54,
+                          size: 48,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // При крупном шрифте или открытой клавиатуре панель не должна
+                // вытеснить фото: она занимает не больше 60 % и прокручивается.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: box.maxHeight * 0.6),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Как было после еды?',
+                          style: dark.textTheme.labelLarge,
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            for (var i = 0; i < fullnessLabels.length; i++)
+                              ChoiceChip(
+                                label: Text(fullnessLabels[i]),
+                                selected: _fullness == i + 1,
+                                onSelected: (on) {
+                                  setState(() => _fullness = on ? i + 1 : null);
+                                  _emit();
+                                },
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _text,
+                          maxLength: 200,
+                          minLines: 1,
+                          maxLines: 3,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: const InputDecoration(
+                            hintText: 'Заметка: что это и где',
+                            counterText: '',
+                            isDense: true,
+                          ),
+                          onChanged: (_) => _emit(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

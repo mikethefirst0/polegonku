@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
@@ -55,6 +56,85 @@ class PhotoDiary {
       return countOnDay([for (final f in await list()) timeOf(f)!], day);
     } catch (_) {
       return 0;
+    }
+  }
+}
+
+/// Заметка к фото: что это было и насколько сытно. Оба поля необязательны.
+class PhotoNote {
+  final String text;
+
+  /// Сытость после еды, 1–5 по [fullnessLabels]; null — не отмечена.
+  final int? fullness;
+  const PhotoNote({this.text = '', this.fullness});
+
+  bool get isEmpty => text.trim().isEmpty && fullness == null;
+
+  Map<String, Object> toJson() => {
+    if (text.trim().isNotEmpty) 't': text.trim(),
+    if (fullness != null) 'f': fullness!,
+  };
+
+  static PhotoNote? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final t = j['t'];
+    final f = j['f'];
+    final note = PhotoNote(
+      text: t is String ? t : '',
+      fullness: f is int && f >= 1 && f <= fullnessLabels.length ? f : null,
+    );
+    return note.isEmpty ? null : note;
+  }
+}
+
+/// Шкала описывает ощущение, а не оценивает человека.
+const fullnessLabels = [
+  'Голодно',
+  'Маловато',
+  'В самый раз',
+  'Плотно',
+  'Слишком много',
+];
+
+/// Ключ заметки — имя файла фото без расширения (время съёмки в мс).
+String photoKey(File f) => f.uri.pathSegments.last.split('.').first;
+
+Map<String, PhotoNote> photoNotesFromJson(Object? raw) => {
+  if (raw is Map)
+    for (final e in raw.entries)
+      if (PhotoNote.fromJson(e.value) case final note?) '${e.key}': note,
+};
+
+/// Заметки к фото: один JSON-файл рядом с папкой фотодневника.
+class PhotoNotes {
+  static Future<File> _file() async {
+    final docs = await getApplicationDocumentsDirectory();
+    return File(
+      '${docs.path}${Platform.pathSeparator}${LazyData.photoNotesFile}',
+    );
+  }
+
+  static Future<Map<String, PhotoNote>> load() async {
+    try {
+      final f = await _file();
+      if (!await f.exists()) return {};
+      return photoNotesFromJson(jsonDecode(await f.readAsString()));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Записывает все заметки целиком; пустые пропускаются.
+  static Future<void> saveAll(Map<String, PhotoNote> all) async {
+    try {
+      await (await _file()).writeAsString(
+        jsonEncode({
+          for (final e in all.entries)
+            if (!e.value.isEmpty) e.key: e.value.toJson(),
+        }),
+      );
+    } catch (_) {
+      // Заметка не сохранилась — фото при этом остаётся на месте.
     }
   }
 }

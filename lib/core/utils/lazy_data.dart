@@ -10,6 +10,7 @@ class LazyData {
   static const photoDirName = 'photo_diary';
   static const checkInsFile = 'hunger_checkins.json';
   static const settingsFile = 'lazy_settings.json';
+  static const photoNotesFile = 'photo_notes.json';
 
   /// Срабатывает, когда данные вкладки изменились где-то ещё (новое фото
   /// через кнопку «+», отметка голода, переход на вкладку), чтобы вкладка
@@ -32,6 +33,7 @@ class LazyData {
         Directory('${dir.path}$sep$photoDirName'),
         File('${dir.path}$sep$checkInsFile'),
         File('${dir.path}$sep$settingsFile'),
+        File('${dir.path}$sep$photoNotesFile'),
       ];
       for (final target in targets) {
         try {

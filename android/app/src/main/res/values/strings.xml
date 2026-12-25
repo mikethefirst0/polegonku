@@ -10,4 +10,10 @@
     <!-- English fallbacks only: the widget text is written in the app's
          language through the snapshot labels, like the iOS extension's. -->
     <string name="calorie_widget_description">Today\'s calories eaten and your goal.</string>
+
+    <!-- Quick-actions widget. Russian lives in values-ru. -->
+    <string name="quick_actions_widget_label">Quick actions</string>
+    <string name="quick_actions_widget_description">Meal photo and weight entry in one tap.</string>
+    <string name="quick_actions_photo">Meal photo</string>
+    <string name="quick_actions_weight">Weight</string>
 </resources>

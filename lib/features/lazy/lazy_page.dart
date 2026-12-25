@@ -4,8 +4,6 @@ import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dar
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
-import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
-import 'package:opennutritracker/core/domain/usecase/add_weight_log_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
@@ -14,8 +12,6 @@ import 'package:opennutritracker/features/lazy/if_then_plans.dart';
 import 'package:opennutritracker/features/lazy/measurements.dart';
 import 'package:opennutritracker/features/lazy/portion_guide.dart';
 import 'package:opennutritracker/features/lazy/goal_forecast.dart';
-import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
-import 'package:opennutritracker/features/profile/presentation/widgets/set_weight_dialog.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/lazy/week_summary.dart';
 import 'package:opennutritracker/features/lazy/food_myths.dart';
@@ -23,9 +19,9 @@ import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/insights.dart';
 import 'package:opennutritracker/features/lazy/lazy_store.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:opennutritracker/features/lazy/photo_diary_page.dart';
 import 'package:opennutritracker/features/lazy/photo_store.dart';
+import 'package:opennutritracker/features/lazy/quick_flows.dart';
 import 'package:opennutritracker/features/lazy/product_sets.dart';
 import 'package:opennutritracker/features/lazy/support_page.dart';
 import 'package:opennutritracker/features/lazy/trend_chart.dart';
@@ -138,48 +134,13 @@ class _LazyPageState extends State<LazyPage> {
     }
   }
 
-  Future<void> _quickPhoto() async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      if (!await PhotoDiary.capture(ImageSource.camera)) return;
-      final count = await PhotoDiary.countOn(DateTime.now());
-      messenger.showSnackBar(
-        SnackBar(content: Text('Фото сохранено. Сегодня: $count')),
-      );
-    } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Не удалось открыть камеру.')),
-      );
-    }
-  }
+  Future<void> _quickPhoto() => quickPhotoFlow(context);
 
-  Future<void> _logWeight() async {
-    final initial = _trend.isNotEmpty ? _trend.last.weightKg : _profileKg;
-    final newKg = await showDialog<double>(
-      context: context,
-      builder: (_) => SetWeightDialog(initialKg: initial ?? 70, unit: _unit),
-    );
-    if (newKg == null || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final now = DateTime.now();
-      await locator<AddWeightLogUsecase>().addEntry(
-        WeightLogEntity(
-          date: DateTime(now.year, now.month, now.day),
-          weightKg: newKg,
-        ),
-      );
-      // Через ProfileBloc, чтобы главный экран и профиль обновились сразу.
-      final user = await locator<GetUserUsecase>().getUserData();
-      await locator<ProfileBloc>().updateUser(user);
-      messenger.showSnackBar(const SnackBar(content: Text('Вес записан.')));
-    } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Не удалось записать вес.')),
-      );
-    }
-    LazyData.notifyChanged();
-  }
+  Future<void> _logWeight() => logWeightFlow(
+    context,
+    initialKg: _trend.isNotEmpty ? _trend.last.weightKg : _profileKg,
+    unit: _unit,
+  );
 
   void _setHabit(HabitState next) {
     setState(() => _habit = next);

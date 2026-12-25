@@ -3,6 +3,7 @@ package com.opennutritracker.ont.opennutritracker
 import android.app.LocaleManager
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.os.LocaleList
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -43,6 +44,24 @@ class MainActivity : FlutterFragmentActivity() {
      * racing engine startup for the one launch that most needs to work.
      */
     private var healthRationalePending = false
+
+    /**
+     * Reopening the app from Recents after its process was killed hands the
+     * activity the intent it was first started with. For a quick-actions
+     * widget tap that would open the camera or the weight dialog again,
+     * unasked, so a widget intent replayed from history is turned back into
+     * a plain launch before the plugin can read it.
+     */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val launch = intent
+        if (launch != null &&
+            launch.action == ACTION_WIDGET_LAUNCH &&
+            (launch.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        ) {
+            intent = Intent(launch).setAction(Intent.ACTION_MAIN).setData(null)
+        }
+        super.onCreate(savedInstanceState)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -244,5 +263,9 @@ class MainActivity : FlutterFragmentActivity() {
     private companion object {
         const val ACTION_SHOW_PERMISSIONS_RATIONALE = "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"
         const val ACTION_VIEW_PERMISSION_USAGE = "android.intent.action.VIEW_PERMISSION_USAGE"
+
+        /** HomeWidgetLaunchIntent.HOME_WIDGET_LAUNCH_ACTION, restated as a
+         * literal like the two above. */
+        const val ACTION_WIDGET_LAUNCH = "es.antonborri.home_widget.action.LAUNCH"
     }
 }

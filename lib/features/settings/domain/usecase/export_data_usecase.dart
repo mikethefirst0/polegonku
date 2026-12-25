@@ -20,6 +20,7 @@ import 'package:opennutritracker/core/data/repository/user_activity_repository.d
 import 'package:opennutritracker/core/data/repository/weight_log_repository.dart';
 import 'package:opennutritracker/core/utils/csv_data_exporter.dart';
 import 'package:opennutritracker/core/utils/export_write_verifier.dart';
+import 'package:opennutritracker/core/utils/lazy_backup.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/core/utils/user_image_storage.dart';
 import 'package:opennutritracker/features/settings/domain/export_import_failure.dart';
@@ -327,6 +328,8 @@ class ExportDataUsecase {
     for (final path in imagePaths) {
       await _addUserImage(archive, path);
     }
+    // «Полегоньку»: файлы вкладки «Легко» (фото, отметки, настройки).
+    if (format == ExportFormat.json) await LazyBackup.addTo(archive);
     return archive;
   }
 

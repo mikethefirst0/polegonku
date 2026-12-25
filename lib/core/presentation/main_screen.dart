@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/add_item_bottom_sheet.dart';
@@ -12,6 +14,7 @@ import 'package:opennutritracker/features/diary/diary_page.dart';
 import 'package:opennutritracker/core/presentation/widgets/home_appbar.dart';
 import 'package:opennutritracker/features/home/home_page.dart';
 import 'package:opennutritracker/features/lazy/lazy_page.dart';
+import 'package:opennutritracker/features/lazy/quick_flows.dart';
 import 'package:opennutritracker/core/presentation/widgets/main_appbar.dart';
 import 'package:opennutritracker/features/profile/profile_page.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_page.dart';
@@ -33,6 +36,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   /// screen twice — but it would spend two channel round trips finding out.
   bool _checkingHealthRationale = false;
 
+  /// Нажатия на виджет быстрых действий; null там, где виджета нет.
+  StreamSubscription<QuickAction>? _quickActions;
+  bool _quickActionRunning = false;
+
   late List<Widget> _bodyPages;
   late List<PreferredSizeWidget> _appbarPages;
 
@@ -41,11 +48,13 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadConfigDrivenUi();
+    _listenQuickActions();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _quickActions?.cancel();
     super.dispose();
   }
 
@@ -211,6 +220,39 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         ),
       ),
     );
+  }
+
+  void _listenQuickActions() {
+    if (!QuickActions.supported) return;
+    _quickActions = QuickActions.clicks.listen(
+      _runQuickAction,
+      onError: (_) {},
+    );
+    QuickActions.initial().then((action) {
+      if (action == null) return;
+      // Диалогу нужен уже построенный экран.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _runQuickAction(action),
+      );
+    });
+  }
+
+  /// Выполняет действие с виджета: открывает «Легко» и сразу камеру или
+  /// ввод веса. Второе нажатие, пока первое не закончено, пропускается.
+  Future<void> _runQuickAction(QuickAction action) async {
+    if (_quickActionRunning || !mounted) return;
+    _quickActionRunning = true;
+    try {
+      _setPage(4);
+      switch (action) {
+        case QuickAction.photo:
+          await quickPhotoFlow(context);
+        case QuickAction.weight:
+          await logWeightFlow(context);
+      }
+    } finally {
+      _quickActionRunning = false;
+    }
   }
 
   void _setPage(int selectedIndex) {
