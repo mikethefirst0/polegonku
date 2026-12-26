@@ -124,6 +124,29 @@ class MainActivity : FlutterFragmentActivity() {
                             applicationContext,
                         )
                     }
+                    // Fork-only prototype for the Movement screen. The
+                    // READ_STEPS grant is requested by the UI on a user tap;
+                    // this call only reads it and reports a missing grant as
+                    // permission_denied like the workout methods.
+                    "readDailySteps" -> {
+                        val from = call.argument<Number>("fromMillis")?.toLong()
+                        val to = call.argument<Number>("toMillis")?.toLong()
+                        if (from == null || to == null) {
+                            result.error(
+                                "invalid_arguments",
+                                "readDailySteps needs fromMillis and toMillis",
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
+                        answerFromHealthConnect(result) {
+                            HealthConnectStepsReader.readDailySteps(
+                                applicationContext,
+                                from,
+                                to,
+                            )
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
