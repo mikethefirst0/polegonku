@@ -65,10 +65,7 @@ class _LazyPageState extends State<LazyPage> {
     final stored = await LazyStore.read();
     if (!mounted) return;
     setState(() {
-      _habit = HabitState.fromJson(
-        stored['habit'] as Map<String, dynamic>?,
-        DateTime.now(),
-      );
+      _habit = HabitState.fromJson(stored['habit'], DateTime.now());
     });
     var photos = <DateTime>[];
     try {

@@ -143,8 +143,13 @@ class LazyBackup {
           ...?(current is List ? current : null),
           ...incoming,
         ]) {
-          if (item is Map && item['at'] is String) {
-            byTime[item['at'] as String] = item;
+          final at = item is Map ? item['at'] : null;
+          if (item is Map &&
+              at is String &&
+              DateTime.tryParse(at) != null &&
+              item['h'] is int &&
+              item['r'] is String) {
+            byTime[at] = item;
           }
         }
         final keys = byTime.keys.toList()..sort();

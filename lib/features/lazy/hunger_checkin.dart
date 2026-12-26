@@ -20,11 +20,24 @@ class CheckIn {
     'h': hunger,
     'r': reason,
   };
-  static CheckIn fromJson(Map<String, dynamic> j) => CheckIn(
-    DateTime.parse(j['at'] as String),
-    j['h'] as int,
-    j['r'] as String,
-  );
+  static CheckIn? tryParse(Object? j) {
+    if (j is! Map) return null;
+    final at = j['at'];
+    final h = j['h'];
+    final r = j['r'];
+    if (at is! String || h is! int || h < 1 || h > 10 || r is! String) {
+      return null;
+    }
+    final date = DateTime.tryParse(at);
+    if (date == null) return null;
+    return CheckIn(date, h, r);
+  }
+
+  static CheckIn fromJson(Map<String, dynamic> j) {
+    final c = tryParse(j);
+    if (c == null) throw const FormatException('Invalid check-in');
+    return c;
+  }
 }
 
 const checkInReasons = [
@@ -47,9 +60,11 @@ class CheckInStore {
     try {
       final f = await _file();
       if (!await f.exists()) return [];
-      final list = jsonDecode(await f.readAsString()) as List;
+      final raw = jsonDecode(await f.readAsString());
       return [
-        for (final j in list) CheckIn.fromJson(j as Map<String, dynamic>),
+        if (raw is List)
+          for (final j in raw)
+            if (CheckIn.tryParse(j) case final c?) c,
       ];
     } catch (_) {
       return [];

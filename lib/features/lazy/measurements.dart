@@ -115,8 +115,8 @@ class _MeasurementsPageState extends State<MeasurementsPage> {
       _waist = waistFromJson(data['waist']);
       if (r is Map) {
         _remind = r['on'] == true;
-        _hour = (r['h'] as int?) ?? _hour;
-        _minute = (r['m'] as int?) ?? _minute;
+        _hour = storedInt(r['h'], min: 0, max: 23) ?? _hour;
+        _minute = storedInt(r['m'], min: 0, max: 59) ?? _minute;
       }
     });
     try {
