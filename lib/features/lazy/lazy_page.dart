@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
@@ -295,8 +296,10 @@ class LazyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final s = S.of(context);
+    final myths = foodMyths(s);
     final dayIndex = now.difference(DateTime(2026)).inDays;
-    final myth = foodMyths[dayIndex % foodMyths.length];
+    final myth = myths[dayIndex % myths.length];
     final steps = FirstSteps(
       weighed: trend.isNotEmpty,
       photographed: hasPhotos || photosToday > 0,
@@ -363,7 +366,7 @@ class LazyView extends StatelessWidget {
             _MythCard(myth: myth, highlighted: true),
             ExpansionTile(
               title: const Text('Все карточки'),
-              children: [for (final m in foodMyths) _MythCard(myth: m)],
+              children: [for (final m in myths) _MythCard(myth: m)],
             ),
           ],
         ),

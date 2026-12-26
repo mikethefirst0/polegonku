@@ -325,6 +325,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('food myth card speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Breakfast is required for weight loss'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('In an RCT meta-analysis'), findsOneWidget);
+    expect(
+      find.textContaining('Завтрак обязателен для похудения'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reference list opens its screens', (tester) async {
     tester.view.physicalSize = const Size(411, 3200);
     tester.view.devicePixelRatio = 1;
