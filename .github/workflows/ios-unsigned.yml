@@ -1,0 +1,61 @@
+name: iOS unsigned build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios-unsigned:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter + cache packages
+        uses: ./.github/actions/setup-flutter-cache
+        with:
+          flutter-version: '3.50.3'
+
+      - name: Disable Swift Package Manager
+        run: flutter config --no-enable-swift-package-manager
+
+      - name: Generate stub .env
+        uses: ./.github/actions/write-env-file
+        with:
+          sentry_dns: https://stub@sentry.io/0
+          supabase_project_url: https://stub.supabase.co
+          supabase_project_anon_key: ci-stub
+
+      - name: Install Flutter packages
+        run: flutter pub get
+
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Pod install
+        run: bash .github/scripts/pod_install_with_targeted_fallback.sh
+
+      - name: Build iOS (no codesign)
+        run: flutter build ios --no-codesign --release --flavor full
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          cd build/ios/iphoneos
+          APP_PATH="$(ls -d *.app | head -n 1)"
+          echo "App bundle: $APP_PATH"
+          rm -rf Payload polegonku-ios-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/Runner.app
+          zip -qry polegonku-ios-unsigned.ipa Payload
+          unzip -l polegonku-ios-unsigned.ipa | head -n 20
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: polegonku-ios-unsigned
+          path: build/ios/iphoneos/polegonku-ios-unsigned.ipa
+          if-no-files-found: error
