@@ -2,6 +2,7 @@ package com.opennutritracker.ont.opennutritracker
 
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -9,7 +10,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * Fork-only prototype for reading daily step totals from Health Connect.
+ * Fork-only reader for daily step totals from Health Connect.
  *
  * Kept apart from [HealthConnectWorkoutReader] so upstream's workout imports
  * and the extra `READ_STEPS` permission stay easy to separate at merge time.
@@ -18,6 +19,20 @@ import java.time.ZoneId
  * counting where Android provides it. Nothing is written back.
  */
 object HealthConnectStepsReader {
+
+    /** The single read grant this screen asks for on a user tap. */
+    val readPermission: String = HealthPermission.getReadPermission(StepsRecord::class)
+
+    /**
+     * Whether the step read grant is already held. The permission dialog is
+     * only launched when this is false, so a repeat tap reads without asking
+     * again.
+     */
+    suspend fun hasReadPermission(context: Context): Boolean =
+        HealthConnectClient.getOrCreate(context)
+            .permissionController
+            .getGrantedPermissions()
+            .contains(readPermission)
 
     /**
      * Daily step totals for the local calendar days intersecting

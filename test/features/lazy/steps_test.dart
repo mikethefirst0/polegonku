@@ -42,6 +42,19 @@ void main() {
     expect(parsed, [(day: tuesday, steps: 3000)]);
   });
 
+  test('day total counts only that calendar day and sums duplicates', () {
+    final sunday = DateTime(2026, 12, 27, 23, 59);
+    final days = [
+      (day: monday, steps: 1000),
+      (day: DateTime(2026, 12, 27), steps: 234),
+      (day: DateTime(2026, 12, 27), steps: 6),
+      (day: DateTime(2026, 12, 28), steps: 5000),
+    ];
+
+    expect(stepsOnDay(days, sunday), 240);
+    expect(stepsOnDay(days, tuesday), 0);
+  });
+
   test('week total starts on Monday', () {
     final sunday = DateTime(2026, 12, 27);
     final days = [

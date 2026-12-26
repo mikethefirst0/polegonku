@@ -30,6 +30,18 @@ List<({DateTime day, int steps})> parseDailySteps(Object? raw) {
   return days;
 }
 
+/// Шаги за один календарный день; несколько записей за день складываются.
+int stepsOnDay(Iterable<({DateTime day, int steps})> days, DateTime date) {
+  final target = DateTime(date.year, date.month, date.day);
+  var total = 0;
+  for (final entry in days) {
+    if (entry.steps < 0) continue;
+    final day = DateTime(entry.day.year, entry.day.month, entry.day.day);
+    if (day == target) total += entry.steps;
+  }
+  return total;
+}
+
 /// Сумма шагов за календарную неделю с понедельника, как в [weekStartOf].
 ///
 /// Считает только дни текущей недели; будущие и прошлые даты не входят.

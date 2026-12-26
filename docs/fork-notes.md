@@ -14,3 +14,8 @@
   this permission deliberately, so expect a conflict in
   `AndroidManifest.xml` and resolve it by keeping upstream's two permissions
   plus the commented fork block.
+- The Movement screen shows a neutral steps card on Android. The grant is
+  requested only when the user taps the card button (never at startup);
+  denials, missing Health Connect and read errors stay inside the card and do
+  not affect reminders or the rest of the screen. Other platforms hide the
+  card.
