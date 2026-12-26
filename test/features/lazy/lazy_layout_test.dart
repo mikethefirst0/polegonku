@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
+import 'package:opennutritracker/features/lazy/first_steps.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/if_then_plans.dart';
 import 'package:opennutritracker/features/lazy/measurements.dart';
@@ -15,6 +16,8 @@ import 'package:opennutritracker/features/lazy/trend_chart.dart';
 import 'package:opennutritracker/features/lazy/week_summary.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
+
+import 'l10n_harness.dart';
 
 final _now = DateTime(2026, 12, 23);
 final _trend = emaTrend([
@@ -115,7 +118,7 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           await tester.pumpWidget(
-            MaterialApp(
+            lazyApp(
               theme: ThemeData(useMaterial3: true),
               home: MediaQuery.withClampedTextScaling(
                 minScaleFactor: scale,
@@ -148,7 +151,7 @@ void main() {
   }
 
   testWidgets('product shop sheet opens', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ProductSetsPage()));
+    await tester.pumpWidget(lazyApp(home: const ProductSetsPage()));
     await tester.tap(find.byTooltip('Где купить').first);
     await tester.pumpAndSettle();
     expect(find.text('Ozon'), findsOneWidget);
@@ -159,7 +162,7 @@ void main() {
     var toggled = 0;
     String? picked;
     await tester.pumpWidget(
-      MaterialApp(
+      lazyApp(
         home: _lazyView(onToggle: () => toggled++, onPick: (id) => picked = id),
       ),
     );
@@ -175,7 +178,7 @@ void main() {
   });
 
   testWidgets('empty state invites to pick a habit', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: _lazyView(full: false)));
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
     expect(find.text('Выберите привычку недели'), findsOneWidget);
   });
 
@@ -183,7 +186,7 @@ void main() {
     tester.view.physicalSize = const Size(411, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: _lazyView(full: false)));
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
     await tester.tap(find.text('Движение'));
     await tester.pumpAndSettle();
     expect(find.text('Напоминать размяться'), findsOneWidget);
@@ -192,7 +195,7 @@ void main() {
   testWidgets('quick photo button is one tap away', (tester) async {
     var taps = 0;
     await tester.pumpWidget(
-      MaterialApp(home: _lazyView(onQuickPhoto: () => taps++)),
+      lazyApp(home: _lazyView(onQuickPhoto: () => taps++)),
     );
     expect(find.text('Сегодня в фотодневнике: 2'), findsOneWidget);
     await tester.tap(find.text('Снять еду'));
@@ -205,7 +208,7 @@ void main() {
     addTearDown(tester.view.reset);
     var taps = 0;
     await tester.pumpWidget(
-      MaterialApp(home: _lazyView(onLogWeight: () => taps++)),
+      lazyApp(home: _lazyView(onLogWeight: () => taps++)),
     );
     expect(find.textContaining('До цели 82,0 кг осталось'), findsOneWidget);
     await tester.tap(find.text('Записать вес'));
@@ -219,7 +222,7 @@ void main() {
     addTearDown(tester.view.reset);
     var taps = 0;
     await tester.pumpWidget(
-      MaterialApp(home: _lazyView(full: false, onLogWeight: () => taps++)),
+      lazyApp(home: _lazyView(full: false, onLogWeight: () => taps++)),
     );
     await tester.tap(find.text('Записать вес'));
     expect(taps, 1);
@@ -231,7 +234,7 @@ void main() {
     addTearDown(tester.view.reset);
     String? picked;
     await tester.pumpWidget(
-      MaterialApp(
+      lazyApp(
         home: _lazyView(
           habit: const HabitState(habitId: 'photo', lastWeekDone: 5),
           weighedToday: true,
@@ -248,7 +251,7 @@ void main() {
     tester.view.physicalSize = const Size(411, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: _lazyView(full: false)));
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
     await tester.tap(find.text('Как это устроено'));
     await tester.pumpAndSettle();
     expect(find.text('Чему верить больше'), findsOneWidget);
@@ -264,7 +267,7 @@ void main() {
     var weighs = 0;
     var photos = 0;
     await tester.pumpWidget(
-      MaterialApp(
+      lazyApp(
         home: _lazyView(
           full: false,
           onLogWeight: () => weighs++,
@@ -281,16 +284,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Привычка на эту неделю'), findsOneWidget);
 
-    await tester.pumpWidget(MaterialApp(home: _lazyView()));
+    await tester.pumpWidget(lazyApp(home: _lazyView()));
     await tester.pumpAndSettle();
     expect(find.text('Первые шаги'), findsNothing);
+  });
+
+  testWidgets('first steps card speaks English and fits narrow width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(
+        locale: const Locale('en'),
+        theme: ThemeData(useMaterial3: true),
+        home: Scaffold(
+          body: MediaQuery.withClampedTextScaling(
+            minScaleFactor: 2.0,
+            maxScaleFactor: 2.0,
+            child: SingleChildScrollView(
+              child: FirstStepsCard(
+                steps: const FirstSteps(
+                  weighed: false,
+                  photographed: false,
+                  habitPicked: false,
+                ),
+                onWeigh: () {},
+                onPhoto: () {},
+                onPickHabit: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('First steps'), findsOneWidget);
+    expect(find.text('0 of 3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('reference list opens its screens', (tester) async {
     tester.view.physicalSize = const Size(411, 3200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: _lazyView()));
+    await tester.pumpWidget(lazyApp(home: _lazyView()));
     await tester.tap(find.text('Тарелка и ладонь'));
     await tester.pumpAndSettle();
     expect(find.text('Мерка рукой'), findsOneWidget);

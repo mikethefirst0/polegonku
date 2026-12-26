@@ -397,6 +397,23 @@
   "policyChangeNoticeReadAction": "Read the policy",
   "policyChangeNoticeDismissAction": "Got it",
   "settingsDeleteAllDataConfirmAction": "Reset profile",
+  "lazyDoneLabel": "Done",
+  "lazyFirstStepsFooter": "Add the rest gradually: the app asks for nothing up front.",
+  "lazyFirstStepsHabitSubtitle": "A small step for this week",
+  "lazyFirstStepsHabitTitle": "Pick one habit",
+  "lazyFirstStepsPhotoSubtitle": "One photo, no calorie counting",
+  "lazyFirstStepsPhotoTitle": "Take your first meal photo",
+  "lazyFirstStepsProgress": "{done} of 3",
+  "@lazyFirstStepsProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyFirstStepsTitle": "First steps",
+  "lazyFirstStepsWeighSubtitle": "A starting point for the trend",
+  "lazyFirstStepsWeighTitle": "Log your first weight",
   "lowKcalWarningTitle": "This daily target is on the low side",
   "lowKcalWarningBody": "Most adults shouldn't eat fewer than {threshold} kcal a day for any length of time without medical guidance. Please consider speaking with a healthcare professional before sticking with a target this low.",
   "@lowKcalWarningBody": {

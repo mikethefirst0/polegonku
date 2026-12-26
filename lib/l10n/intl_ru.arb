@@ -256,6 +256,23 @@
   "settingsDeleteAllDataSubtitle": "Профиль, приёмы пищи, активности, история веса и сессии голодания",
   "settingsDeleteAllDataConfirmTitle": "Сбросить данные профиля?",
   "settingsDeleteAllDataConfirmAction": "Сбросить профиль",
+  "lazyDoneLabel": "Сделано",
+  "lazyFirstStepsFooter": "Остальное подключайте постепенно: приложение ничего не требует сразу.",
+  "lazyFirstStepsHabitSubtitle": "Маленький шаг на эту неделю",
+  "lazyFirstStepsHabitTitle": "Выбрать одну привычку",
+  "lazyFirstStepsPhotoSubtitle": "Одно фото, без подсчёта калорий",
+  "lazyFirstStepsPhotoTitle": "Снять первую еду",
+  "lazyFirstStepsProgress": "{done} из 3",
+  "@lazyFirstStepsProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyFirstStepsTitle": "Первые шаги",
+  "lazyFirstStepsWeighSubtitle": "Точка отсчёта для тренда",
+  "lazyFirstStepsWeighTitle": "Записать первый вес",
   "lowKcalWarningTitle": "Эта дневная норма довольно низкая",
   "lowKcalWarningBody": "Большинству взрослых не стоит долго питаться менее чем на {threshold} ккал в день без наблюдения врача. Прежде чем придерживаться такой низкой нормы, стоит посоветоваться со специалистом.",
   "@lowKcalWarningBody": {
