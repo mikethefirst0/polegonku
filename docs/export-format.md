@@ -31,6 +31,7 @@ next to its CSV counterpart will not find one.
 | `goal_settings.json`             | The profile's goal settings. See [below](#goal_settingsjson). |
 | `user_favourites.json`           | The starred foods and meals, each with a meal snapshot. See [below](#user_favouritesjson). |
 | `tracked_day_boundary.json`      | The day boundary the tracked days are keyed by. See [below](#tracked_day_boundaryjson--tracked_day_boundarycsv). |
+| `lazy/…`                         | Easedown fork only: the Lazy tab's files. See [below](#lazy-tab-files). |
 
 **CSV bundle**
 
@@ -348,6 +349,20 @@ importing the same zip twice leaves one entry per food; favourites the zip
 does not carry stay on the list. Where the file lists one food more than once
 (only a hand-edited file can), the last entry wins. Like every other file, it
 is parsed in full before anything on the device changes.
+
+### Lazy tab files
+
+Easedown fork only: these files travel in the JSON bundle only; the CSV bundle
+never contains them.
+
+- `lazy/hunger_checkins.json` — list of `{at, h, r}`; merged on import by `at`.
+- `lazy/lazy_settings.json` — replaced on import, except the reminder blocks
+  `move` and `weighReminder`, which keep this device's values or arrive switched
+  off.
+- `lazy/photo_notes.json` — map keyed by photo timestamp; merged on import.
+- `lazy/photo_diary/<epoch ms>.jpg` — newest first, capped at 100 MB per export
+  (`LazyBackup.photoBudgetBytes`); older photos are not exported.
+- Import accepts only these exact names; anything else under `lazy/` is ignored.
 
 ## CSV schema
 

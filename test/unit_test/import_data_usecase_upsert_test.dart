@@ -903,4 +903,45 @@ void main() {
       });
     });
   });
+
+  test(
+    'a bundle with Lazy tab files restores them next to the database',
+    () async {
+      writeZip({
+        ExportImportBloc.userActivityJsonFileName: '[]',
+        ExportImportBloc.userIntakeJsonFileName: '[]',
+        ExportImportBloc.trackedDayJsonFileName: '[]',
+        'lazy/hunger_checkins.json':
+            '[{"at":"2026-12-20T13:00:00.000","h":4,"r":"Голод"}]',
+      });
+
+      expect(await importJson(), isTrue);
+
+      final restored = File('${tempDir.path}/hunger_checkins.json');
+      expect(restored.existsSync(), isTrue);
+      expect(jsonDecode(restored.readAsStringSync()), [
+        {'at': '2026-12-20T13:00:00.000', 'h': 4, 'r': 'Голод'},
+      ]);
+    },
+  );
+
+  test(
+    'Lazy entries with path tricks are ignored and the import still succeeds',
+    () async {
+      writeZip({
+        ExportImportBloc.userActivityJsonFileName: '[]',
+        ExportImportBloc.userIntakeJsonFileName: '[]',
+        ExportImportBloc.trackedDayJsonFileName: '[]',
+        'lazy/../evil.json': '{}',
+        'lazy/photo_diary/../../evil.jpg': 'bad',
+      });
+
+      expect(await importJson(), isTrue);
+
+      for (final dir in [tempDir, tempDir.parent]) {
+        expect(File('${dir.path}/evil.json').existsSync(), isFalse);
+        expect(File('${dir.path}/evil.jpg').existsSync(), isFalse);
+      }
+    },
+  );
 }

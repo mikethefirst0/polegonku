@@ -553,4 +553,73 @@ void main() {
       reason: 'the rest of the bundle must still be there',
     );
   });
+
+  test('json export carries the Lazy tab files', () async {
+    File('${tempRoot.path}/hunger_checkins.json').writeAsStringSync('[]');
+    File('${tempRoot.path}/lazy_settings.json').writeAsStringSync('{}');
+    final photoDir = Directory('${tempRoot.path}/photo_diary')
+      ..createSync(recursive: true);
+    final photoBytes = [1, 2, 3, 4];
+    File('${photoDir.path}/1766480000000.jpg').writeAsBytesSync(photoBytes);
+
+    final usecase = ExportDataUsecase(
+      _StubUserActivityRepository(),
+      _StubIntakeRepository([]),
+      _StubTrackedDayRepository(),
+      _StubRecipeRepository(),
+      _StubCustomMealDataSource([]),
+      _StubWeightLogRepository(),
+      _StubTemplateRepository(),
+      _StubConfigRepository(),
+      _StubFavouriteMealRepository(),
+    );
+
+    final archive = await usecase.assembleArchive(
+      format: ExportFormat.json,
+      userActivityJsonFileName: 'user_activity.json',
+      userIntakeJsonFileName: 'user_intake.json',
+      trackedDayJsonFileName: 'user_tracked_day.json',
+      recipeJsonFileName: 'user_recipes.json',
+      weightLogJsonFileName: 'weight_log.json',
+      customActivityTemplateJsonFileName: 'custom_activity_templates.json',
+    );
+
+    expect(archive.findFile('lazy/hunger_checkins.json'), isNotNull);
+    expect(archive.findFile('lazy/lazy_settings.json'), isNotNull);
+    final photo = archive.findFile('lazy/photo_diary/1766480000000.jpg');
+    expect(photo, isNotNull);
+    expect(photo!.content, photoBytes);
+  });
+
+  test('csv export leaves the Lazy tab files out', () async {
+    File('${tempRoot.path}/hunger_checkins.json').writeAsStringSync('[]');
+    File('${tempRoot.path}/lazy_settings.json').writeAsStringSync('{}');
+    final photoDir = Directory('${tempRoot.path}/photo_diary')
+      ..createSync(recursive: true);
+    File('${photoDir.path}/1766480000000.jpg').writeAsBytesSync([1, 2, 3, 4]);
+
+    final usecase = ExportDataUsecase(
+      _StubUserActivityRepository(),
+      _StubIntakeRepository([]),
+      _StubTrackedDayRepository(),
+      _StubRecipeRepository(),
+      _StubCustomMealDataSource([]),
+      _StubWeightLogRepository(),
+      _StubTemplateRepository(),
+      _StubConfigRepository(),
+      _StubFavouriteMealRepository(),
+    );
+
+    final archive = await usecase.assembleArchive(
+      format: ExportFormat.csv,
+      userActivityJsonFileName: 'user_activity.json',
+      userIntakeJsonFileName: 'user_intake.json',
+      trackedDayJsonFileName: 'user_tracked_day.json',
+      recipeJsonFileName: 'user_recipes.json',
+      weightLogJsonFileName: 'weight_log.json',
+      customActivityTemplateJsonFileName: 'custom_activity_templates.json',
+    );
+
+    expect(archive.files.any((file) => file.name.startsWith('lazy/')), isFalse);
+  });
 }
