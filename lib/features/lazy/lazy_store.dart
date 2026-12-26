@@ -30,9 +30,12 @@ class LazyStore {
     void Function(Map<String, dynamic> data) change,
   ) async {
     try {
-      final data = await read();
-      change(data);
-      await (await _file()).writeAsString(jsonEncode(data));
+      final f = await _file();
+      await LazyData.queued(f.path, () async {
+        final data = await read();
+        change(data);
+        await LazyData.writeAtomic(f, jsonEncode(data));
+      });
     } catch (_) {
       // Настройки не сохранились — не повод ронять экран.
     }

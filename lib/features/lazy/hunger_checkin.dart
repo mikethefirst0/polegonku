@@ -72,12 +72,16 @@ class CheckInStore {
   }
 
   static Future<void> add(CheckIn c) async {
-    final all = await load()
-      ..add(c);
-    final keep = all.length > 500 ? all.sublist(all.length - 500) : all;
-    await (await _file()).writeAsString(
-      jsonEncode([for (final c in keep) c.toJson()]),
-    );
+    final f = await _file();
+    await LazyData.queued(f.path, () async {
+      final all = await load()
+        ..add(c);
+      final keep = all.length > 500 ? all.sublist(all.length - 500) : all;
+      await LazyData.writeAtomic(
+        f,
+        jsonEncode([for (final c in keep) c.toJson()]),
+      );
+    });
     LazyData.notifyChanged();
   }
 }

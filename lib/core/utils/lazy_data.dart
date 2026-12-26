@@ -12,6 +12,25 @@ class LazyData {
   static const settingsFile = 'lazy_settings.json';
   static const photoNotesFile = 'photo_notes.json';
 
+  static final _queues = <String, Future<void>>{};
+
+  /// Выполняет [job] после всех ранее поставленных заданий для [path].
+  /// Ошибка одного задания не останавливает очередь.
+  static Future<T> queued<T>(String path, Future<T> Function() job) {
+    final previous = _queues[path] ?? Future<void>.value();
+    final result = previous.then((_) => job());
+    _queues[path] = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
+  /// Пишет [text] во временный файл рядом и переименовывает его в [target]:
+  /// после сбоя на диске лежит либо старое содержимое, либо новое целиком.
+  static Future<void> writeAtomic(File target, String text) async {
+    final tmp = File('${target.path}.tmp');
+    await tmp.writeAsString(text, flush: true);
+    await tmp.rename(target.path);
+  }
+
   /// Срабатывает, когда данные вкладки изменились где-то ещё (новое фото
   /// через кнопку «+», отметка голода, переход на вкладку), чтобы вкладка
   /// перечитала их.

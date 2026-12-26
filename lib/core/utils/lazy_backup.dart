@@ -92,9 +92,13 @@ class LazyBackup {
           if (_jsonFiles.contains(name)) {
             final target = File('${root.path}$sep$name');
             final incoming = jsonDecode(utf8.decode(bytes));
-            final merged = await _merge(name, target, incoming);
-            if (merged == null) continue;
-            await target.writeAsString(jsonEncode(merged), flush: true);
+            final written = await LazyData.queued(target.path, () async {
+              final merged = await _merge(name, target, incoming);
+              if (merged == null) return false;
+              await LazyData.writeAtomic(target, jsonEncode(merged));
+              return true;
+            });
+            if (!written) continue;
             restored++;
           } else {
             final parts = name.split('/');
