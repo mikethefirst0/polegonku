@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get_it/get_it.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
@@ -74,6 +76,13 @@ import 'package:opennutritracker/core/domain/usecase/toggle_favourite_meal_useca
 import 'package:opennutritracker/core/domain/usecase/update_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/update_profile_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/update_user_activity_usecase.dart';
+import 'package:opennutritracker/core/utils/backup/android_saf_backup_destination.dart';
+import 'package:opennutritracker/core/utils/backup/backup_assembler.dart';
+import 'package:opennutritracker/core/utils/backup/backup_destination.dart';
+import 'package:opennutritracker/core/utils/backup/backup_schedule_store.dart';
+import 'package:opennutritracker/core/utils/backup/backup_task_scheduler.dart';
+import 'package:opennutritracker/core/utils/backup/ios_backup_destination.dart';
+import 'package:opennutritracker/core/utils/backup/scheduled_backup_service.dart';
 import 'package:opennutritracker/core/utils/config_initializer.dart';
 import 'package:opennutritracker/core/utils/off_micronutrient_repair.dart';
 import 'package:opennutritracker/core/utils/tracked_day_reconciler.dart';
@@ -148,7 +157,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 final locator = GetIt.instance;
 
-Future<void> initLocator() async {
+Future<void> initLocator({bool background = false}) async {
   // Init secure storage and Hive database;
   final secureAppStorageProvider = SecureAppStorageProvider();
   final hiveDBProvider = HiveDBProvider();
@@ -194,217 +203,227 @@ Future<void> initLocator() async {
       AiEndpointProber(locator<http.Client>()),
     ),
   );
-  // A singleton for the life of the app: `main` starts it so purchases left
-  // unfinished by an earlier run are finished at launch (#1536).
-  locator.registerLazySingleton<TipStore>(() => InAppPurchaseTipStore());
-  locator.registerLazySingleton<TipJarCubit>(
-    () => TipJarCubit(locator<TipStore>(), locator<ConfigRepository>()),
-  );
-  locator.registerLazySingleton<DeleteAllUserDataUsecase>(
-    () => DeleteAllUserDataUsecase(
-      locator(),
-      locator<DailyReminderScheduler>(),
-      locator<AiCredentialStorage>(),
-      calorieWidgetStore: locator<CalorieWidgetStore>(),
-      forgetTipRecord: () => locator<TipJarCubit>().forgetTip(),
-    ),
-  );
+  if (!background) {
+    // The foreground app registers UI, network, notification and widget
+    // dependencies. The headless backup isolate only needs storage-backed
+    // repositories, the export graph and the scheduled backup service below.
+    // A singleton for the life of the app: `main` starts it so purchases left
+    // unfinished by an earlier run are finished at launch (#1536).
+    locator.registerLazySingleton<TipStore>(() => InAppPurchaseTipStore());
+    locator.registerLazySingleton<TipJarCubit>(
+      () => TipJarCubit(locator<TipStore>(), locator<ConfigRepository>()),
+    );
+    locator.registerLazySingleton<DeleteAllUserDataUsecase>(
+      () => DeleteAllUserDataUsecase(
+        locator(),
+        locator<DailyReminderScheduler>(),
+        locator<AiCredentialStorage>(),
+        calorieWidgetStore: locator<CalorieWidgetStore>(),
+        forgetTipRecord: () => locator<TipJarCubit>().forgetTip(),
+        cancelScheduledBackup: () =>
+            locator<ScheduledBackupService>().clearForDataDeletion(),
+      ),
+    );
 
-  // Backend
-  await Supabase.initialize(
-    url: Env.supabaseProjectUrl,
-    publishableKey: Env.supabaseProjectAnonKey,
-    // In debug builds supabase_flutter attaches its own printer to the
-    // shared root log stream (hierarchical logging is off), duplicating
-    // every app log line in a second format. LoggerConfig already prints
-    // everything — including supabase records — once.
-    debug: false,
-  );
-  locator.registerLazySingleton<SupabaseClient>(() => Supabase.instance.client);
+    // Backend
+    await Supabase.initialize(
+      url: Env.supabaseProjectUrl,
+      publishableKey: Env.supabaseProjectAnonKey,
+      // In debug builds supabase_flutter attaches its own printer to the
+      // shared root log stream (hierarchical logging is off), duplicating
+      // every app log line in a second format. LoggerConfig already prints
+      // everything — including supabase records — once.
+      debug: false,
+    );
+    locator.registerLazySingleton<SupabaseClient>(
+      () => Supabase.instance.client,
+    );
 
-  // Notification service (#312)
-  locator.registerLazySingleton<NotificationService>(
-    () => NotificationService(),
-  );
-  locator.registerLazySingleton<DailyReminderScheduler>(
-    () => DailyReminderScheduler(
-      locator<ConfigRepository>(),
-      locator<NotificationService>(),
-    ),
-  );
+    // Notification service (#312)
+    locator.registerLazySingleton<NotificationService>(
+      () => NotificationService(),
+    );
+    locator.registerLazySingleton<DailyReminderScheduler>(
+      () => DailyReminderScheduler(
+        locator<ConfigRepository>(),
+        locator<NotificationService>(),
+      ),
+    );
 
-  // The iOS home-screen widget's App Group copy. One instance for Home,
-  // the language picker, delete-all and the profile switch, so they share
-  // the App Group it resolves once from the bundle id.
-  locator.registerLazySingleton<CalorieWidgetStore>(
-    HomeWidgetCalorieStore.new,
-  );
+    // The iOS home-screen widget's App Group copy. One instance for Home,
+    // the language picker, delete-all and the profile switch, so they share
+    // the App Group it resolves once from the bundle id.
+    locator.registerLazySingleton<CalorieWidgetStore>(
+      HomeWidgetCalorieStore.new,
+    );
 
-  // Cache manager
-  locator.registerLazySingleton<CacheManager>(
-    () => OntImageCacheManager.instance,
-  );
+    // Cache manager
+    locator.registerLazySingleton<CacheManager>(
+      () => OntImageCacheManager.instance,
+    );
 
-  // BLoCs
-  locator.registerLazySingleton<OnboardingBloc>(
-    () => OnboardingBloc(
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator<DailyReminderScheduler>(),
-    ),
-  );
-  locator.registerLazySingleton<HomeBloc>(
-    () => HomeBloc(
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      calorieWidgetStore: locator<CalorieWidgetStore>(),
-    ),
-  );
-  locator.registerLazySingleton(
-    () => DiaryBloc(locator(), locator(), locator()),
-  );
-  locator.registerLazySingleton(
-    () => CalendarDayBloc(
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-    ),
-  );
-  locator.registerLazySingleton<ProfileBloc>(
-    () => ProfileBloc(locator(), locator(), locator(), locator(), locator()),
-  );
-  locator.registerLazySingleton<RecipesBloc>(() => RecipesBloc(locator()));
-  // Singleton so a unit change in Settings can refresh the live Trends page
-  // (it lives in the main IndexedStack and isn't recreated on tab switch).
-  locator.registerLazySingleton<TrendsBloc>(
-    () => TrendsBloc(locator(), locator(), locator(), locator(), locator()),
-  );
-  locator.registerFactory<RecipeBuilderBloc>(
-    () => RecipeBuilderBloc(locator(), locator()),
-  );
-  locator.registerFactory<RecipeDetailBloc>(
-    () => RecipeDetailBloc(locator(), locator()),
-  );
-  locator.registerLazySingleton(
-    () => SettingsBloc(
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(), // #173: GetTrackedDayUsecase for nutrient-goal pre-fill
-      locator(),
-    ),
-  );
-  locator.registerFactory(
-    () => ExportImportBloc(
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(), // SettingsBloc: today's goals after an import (#1363)
-    ),
-  );
-  // Lazy singleton: shared between RecipesPage's Custom Meals tab and the
-  // create-from-popup flow on the same tab — both must mutate / observe the
-  // same instance so the list refreshes after a new entry is created.
-  locator.registerLazySingleton<CustomMealsBloc>(
-    () =>
-        CustomMealsBloc(
-          locator(),
-          locator(),
-          locator(),
-          locator(),
-          locator(),
-          locator(),
-        ),
-  );
+    // BLoCs
+    locator.registerLazySingleton<OnboardingBloc>(
+      () => OnboardingBloc(
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator<DailyReminderScheduler>(),
+      ),
+    );
+    locator.registerLazySingleton<HomeBloc>(
+      () => HomeBloc(
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        calorieWidgetStore: locator<CalorieWidgetStore>(),
+      ),
+    );
+    locator.registerLazySingleton(
+      () => DiaryBloc(locator(), locator(), locator()),
+    );
+    locator.registerLazySingleton(
+      () => CalendarDayBloc(
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+      ),
+    );
+    locator.registerLazySingleton<ProfileBloc>(
+      () => ProfileBloc(locator(), locator(), locator(), locator(), locator()),
+    );
+    locator.registerLazySingleton<RecipesBloc>(() => RecipesBloc(locator()));
+    // Singleton so a unit change in Settings can refresh the live Trends page
+    // (it lives in the main IndexedStack and isn't recreated on tab switch).
+    locator.registerLazySingleton<TrendsBloc>(
+      () => TrendsBloc(locator(), locator(), locator(), locator(), locator()),
+    );
+    locator.registerFactory<RecipeBuilderBloc>(
+      () => RecipeBuilderBloc(locator(), locator()),
+    );
+    locator.registerFactory<RecipeDetailBloc>(
+      () => RecipeDetailBloc(locator(), locator()),
+    );
+    locator.registerLazySingleton(
+      () => SettingsBloc(
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(), // #173: GetTrackedDayUsecase for nutrient-goal pre-fill
+        locator(),
+      ),
+    );
+    locator.registerFactory(
+      () => ExportImportBloc(
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(), // SettingsBloc: today's goals after an import (#1363)
+      ),
+    );
+    // Lazy singleton: shared between RecipesPage's Custom Meals tab and the
+    // create-from-popup flow on the same tab — both must mutate / observe the
+    // same instance so the list refreshes after a new entry is created.
+    locator.registerLazySingleton<CustomMealsBloc>(
+      () => CustomMealsBloc(
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+      ),
+    );
 
-  locator.registerFactory<ActivitiesBloc>(() => ActivitiesBloc(locator()));
-  locator.registerFactory<RecentActivitiesBloc>(
-    () => RecentActivitiesBloc(locator()),
-  );
-  locator.registerFactory<ActivityDetailBloc>(
-    () => ActivityDetailBloc(
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-    ),
-  );
-  locator.registerFactory<MealDetailBloc>(
-    () => MealDetailBloc(
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      favourites: locator<ToggleFavouriteMealUsecase>(),
-      deleteIntake: locator<DeleteIntakeUsecase>(),
-    ),
-  );
-  locator.registerFactory<ScannerBloc>(() => ScannerBloc(locator(), locator()));
-  locator.registerFactory<EditMealBloc>(
-    () => EditMealBloc(locator(), locator(), locator(), locator(), locator()),
-  );
-  locator.registerFactory<AddMealBloc>(() => AddMealBloc(locator()));
-  locator.registerFactory<BulkAddBloc>(
-    () => BulkAddBloc(locator(), locator(), locator()),
-  );
-  locator.registerFactory<ProductsBloc>(
-    () => ProductsBloc(locator(), locator()),
-  );
-  locator.registerFactory<FoodBloc>(() => FoodBloc(locator(), locator()));
-  locator.registerFactory(() => RecentMealBloc(locator(), locator()));
-  // #1307: the add-food Favourites source. Factory, and closed by the screen,
-  // because it holds a subscription to the favourites box.
-  locator.registerFactory(() => FavouriteMealBloc(locator(), locator()));
-  // One per star, closed by the star's widget.
-  locator.registerFactory(() => FavouriteToggleBloc(locator(), locator()));
-  // #84: fasting timer. Factory so the screen-scoped timer and dialog
-  // state reset cleanly each time the user opens the screen.
-  locator.registerFactory<FastingBloc>(
-    () => FastingBloc(
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-    ),
-  );
+    locator.registerFactory<ActivitiesBloc>(() => ActivitiesBloc(locator()));
+    locator.registerFactory<RecentActivitiesBloc>(
+      () => RecentActivitiesBloc(locator()),
+    );
+    locator.registerFactory<ActivityDetailBloc>(
+      () => ActivityDetailBloc(
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+      ),
+    );
+    locator.registerFactory<MealDetailBloc>(
+      () => MealDetailBloc(
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        favourites: locator<ToggleFavouriteMealUsecase>(),
+        deleteIntake: locator<DeleteIntakeUsecase>(),
+      ),
+    );
+    locator.registerFactory<ScannerBloc>(
+      () => ScannerBloc(locator(), locator()),
+    );
+    locator.registerFactory<EditMealBloc>(
+      () => EditMealBloc(locator(), locator(), locator(), locator(), locator()),
+    );
+    locator.registerFactory<AddMealBloc>(() => AddMealBloc(locator()));
+    locator.registerFactory<BulkAddBloc>(
+      () => BulkAddBloc(locator(), locator(), locator()),
+    );
+    locator.registerFactory<ProductsBloc>(
+      () => ProductsBloc(locator(), locator()),
+    );
+    locator.registerFactory<FoodBloc>(() => FoodBloc(locator(), locator()));
+    locator.registerFactory(() => RecentMealBloc(locator(), locator()));
+    // #1307: the add-food Favourites source. Factory, and closed by the screen,
+    // because it holds a subscription to the favourites box.
+    locator.registerFactory(() => FavouriteMealBloc(locator(), locator()));
+    // One per star, closed by the star's widget.
+    locator.registerFactory(() => FavouriteToggleBloc(locator(), locator()));
+    // #84: fasting timer. Factory so the screen-scoped timer and dialog
+    // state reset cleanly each time the user opens the screen.
+    locator.registerFactory<FastingBloc>(
+      () => FastingBloc(
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+        locator(),
+      ),
+    );
+  }
 
   // UseCases
   locator.registerLazySingleton<GetConfigUsecase>(
@@ -729,24 +748,67 @@ Future<void> initLocator() async {
   locator.registerLazySingleton<ProfileDataSource>(
     () => ProfileDataSource(hiveDBProvider),
   );
+  // Scheduled backups share the repositories above so the headless isolate
+  // does not build a second export graph.
+  locator.registerLazySingleton<BackupScheduleStore>(
+    () => BackupScheduleStore(),
+  );
+  locator.registerLazySingleton<BackupTaskScheduler>(() {
+    if (Platform.isAndroid || Platform.isIOS) {
+      return WorkManagerBackupTaskScheduler();
+    }
+    return const NoopBackupTaskScheduler();
+  });
+  locator.registerLazySingleton<BackupDestination>(() {
+    if (Platform.isAndroid) return AndroidSafBackupDestination();
+    if (Platform.isIOS) return IosBackupDestination();
+    return const UnavailableBackupDestination();
+  });
+  locator.registerLazySingleton<BackupAssembler>(
+    () => BackupAssembler(
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+    ),
+  );
+  locator.registerLazySingleton<ScheduledBackupService>(
+    () => ScheduledBackupService(
+      store: locator(),
+      destination: locator(),
+      scheduler: locator(),
+      assembler: locator(),
+      hasActiveProfile: () => hiveDBProvider.activeProfileId.isNotEmpty,
+    ),
+  );
+
   // Probed once here rather than per call: resolving the platform health
   // store needs an await, and a plugin that can't initialise falls back to a
   // service that reports itself unavailable instead of failing startup.
-  final healthService = await createHealthService();
-  locator.registerLazySingleton<HealthService>(() => healthService);
+  if (!background) {
+    final healthService = await createHealthService();
+    locator.registerLazySingleton<HealthService>(() => healthService);
+  }
 
   await ensureConfigInitialized(locator());
-  // Before any screen reads the intake log: brings Open Food Facts rows a
-  // released build wrote in raw grams into the app's units (#1152).
-  await ensureOffMicronutrientsRepaired(hiveDBProvider);
-  // Before Diary and Trends read the day rows: brings each in line with
-  // the entries the Diary lists on its day (#1317), then rebuilds any
-  // total a NaN intake left NaN (#1254).
-  await ensureTrackedDaysRepaired(
-    hiveDBProvider,
-    locator(),
-    currentGoals: _currentTrackedDayGoals,
-  );
+  if (!background) {
+    // Before any screen reads the intake log: brings Open Food Facts rows a
+    // released build wrote in raw grams into the app's units (#1152).
+    await ensureOffMicronutrientsRepaired(hiveDBProvider);
+    // Before Diary and Trends read the day rows: brings each in line with
+    // the entries the Diary lists on its day (#1317), then rebuilds any
+    // total a NaN intake left NaN (#1254).
+    await ensureTrackedDaysRepaired(
+      hiveDBProvider,
+      locator(),
+      currentGoals: _currentTrackedDayGoals,
+    );
+  }
 }
 
 /// The goals a tracked day starts from today, before activities — what

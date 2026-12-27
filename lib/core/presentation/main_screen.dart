@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/add_item_bottom_sheet.dart';
 import 'package:opennutritracker/core/presentation/widgets/demo_mode_banner.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
+import 'package:opennutritracker/core/utils/backup/scheduled_backup_service.dart';
 import 'package:opennutritracker/core/utils/health_rationale_service.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
@@ -66,6 +68,17 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // that an intent arrived.
     if (state == AppLifecycleState.resumed) {
       _maybeOpenHealthRationale();
+      unawaited(_catchUpScheduledBackup());
+    }
+  }
+
+  Future<void> _catchUpScheduledBackup() async {
+    try {
+      await locator<ScheduledBackupService>().catchUpIfDue();
+    } catch (error) {
+      Logger(
+        'MainScreen',
+      ).warning('Could not run a due scheduled backup (${error.runtimeType})');
     }
   }
 

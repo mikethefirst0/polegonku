@@ -37,18 +37,25 @@ class DeleteAllUserDataUsecase {
   /// depend on.
   final void Function()? _forgetTipRecord;
 
+  /// Cancels the scheduled backup task and removes its private state. Archives
+  /// already saved in the user's folder are deliberately left alone.
+  final Future<void> Function()? _cancelScheduledBackup;
+
   DeleteAllUserDataUsecase(
     this._hiveDBProvider,
     this._reminders,
     this._aiCredentials, {
     CalorieWidgetStore? calorieWidgetStore,
     void Function()? forgetTipRecord,
-  }) : _calorieWidgetStore =
-           calorieWidgetStore ?? HomeWidgetCalorieStore(),
-       _forgetTipRecord = forgetTipRecord;
+    Future<void> Function()? cancelScheduledBackup,
+  }) : _calorieWidgetStore = calorieWidgetStore ?? HomeWidgetCalorieStore(),
+       _forgetTipRecord = forgetTipRecord,
+       _cancelScheduledBackup = cancelScheduledBackup;
 
   Future<void> deleteAll() async {
     _log.info('Clearing the active profile\'s Hive boxes on user request');
+
+    await _stopScheduledBackup();
 
     // Before the boxes, not after, and in two halves — either alone leaves
     // the reminder alive. #764 watched an 08:00 ping survive a delete-all,
@@ -124,6 +131,21 @@ class DeleteAllUserDataUsecase {
     // running tip jar forgets it first, so it cannot save it back.
     _forgetTipRecord?.call();
     await ConfigDataSource(_hiveDBProvider).clearHasLeftTip();
+  }
+
+  Future<void> _stopScheduledBackup() async {
+    final cancel = _cancelScheduledBackup;
+    if (cancel == null) return;
+    try {
+      await cancel();
+    } catch (error, stackTrace) {
+      _log.severe(
+        'Could not cancel the scheduled backup during data deletion; '
+        'archives already saved by the user were not removed',
+        error,
+        stackTrace,
+      );
+    }
   }
 
   /// Stops the reminder in both of the places that keep it alive.
