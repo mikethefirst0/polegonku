@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/features/lazy/lazy_store.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 /// «Привычка недели»: одна маленькая привычка за раз, без серий и наказаний.
@@ -94,24 +95,29 @@ class HabitState {
 
   /// Читает сохранённое состояние; при смене недели отметки обнуляются,
   /// а привычка остаётся — пропуск не «сгорает» и ничего не отнимает.
-  factory HabitState.fromJson(Map<String, dynamic>? j, DateTime now) {
-    if (j == null) return const HabitState();
+  factory HabitState.fromJson(Object? j, DateTime now) {
+    if (j is! Map) return const HabitState();
+    final rawDone = j['done'];
     final done = {
-      for (final d in (j['done'] as List? ?? const [])) d as String,
+      if (rawDone is List)
+        for (final d in rawDone)
+          if (d is String) d,
     };
+    final rawId = j['id'];
+    final habitId = rawId is String ? rawId : null;
     final week = dayKey(weekStartOf(now));
     if (j['week'] == week) {
       return HabitState(
-        habitId: j['id'] as String?,
+        habitId: habitId,
         doneDays: done,
-        lastWeekDone: j['last'] as int? ?? 0,
+        lastWeekDone: storedInt(j['last'], min: 0, max: 7) ?? 0,
       );
     }
     final previous = dayKey(
       weekStartOf(weekStartOf(now).subtract(const Duration(days: 1))),
     );
     return HabitState(
-      habitId: j['id'] as String?,
+      habitId: habitId,
       lastWeekDone: j['week'] == previous ? done.length : 0,
     );
   }

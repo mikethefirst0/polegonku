@@ -46,8 +46,8 @@ void main() {
       final from = _temp();
       final to = _temp();
       final checkIns = [
-        {'at': '2026-12-20T13:00:00.000', 'level': 2},
-        {'at': '2026-12-21T19:30:00.000', 'level': 4},
+        {'at': '2026-12-20T13:00:00.000', 'h': 2, 'r': 'Голод'},
+        {'at': '2026-12-21T19:30:00.000', 'h': 4, 'r': 'Голод'},
       ];
       final settings = {
         'habit': {'id': 'walk'},
@@ -138,8 +138,8 @@ void main() {
       final root = _temp();
       _file(root, LazyData.checkInsFile).writeAsStringSync(
         jsonEncode([
-          {'at': '2026-12-22T10:00:00.000', 'level': 1},
-          {'at': '2026-12-20T13:00:00.000', 'level': 2},
+          {'at': '2026-12-22T10:00:00.000', 'h': 1, 'r': 'Голод'},
+          {'at': '2026-12-20T13:00:00.000', 'h': 2, 'r': 'Голод'},
         ]),
       );
       _file(root, LazyData.photoNotesFile).writeAsStringSync(
@@ -151,8 +151,9 @@ void main() {
       final archive = Archive()
         ..addFile(
           _json('lazy/${LazyData.checkInsFile}', [
-            {'at': '2026-12-20T13:00:00.000', 'level': 2},
-            {'at': '2026-12-21T09:00:00.000', 'level': 5},
+            {'at': '2026-12-20T13:00:00.000', 'h': 2, 'r': 'Голод'},
+            {'at': '2026-12-21T09:00:00.000', 'h': 5, 'r': 'Голод'},
+            {'at': '2026-12-23T08:00:00.000', 'r': 'Стресс'},
             'мусор',
           ]),
         )

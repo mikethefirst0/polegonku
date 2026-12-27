@@ -157,9 +157,13 @@ class LazyBackup {
           if (_jsonFiles.contains(name)) {
             final target = File('${root.path}$sep$name');
             final incoming = jsonDecode(utf8.decode(bytes));
-            final merged = await _merge(name, target, incoming);
-            if (merged == null) continue;
-            await target.writeAsString(jsonEncode(merged), flush: true);
+            final written = await LazyData.queued(target.path, () async {
+              final merged = await _merge(name, target, incoming);
+              if (merged == null) return false;
+              await LazyData.writeAtomic(target, jsonEncode(merged));
+              return true;
+            });
+            if (!written) continue;
             restored++;
           } else {
             final parts = name.split('/');
@@ -208,8 +212,13 @@ class LazyBackup {
           ...?(current is List ? current : null),
           ...incoming,
         ]) {
-          if (item is Map && item['at'] is String) {
-            byTime[item['at'] as String] = item;
+          final at = item is Map ? item['at'] : null;
+          if (item is Map &&
+              at is String &&
+              DateTime.tryParse(at) != null &&
+              item['h'] is int &&
+              item['r'] is String) {
+            byTime[at] = item;
           }
         }
         final keys = byTime.keys.toList()..sort();

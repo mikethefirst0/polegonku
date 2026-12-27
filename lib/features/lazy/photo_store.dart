@@ -127,12 +127,16 @@ class PhotoNotes {
   /// Записывает все заметки целиком; пустые пропускаются.
   static Future<void> saveAll(Map<String, PhotoNote> all) async {
     try {
-      await (await _file()).writeAsString(
-        jsonEncode({
-          for (final e in all.entries)
-            if (!e.value.isEmpty) e.key: e.value.toJson(),
-        }),
-      );
+      final f = await _file();
+      await LazyData.queued(f.path, () async {
+        await LazyData.writeAtomic(
+          f,
+          jsonEncode({
+            for (final e in all.entries)
+              if (!e.value.isEmpty) e.key: e.value.toJson(),
+          }),
+        );
+      });
     } catch (_) {
       // Заметка не сохранилась — фото при этом остаётся на месте.
     }

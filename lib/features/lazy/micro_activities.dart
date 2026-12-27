@@ -115,9 +115,9 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
       if (!mounted || m is! Map) return;
       setState(() {
         _enabled = m['on'] == true;
-        _start = (m['start'] as int?) ?? _start;
-        _end = (m['end'] as int?) ?? _end;
-        _every = (m['every'] as int?) ?? _every;
+        _start = storedInt(m['start'], min: 0, max: 23) ?? _start;
+        _end = storedInt(m['end'], min: 0, max: 23) ?? _end;
+        _every = storedInt(m['every'], min: 1, max: 23) ?? _every;
       });
     });
   }
