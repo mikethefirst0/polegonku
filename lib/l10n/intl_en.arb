@@ -415,6 +415,22 @@
   "lazyFirstStepsWeighSubtitle": "A starting point for the trend",
   "lazyFirstStepsWeighTitle": "Log your first weight",
   "lazyFoodMythsTitle": "Food is not the enemy",
+  "lazyMeasurementsCancelLabel": "Cancel",
+  "lazyMeasurementsNotificationsDenied": "Notifications are blocked. Allow them in your phone settings.",
+  "lazyMeasurementsReminderDaily": "Every day at {time}",
+  "@lazyMeasurementsReminderDaily": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMeasurementsReminderFailed": "Could not set up the reminder.",
+  "lazyMeasurementsReminderQuiet": "Quiet morning notification",
+  "lazyMeasurementsReminderTitle": "Remind me to weigh in",
+  "lazyMeasurementsSaveLabel": "Save",
+  "lazyMeasurementsTimeLabel": "Time",
+  "lazyMeasurementsTitle": "Measurements",
   "lazyMythAfterSixEvidence": "Weight is determined by the total calorie balance over days and weeks. A late dinner by itself does not turn into fat; the problem can be that it is easier to overeat in the evening. A routine that works for you matters more than the clock.",
   "lazyMythAfterSixTitle": "Eating after six guarantees weight gain",
   "lazyMythAllCardsTitle": "All cards",
@@ -484,6 +500,60 @@
   "lazySupportQuestion4": "Do you believe you are fat when others say you are too thin?",
   "lazySupportQuestion5": "Would you say that food dominates your life?",
   "lazySupportWarning": "Two or more 'yes' answers may be a sign of a possible eating disorder. Please do not cut calories on your own: contact a psychotherapist or psychiatrist who works with eating disorders, and visit one of the groups above. Counting calories in this situation can be harmful.",
+  "lazyWaistAdd": "Log waist",
+  "lazyWaistCardTitle": "Waist circumference",
+  "lazyWaistDelta": "{value} cm since the first measurement",
+  "@lazyWaistDelta": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistEmptyHint": "Sometimes weight stays the same while your waist shrinks. A second measurement helps you see it and not give up on a plateau.",
+  "lazyWaistHistoryTitle": "History",
+  "lazyWaistHowTo": "How to measure: place the tape halfway between your lowest rib and the top of your hip bone, at the end of a normal exhale, without pulling in your stomach. Once every 2–4 weeks is enough.",
+  "lazyWaistNiceDisclaimer": "Estimate based on NICE guideline NG246; it is intended for adults with a BMI below 35.",
+  "lazyWaistNoChange": "No change since the first measurement",
+  "lazyWaistRangeError": "Enter a number from {min} to {max}",
+  "@lazyWaistRangeError": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyWaistRatioLine": "Waist-to-height ratio: {ratio}. {risk}",
+  "@lazyWaistRatioLine": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      },
+      "risk": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistRatioSemantics": "Waist-to-height ratio {ratio}",
+  "@lazyWaistRatioSemantics": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistRiskBelowRange": "Below the range covered by this estimate. There is usually no need to lose weight at this measurement.",
+  "lazyWaistRiskHealthy": "Your waist is less than half your height: no increased health risk.",
+  "lazyWaistRiskHigh": "Your waist is well above half your height: health risk is high. It is worth discussing a plan with a doctor.",
+  "lazyWaistRiskIncreased": "Your waist is more than half your height: health risk is increased. Aim for less than half your height.",
+  "lazyWaistUnit": "cm",
+  "lazyWeighReminderChannelDescription": "Daily morning weigh-in reminder",
+  "lazyWeighReminderChannelName": "Weigh-in reminder",
+  "lazyWeighReminderNotificationBody": "In the morning, after using the toilet and before eating. One number is all it takes.",
+  "lazyWeighReminderNotificationTitle": "Time to weigh in",
   "lowKcalWarningTitle": "This daily target is on the low side",
   "lowKcalWarningBody": "Most adults shouldn't eat fewer than {threshold} kcal a day for any length of time without medical guidance. Please consider speaking with a healthcare professional before sticking with a target this low.",
   "@lowKcalWarningBody": {

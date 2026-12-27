@@ -561,6 +561,60 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('measurements page speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const MeasurementsPage()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Measurements'), findsOneWidget);
+    expect(find.text('Remind me to weigh in'), findsOneWidget);
+    expect(find.text('Quiet morning notification'), findsOneWidget);
+    expect(find.text('Waist circumference'), findsOneWidget);
+    expect(find.text('Log waist'), findsOneWidget);
+    expect(
+      find.textContaining('Sometimes weight stays the same'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('How to measure:'), findsOneWidget);
+    expect(find.textContaining('NICE guideline NG246'), findsOneWidget);
+    expect(find.text('Замеры'), findsNothing);
+    expect(find.text('Напоминать взвеситься'), findsNothing);
+    expect(find.text('Тихое уведомление утром'), findsNothing);
+    expect(find.text('Обхват талии'), findsNothing);
+    expect(find.text('Записать талию'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('measurements page keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const MeasurementsPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Замеры'), findsOneWidget);
+    expect(find.text('Напоминать взвеситься'), findsOneWidget);
+    expect(find.text('Тихое уведомление утром'), findsOneWidget);
+    expect(find.text('Обхват талии'), findsOneWidget);
+    expect(find.text('Записать талию'), findsOneWidget);
+    expect(
+      find.textContaining('Бывает, что вес стоит, а талия уменьшается'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Как мерить:'), findsOneWidget);
+    expect(
+      find.textContaining('Оценка по руководству NICE NG246'),
+      findsOneWidget,
+    );
+    expect(find.text('Measurements'), findsNothing);
+    expect(find.text('Remind me to weigh in'), findsNothing);
+    expect(find.text('Waist circumference'), findsNothing);
+    expect(find.text('Log waist'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reference list opens its screens', (tester) async {
     tester.view.physicalSize = const Size(411, 3200);
     tester.view.devicePixelRatio = 1;

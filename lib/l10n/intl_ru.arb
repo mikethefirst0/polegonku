@@ -274,6 +274,22 @@
   "lazyFirstStepsWeighSubtitle": "Точка отсчёта для тренда",
   "lazyFirstStepsWeighTitle": "Записать первый вес",
   "lazyFoodMythsTitle": "Еда не враг",
+  "lazyMeasurementsCancelLabel": "Отмена",
+  "lazyMeasurementsNotificationsDenied": "Уведомления запрещены. Разрешите их в настройках телефона.",
+  "lazyMeasurementsReminderDaily": "Каждый день в {time}",
+  "@lazyMeasurementsReminderDaily": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMeasurementsReminderFailed": "Не удалось настроить напоминание.",
+  "lazyMeasurementsReminderQuiet": "Тихое уведомление утром",
+  "lazyMeasurementsReminderTitle": "Напоминать взвеситься",
+  "lazyMeasurementsSaveLabel": "Сохранить",
+  "lazyMeasurementsTimeLabel": "Время",
+  "lazyMeasurementsTitle": "Замеры",
   "lazyMythAfterSixEvidence": "Вес определяется суммарным балансом калорий за дни и недели. Поздний ужин сам по себе не «откладывается в жир»; проблема бывает в том, что вечером легче переесть. Удобный режим важнее часов на циферблате.",
   "lazyMythAfterSixTitle": "Есть после шести — гарантированно толстеть",
   "lazyMythAllCardsTitle": "Все карточки",
@@ -343,6 +359,60 @@
   "lazySupportQuestion4": "Считаете ли вы себя полным, когда другие говорят, что вы слишком худой?",
   "lazySupportQuestion5": "Можно ли сказать, что еда доминирует в вашей жизни?",
   "lazySupportWarning": "Два и более ответа «да» — признак возможного расстройства пищевого поведения. Пожалуйста, не урезайте калории самостоятельно: обратитесь к психотерапевту или психиатру, работающему с РПП, и посетите одну из групп выше. Подсчёт калорий в такой ситуации может навредить.",
+  "lazyWaistAdd": "Записать талию",
+  "lazyWaistCardTitle": "Обхват талии",
+  "lazyWaistDelta": "{value} см с первого замера",
+  "@lazyWaistDelta": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistEmptyHint": "Бывает, что вес стоит, а талия уменьшается. Вторая метрика помогает это увидеть и не бросить на плато.",
+  "lazyWaistHistoryTitle": "История",
+  "lazyWaistHowTo": "Как мерить: лента посередине между нижним ребром и верхом тазовой кости, на спокойном выдохе, не втягивая живот. Достаточно раза в 2–4 недели.",
+  "lazyWaistNiceDisclaimer": "Оценка по руководству NICE NG246; она рассчитана на взрослых с ИМТ ниже 35.",
+  "lazyWaistNoChange": "Без изменений с первого замера",
+  "lazyWaistRangeError": "Введите число от {min} до {max}",
+  "@lazyWaistRangeError": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyWaistRatioLine": "Талия к росту: {ratio}. {risk}",
+  "@lazyWaistRatioLine": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      },
+      "risk": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistRatioSemantics": "Отношение талии к росту {ratio}",
+  "@lazyWaistRatioSemantics": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistRiskBelowRange": "Ниже диапазона, для которого есть оценка. Снижать вес при таком показателе обычно незачем.",
+  "lazyWaistRiskHealthy": "Талия меньше половины роста: повышенного риска для здоровья нет.",
+  "lazyWaistRiskHigh": "Талия заметно больше половины роста: риск для здоровья высокий. Стоит обсудить план с врачом.",
+  "lazyWaistRiskIncreased": "Талия больше половины роста: риск для здоровья повышен. Ориентир — меньше половины роста.",
+  "lazyWaistUnit": "см",
+  "lazyWeighReminderChannelDescription": "Ежедневное напоминание взвеситься утром",
+  "lazyWeighReminderChannelName": "Напоминание о взвешивании",
+  "lazyWeighReminderNotificationBody": "Утром после туалета, до еды. Одна цифра — и всё.",
+  "lazyWeighReminderNotificationTitle": "Пора на весы",
   "lowKcalWarningTitle": "Эта дневная норма довольно низкая",
   "lowKcalWarningBody": "Большинству взрослых не стоит долго питаться менее чем на {threshold} ккал в день без наблюдения врача. Прежде чем придерживаться такой низкой нормы, стоит посоветоваться со специалистом.",
   "@lowKcalWarningBody": {

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/notification_service.dart';
 import 'package:opennutritracker/features/lazy/lazy_store.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 /// «Замеры»: обхват талии как вторая метрика и напоминание о взвешивании.
 class WaistEntry {
@@ -69,22 +71,18 @@ WaistRisk waistRisk(double ratio) {
   return WaistRisk.high;
 }
 
-String waistRiskText(WaistRisk risk) => switch (risk) {
-  WaistRisk.belowRange =>
-    'Ниже диапазона, для которого есть оценка. Снижать вес при таком '
-        'показателе обычно незачем.',
-  WaistRisk.healthy =>
-    'Талия меньше половины роста: повышенного риска для здоровья нет.',
-  WaistRisk.increased =>
-    'Талия больше половины роста: риск для здоровья повышен. '
-        'Ориентир — меньше половины роста.',
-  WaistRisk.high =>
-    'Талия заметно больше половины роста: риск для здоровья высокий. '
-        'Стоит обсудить план с врачом.',
+String waistRiskText(S s, WaistRisk risk) => switch (risk) {
+  WaistRisk.belowRange => s.lazyWaistRiskBelowRange,
+  WaistRisk.healthy => s.lazyWaistRiskHealthy,
+  WaistRisk.increased => s.lazyWaistRiskIncreased,
+  WaistRisk.high => s.lazyWaistRiskHigh,
 };
 
-String _ru(double value, int digits) =>
-    value.toStringAsFixed(digits).replaceAll('.', ',');
+String _num(String locale, double value, int digits) =>
+    NumberFormat.decimalPatternDigits(
+      locale: locale,
+      decimalDigits: digits,
+    ).format(value);
 
 class MeasurementsPage extends StatefulWidget {
   const MeasurementsPage({super.key});
@@ -148,6 +146,7 @@ class _MeasurementsPageState extends State<MeasurementsPage> {
   }
 
   Future<void> _applyReminder({bool? on, TimeOfDay? time}) async {
+    final s = S.of(context);
     final enable = on ?? _remind;
     final h = time?.hour ?? _hour;
     final m = time?.minute ?? _minute;
@@ -160,21 +159,21 @@ class _MeasurementsPageState extends State<MeasurementsPage> {
           await service.scheduleWeighReminder(
             hour: h,
             minute: m,
-            title: 'Пора на весы',
-            body: 'Утром после туалета, до еды. Одна цифра — и всё.',
-            channelName: 'Напоминание о взвешивании',
-            channelDescription: 'Ежедневное напоминание взвеситься утром',
+            title: s.lazyWeighReminderNotificationTitle,
+            body: s.lazyWeighReminderNotificationBody,
+            channelName: s.lazyWeighReminderChannelName,
+            channelDescription: s.lazyWeighReminderChannelDescription,
           );
         } else {
           applied = false;
-          _toast('Уведомления запрещены. Разрешите их в настройках телефона.');
+          _toast(s.lazyMeasurementsNotificationsDenied);
         }
       } else {
         await service.cancelWeighReminder();
       }
     } catch (_) {
       applied = false;
-      _toast('Не удалось настроить напоминание.');
+      _toast(s.lazyMeasurementsReminderFailed);
     }
     await LazyStore.update(
       (d) => d['weighReminder'] = {'on': applied, 'h': h, 'm': m},
@@ -198,9 +197,10 @@ class _MeasurementsPageState extends State<MeasurementsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final time = '$_hour:${_minute.toString().padLeft(2, '0')}';
     return Scaffold(
-      appBar: AppBar(title: const Text('Замеры')),
+      appBar: AppBar(title: Text(s.lazyMeasurementsTitle)),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -214,11 +214,11 @@ class _MeasurementsPageState extends State<MeasurementsPage> {
                   children: [
                     SwitchListTile(
                       secondary: const Icon(Icons.alarm),
-                      title: const Text('Напоминать взвеситься'),
+                      title: Text(s.lazyMeasurementsReminderTitle),
                       subtitle: Text(
                         _remind
-                            ? 'Каждый день в $time'
-                            : 'Тихое уведомление утром',
+                            ? s.lazyMeasurementsReminderDaily(time)
+                            : s.lazyMeasurementsReminderQuiet,
                       ),
                       value: _remind,
                       onChanged: _busy ? null : (v) => _applyReminder(on: v),
@@ -226,7 +226,7 @@ class _MeasurementsPageState extends State<MeasurementsPage> {
                     if (_remind)
                       ListTile(
                         leading: const Icon(Icons.schedule),
-                        title: const Text('Время'),
+                        title: Text(s.lazyMeasurementsTimeLabel),
                         trailing: Text(
                           time,
                           style: Theme.of(context).textTheme.titleMedium,
@@ -260,6 +260,7 @@ class WaistCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final muted = t.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
@@ -273,20 +274,22 @@ class WaistCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Обхват талии', style: t.titleMedium),
+            Text(s.lazyWaistCardTitle, style: t.titleMedium),
             const SizedBox(height: 8),
             if (last == null)
-              const Text(
-                'Бывает, что вес стоит, а талия уменьшается. Вторая метрика '
-                'помогает это увидеть и не бросить на плато.',
-              )
+              Text(s.lazyWaistEmptyHint)
             else ...[
-              Text('${_ru(last.cm, 1)} см', style: t.headlineMedium),
+              Text(
+                '${_num(s.localeName, last.cm, 1)} ${s.lazyWaistUnit}',
+                style: t.headlineMedium,
+              ),
               if (delta != null)
                 Text(
                   delta.abs() < 0.05
-                      ? 'Без изменений с первого замера'
-                      : '${delta < 0 ? '−' : '+'}${_ru(delta.abs(), 1)} см с первого замера',
+                      ? s.lazyWaistNoChange
+                      : s.lazyWaistDelta(
+                          '${delta < 0 ? '−' : '+'}${_num(s.localeName, delta.abs(), 1)}',
+                        ),
                 ),
               if (ratio != null) ...[
                 const SizedBox(height: 12),
@@ -294,10 +297,10 @@ class WaistCard extends StatelessWidget {
                 // Подпись стоит у начала своего отрезка шкалы.
                 Row(
                   children: [
-                    for (final mark in const ['0,4', '0,5', '0,6'])
+                    for (final mark in const [0.4, 0.5, 0.6])
                       Expanded(
                         child: Text(
-                          mark,
+                          _num(s.localeName, mark, 1),
                           style: muted,
                           maxLines: 1,
                           softWrap: false,
@@ -308,8 +311,10 @@ class WaistCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Талия к росту: ${_ru(ratio, 2)}. '
-                  '${waistRiskText(waistRisk(ratio))}',
+                  s.lazyWaistRatioLine(
+                    _num(s.localeName, ratio, 2),
+                    waistRiskText(s, waistRisk(ratio)),
+                  ),
                 ),
               ],
             ],
@@ -319,25 +324,16 @@ class WaistCard extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onAdd,
                 icon: const Icon(Icons.straighten),
-                label: const Text('Записать талию'),
+                label: Text(s.lazyWaistAdd),
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              'Как мерить: лента посередине между нижним ребром и верхом '
-              'тазовой кости, на спокойном выдохе, не втягивая живот. '
-              'Достаточно раза в 2–4 недели.',
-              style: muted,
-            ),
+            Text(s.lazyWaistHowTo, style: muted),
             const SizedBox(height: 6),
-            Text(
-              'Оценка по руководству NICE NG246; она рассчитана на взрослых '
-              'с ИМТ ниже 35.',
-              style: muted,
-            ),
+            Text(s.lazyWaistNiceDisclaimer, style: muted),
             if (entries.length > 1) ...[
               const SizedBox(height: 12),
-              Text('История', style: t.titleSmall),
+              Text(s.lazyWaistHistoryTitle, style: t.titleSmall),
               for (final e in entries.reversed.take(8))
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
@@ -345,13 +341,13 @@ class WaistCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          '${e.date.day.toString().padLeft(2, '0')}.'
-                          '${e.date.month.toString().padLeft(2, '0')}.'
-                          '${e.date.year}',
+                          MaterialLocalizations.of(
+                            context,
+                          ).formatCompactDate(e.date),
                           style: muted,
                         ),
                       ),
-                      Text('${_ru(e.cm, 1)} см'),
+                      Text('${_num(s.localeName, e.cm, 1)} ${s.lazyWaistUnit}'),
                     ],
                   ),
                 ),
@@ -374,8 +370,9 @@ class _RatioBar extends StatelessWidget {
     const min = 0.4;
     const max = 0.7;
     final pos = ((ratio - min) / (max - min)).clamp(0.0, 1.0);
+    final s = S.of(context);
     return Semantics(
-      label: 'Отношение талии к росту ${_ru(ratio, 2)}',
+      label: s.lazyWaistRatioSemantics(_num(s.localeName, ratio, 2)),
       child: SizedBox(
         height: 22,
         child: LayoutBuilder(
@@ -430,10 +427,20 @@ class WaistDialog extends StatefulWidget {
 }
 
 class _WaistDialogState extends State<WaistDialog> {
-  late final _controller = TextEditingController(
-    text: widget.initial == null ? '' : _ru(widget.initial!, 1),
-  );
+  final _controller = TextEditingController();
+  bool _seeded = false;
   String? _error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_seeded) return;
+    _seeded = true;
+    final initial = widget.initial;
+    if (initial != null) {
+      _controller.text = _num(S.of(context).localeName, initial, 1);
+    }
+  }
 
   @override
   void dispose() {
@@ -442,11 +449,14 @@ class _WaistDialogState extends State<WaistDialog> {
   }
 
   void _submit() {
+    final s = S.of(context);
     final cm = parseWaist(_controller.text);
     if (cm == null) {
       setState(
-        () => _error =
-            'Введите число от ${waistMinCm.round()} до ${waistMaxCm.round()}',
+        () => _error = s.lazyWaistRangeError(
+          waistMinCm.round(),
+          waistMaxCm.round(),
+        ),
       );
       return;
     }
@@ -455,8 +465,9 @@ class _WaistDialogState extends State<WaistDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return AlertDialog(
-      title: const Text('Обхват талии'),
+      title: Text(s.lazyWaistCardTitle),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -465,15 +476,21 @@ class _WaistDialogState extends State<WaistDialog> {
           FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
           LengthLimitingTextInputFormatter(5),
         ],
-        decoration: InputDecoration(suffixText: 'см', errorText: _error),
+        decoration: InputDecoration(
+          suffixText: s.lazyWaistUnit,
+          errorText: _error,
+        ),
         onSubmitted: (_) => _submit(),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Отмена'),
+          child: Text(s.lazyMeasurementsCancelLabel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Сохранить')),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(s.lazyMeasurementsSaveLabel),
+        ),
       ],
     );
   }

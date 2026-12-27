@@ -4,6 +4,9 @@ import 'package:opennutritracker/features/lazy/first_steps.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/if_then_plans.dart';
 import 'package:opennutritracker/features/lazy/measurements.dart';
+import 'package:opennutritracker/generated/l10n.dart';
+
+import 'l10n_harness.dart';
 
 void main() {
   group('waist', () {
@@ -55,15 +58,20 @@ void main() {
       expect(waistRisk(0.5), WaistRisk.increased);
       expect(waistRisk(0.59), WaistRisk.increased);
       expect(waistRisk(0.6), WaistRisk.high);
+      final ru = lookupS(const Locale('ru'));
+      final en = lookupS(const Locale('en'));
       for (final r in WaistRisk.values) {
-        expect(waistRiskText(r), isNotEmpty);
+        expect(waistRiskText(ru, r), isNotEmpty);
+        final english = waistRiskText(en, r);
+        expect(english, isNotEmpty);
+        expect(RegExp('[А-Яа-яЁё]').hasMatch(english), isFalse);
       }
     });
 
     testWidgets('dialog validates and returns centimetres', (tester) async {
       double? result;
       await tester.pumpWidget(
-        MaterialApp(
+        lazyApp(
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () async => result = await showDialog<double>(
@@ -87,13 +95,49 @@ void main() {
       expect(result, 92.5);
     });
 
+    testWidgets('dialog speaks English and validates range', (tester) async {
+      double? result;
+      await tester.pumpWidget(
+        lazyApp(
+          locale: const Locale('en'),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result = await showDialog<double>(
+                context: context,
+                builder: (_) => const WaistDialog(initial: 92.5),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Waist circumference'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller?.text,
+        '92.5',
+      );
+      await tester.enterText(find.byType(TextField), '300');
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      expect(find.text('Enter a number from 40 to 200'), findsOneWidget);
+      expect(find.text('Введите число от 40 до 200'), findsNothing);
+      await tester.enterText(find.byType(TextField), '92.5');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(result, 92.5);
+    });
+
     testWidgets('card shows ratio, verdict and change', (tester) async {
       tester.view.physicalSize = const Size(411, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       var taps = 0;
       await tester.pumpWidget(
-        MaterialApp(
+        lazyApp(
           home: Scaffold(
             body: SingleChildScrollView(
               child: WaistCard(
@@ -112,8 +156,51 @@ void main() {
       expect(find.text('−2,5 см с первого замера'), findsOneWidget);
       expect(find.textContaining('Талия к росту: 0,57'), findsOneWidget);
       expect(find.textContaining('риск для здоровья повышен'), findsOneWidget);
+      expect(find.text('0,4'), findsOneWidget);
+      expect(find.text('20.12.2026'), findsOneWidget);
       await tester.tap(find.text('Записать талию'));
       expect(taps, 1);
+    });
+
+    testWidgets('card speaks English with localized numbers and dates', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(411, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        lazyApp(
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: WaistCard(
+                entries: [
+                  WaistEntry(DateTime(2026, 11, 1), 99),
+                  WaistEntry(DateTime(2026, 12, 20), 96.5),
+                ],
+                heightCm: 170,
+                onAdd: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Waist circumference'), findsOneWidget);
+      expect(find.text('96.5 cm'), findsWidgets);
+      expect(find.text('−2.5 cm since the first measurement'), findsOneWidget);
+      expect(
+        find.textContaining('Waist-to-height ratio: 0.57'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('health risk is increased'), findsOneWidget);
+      expect(find.text('0.4'), findsOneWidget);
+      expect(find.text('0,4'), findsNothing);
+      expect(find.text('Log waist'), findsOneWidget);
+      expect(find.text('History'), findsOneWidget);
+      expect(find.text('12/20/2026'), findsOneWidget);
+      expect(find.text('96,5 см'), findsNothing);
+      expect(find.text('История'), findsNothing);
+      expect(find.text('Записать талию'), findsNothing);
     });
   });
 
