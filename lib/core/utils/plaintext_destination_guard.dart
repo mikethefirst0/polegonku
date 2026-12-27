@@ -114,6 +114,32 @@ class PlaintextDestinationGuard {
     return host.replaceRange(marker + 1, marker + 3, '');
   }
 
+  /// Parses [host] as an IP literal, including an IPv6 link-local address
+  /// carrying an RFC 6874 zone, without depending on the OS interface table.
+  ///
+  /// `InternetAddress.tryParse` resolves a named zone against the running
+  /// machine's interfaces. On Windows it returns null even for an interface
+  /// that exists, which sent the literal down the DNS branch and made a
+  /// permitted link-local server look unreachable. A zone is only meaningful
+  /// on a link-local address, so parsing the address part without the zone
+  /// is enough to decide the policy; the caller still returns the original
+  /// URL unchanged so the socket layer keeps the zone.
+  static InternetAddress? _tryParseLiteral(String host) {
+    final unescaped = _withZoneUnescaped(host);
+    final parsed = InternetAddress.tryParse(unescaped);
+    if (parsed != null) return parsed;
+
+    final zoneStart = unescaped.indexOf('%');
+    if (zoneStart <= 0 || zoneStart == unescaped.length - 1) return null;
+    final address = InternetAddress.tryParse(unescaped.substring(0, zoneStart));
+    if (address == null ||
+        address.type != InternetAddressType.IPv6 ||
+        !address.isLinkLocal) {
+      return null;
+    }
+    return address;
+  }
+
   /// Returns the URL to actually request, or throws
   /// [InsecureDestinationException].
   ///
@@ -129,7 +155,7 @@ class PlaintextDestinationGuard {
     if (url.scheme != 'http') return url;
 
     final host = url.host;
-    final literal = InternetAddress.tryParse(_withZoneUnescaped(host));
+    final literal = _tryParseLiteral(host);
     if (literal != null) {
       // No lookup to do, and nothing to pin — the user typed the address.
       if (isPrivateDestination(literal)) return url;
