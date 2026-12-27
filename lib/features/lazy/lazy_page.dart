@@ -361,11 +361,11 @@ class LazyView extends StatelessWidget {
             const SizedBox(height: 8),
             _ReferenceList(items: _references),
             const SizedBox(height: 20),
-            Text('Еда не враг', style: t.titleMedium),
+            Text(s.lazyFoodMythsTitle, style: t.titleMedium),
             const SizedBox(height: 8),
             _MythCard(myth: myth, highlighted: true),
             ExpansionTile(
-              title: const Text('Все карточки'),
+              title: Text(s.lazyMythAllCardsTitle),
               children: [for (final m in myths) _MythCard(myth: m)],
             ),
           ],
@@ -666,6 +666,7 @@ class _MythCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final s = S.of(context);
     return Card(
       margin: EdgeInsets.only(bottom: highlighted ? 0 : 8),
       child: Padding(
@@ -675,7 +676,7 @@ class _MythCard extends StatelessWidget {
           children: [
             if (highlighted) ...[
               Text(
-                'Миф дня',
+                s.lazyMythOfTheDayTitle,
                 style: Theme.of(
                   context,
                 ).textTheme.labelLarge?.copyWith(color: scheme.primary),
@@ -690,13 +691,13 @@ class _MythCard extends StatelessWidget {
                 border: Border.all(color: scheme.outlineVariant),
               ),
               child: Text(
-                'Доказательность: ${myth.level}',
+                s.lazyMythEvidenceLevel(myth.level),
                 style: Theme.of(context).textTheme.labelSmall,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Миф: ${myth.myth}',
+              s.lazyMythLabel(myth.myth),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),

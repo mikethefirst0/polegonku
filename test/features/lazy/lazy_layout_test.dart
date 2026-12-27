@@ -333,15 +333,34 @@ void main() {
       lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Food is not the enemy'), findsOneWidget);
+    expect(find.text('Myth of the day'), findsOneWidget);
+    expect(find.text('All cards'), findsOneWidget);
+    expect(find.text('Evidence level: A'), findsOneWidget);
     expect(
-      find.textContaining('Breakfast is required for weight loss'),
+      find.text('Myth: Breakfast is required for weight loss'),
       findsOneWidget,
     );
     expect(find.textContaining('In an RCT meta-analysis'), findsOneWidget);
-    expect(
-      find.textContaining('Завтрак обязателен для похудения'),
-      findsNothing,
-    );
+    expect(find.text('Еда не враг'), findsNothing);
+    expect(find.text('Миф дня'), findsNothing);
+    expect(find.text('Все карточки'), findsNothing);
+    expect(find.text('Доказательность: A'), findsNothing);
+    expect(find.text('Миф: Завтрак обязателен для похудения'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('food myth block keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('Еда не враг'), findsOneWidget);
+    expect(find.text('Миф дня'), findsOneWidget);
+    expect(find.text('Все карточки'), findsOneWidget);
+    expect(find.text('Доказательность: A'), findsOneWidget);
+    expect(find.text('Миф: Завтрак обязателен для похудения'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
