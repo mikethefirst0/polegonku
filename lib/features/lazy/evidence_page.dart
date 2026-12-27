@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// «Как это устроено»: короткое введение в доказательную диетологию.
@@ -10,26 +11,23 @@ class EvidenceLevel {
 }
 
 /// От самых надёжных источников к самым слабым.
-const evidenceLadder = <EvidenceLevel>[
+List<EvidenceLevel> evidenceLadder(S s) => [
   EvidenceLevel(
-    'Систематические обзоры и метаанализы',
-    'Собирают все исследования по вопросу и оценивают их качество.',
+    s.lazyEvidenceLadderSystematicTitle,
+    s.lazyEvidenceLadderSystematicNote,
+  ),
+  EvidenceLevel(s.lazyEvidenceLadderRctTitle, s.lazyEvidenceLadderRctNote),
+  EvidenceLevel(
+    s.lazyEvidenceLadderCohortTitle,
+    s.lazyEvidenceLadderCohortNote,
   ),
   EvidenceLevel(
-    'Рандомизированные исследования (РКИ)',
-    'Людей случайно делят на группы — так можно говорить о причине.',
+    s.lazyEvidenceLadderCaseControlTitle,
+    s.lazyEvidenceLadderCaseControlNote,
   ),
   EvidenceLevel(
-    'Когортные наблюдения',
-    'Годами следят за людьми. Видна связь, но не причина.',
-  ),
-  EvidenceLevel(
-    'Случай-контроль, серии случаев',
-    'Годятся для гипотез, а не для выводов.',
-  ),
-  EvidenceLevel(
-    'Мнения, механизмы, мыши и клетки',
-    'Отсюда берётся большинство громких заголовков.',
+    s.lazyEvidenceLadderOpinionTitle,
+    s.lazyEvidenceLadderOpinionNote,
   ),
 ];
 
@@ -39,78 +37,78 @@ class EvidencePriority {
   const EvidencePriority(this.title, this.text);
 }
 
-const evidencePriorities = <EvidencePriority>[
+List<EvidencePriority> evidencePriorities(S s) => [
   EvidencePriority(
-    'Баланс энергии',
-    'Вес снижается, когда за недели съедено меньше, чем потрачено. '
-        'Ни один продукт сам по себе этого не отменяет и не обеспечивает.',
+    s.lazyEvidencePriorityEnergyTitle,
+    s.lazyEvidencePriorityEnergyText,
   ),
   EvidencePriority(
-    'Соблюдаемость',
-    'В годовом РКИ DIETFITS (609 человек) низкожировая и низкоуглеводная '
-        'диеты дали сопоставимый результат. Выигрывает та, которую получается держать.',
+    s.lazyEvidencePriorityAdherenceTitle,
+    s.lazyEvidencePriorityAdherenceText,
   ),
   EvidencePriority(
-    'Белок',
-    'Обзоры РКИ сходятся на 1,2–1,6 г на кг массы тела в день: '
-        'лучше сытость и сохранность мышц при дефиците.',
+    s.lazyEvidencePriorityProteinTitle,
+    s.lazyEvidencePriorityProteinText,
   ),
   EvidencePriority(
-    'Степень обработки и объём еды',
-    'В РКИ Холла (20 человек, по 2 недели) на ультраобработанном рационе '
-        'ели примерно на 500 ккал в день больше, хотя блюда были уравнены '
-        'по калориям, сахару, жиру и клетчатке.',
+    s.lazyEvidencePriorityProcessingTitle,
+    s.lazyEvidencePriorityProcessingText,
   ),
   EvidencePriority(
-    'Сон и движение',
-    'Недосып усиливает аппетит. Активность слабо ускоряет снижение, '
-        'но помогает удерживать результат.',
+    s.lazyEvidencePrioritySleepTitle,
+    s.lazyEvidencePrioritySleepText,
   ),
   EvidencePriority(
-    'Время еды и добавки',
-    'Интервальное голодание работает не лучше обычного дефицита при равных '
-        'калориях. Вклад «жиросжигателей» мал или не доказан.',
+    s.lazyEvidencePriorityTimingTitle,
+    s.lazyEvidencePriorityTimingText,
   ),
 ];
 
-const evidenceQuestions = <String>[
-  'На ком проверяли: на людях, на мышах или в пробирке?',
-  'Была ли контрольная группа и случайное распределение?',
-  'Сколько было участников и как долго шло исследование?',
-  'Что измеряли: вес и здоровье или один показатель в анализах?',
-  'Насколько велик эффект, а не только «статистически значим»?',
-  'Повторили ли результат другие группы и кто оплатил работу?',
+List<String> evidenceQuestions(S s) => [
+  s.lazyEvidenceQuestionWho,
+  s.lazyEvidenceQuestionControl,
+  s.lazyEvidenceQuestionSize,
+  s.lazyEvidenceQuestionOutcome,
+  s.lazyEvidenceQuestionEffect,
+  s.lazyEvidenceQuestionRepeated,
 ];
 
-const _sources = <(String, String, String)>[
-  (
-    'Cochrane: как оценивают надёжность данных (GRADE)',
-    'Руководство для авторов обзоров, глава 14',
+class EvidenceSource {
+  final String title;
+  final String subtitle;
+  final String url;
+  const EvidenceSource(this.title, this.subtitle, this.url);
+}
+
+List<EvidenceSource> evidenceSources(S s) => [
+  EvidenceSource(
+    s.lazyEvidenceSourceCochraneTitle,
+    s.lazyEvidenceSourceCochraneSubtitle,
     'https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-14',
   ),
-  (
-    'DIETFITS: низкожировая и низкоуглеводная диеты',
-    'Gardner и др., JAMA, 2018',
+  EvidenceSource(
+    s.lazyEvidenceSourceDietfitsTitle,
+    s.lazyEvidenceSourceDietfitsSubtitle,
     'https://pubmed.ncbi.nlm.nih.gov/29466592/',
   ),
-  (
-    'Ультраобработанная еда и калорийность рациона',
-    'Hall и др., Cell Metabolism, 2019',
+  EvidenceSource(
+    s.lazyEvidenceSourceHallTitle,
+    s.lazyEvidenceSourceHallSubtitle,
     'https://pubmed.ncbi.nlm.nih.gov/31105044/',
   ),
-  (
-    'Роль белка в снижении и удержании веса',
-    'Leidy и др., American Journal of Clinical Nutrition, 2015',
+  EvidenceSource(
+    s.lazyEvidenceSourceLeidyTitle,
+    s.lazyEvidenceSourceLeidySubtitle,
     'https://pubmed.ncbi.nlm.nih.gov/25926512/',
   ),
-  (
-    'NICE: ведение избыточного веса и ожирения',
-    'Клиническое руководство NG246',
+  EvidenceSource(
+    s.lazyEvidenceSourceNiceTitle,
+    s.lazyEvidenceSourceNiceSubtitle,
     'https://www.nice.org.uk/guidance/ng246',
   ),
-  (
-    'Диеты для снижения веса: сравнение подходов',
-    'Позиция Международного общества спортивного питания (ISSN)',
+  EvidenceSource(
+    s.lazyEvidenceSourceIssnTitle,
+    s.lazyEvidenceSourceIssnSubtitle,
     'https://pmc.ncbi.nlm.nih.gov/articles/PMC13665703/',
   ),
 ];
@@ -120,10 +118,15 @@ class EvidencePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final ladder = evidenceLadder(s);
+    final priorities = evidencePriorities(s);
+    final questions = evidenceQuestions(s);
+    final sources = evidenceSources(s);
     return Scaffold(
-      appBar: AppBar(title: const Text('Как это устроено')),
+      appBar: AppBar(title: Text(s.lazyReferenceEvidenceTitle)),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -131,13 +134,9 @@ class EvidencePage extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              Text(
-                'Доказательная диетология не делит еду на хорошую и плохую. '
-                'Она спрашивает: что именно проверяли, на ком и насколько велик эффект.',
-                style: t.bodyLarge,
-              ),
+              Text(s.lazyEvidenceIntro, style: t.bodyLarge),
               const SizedBox(height: 20),
-              Text('Чему верить больше', style: t.titleMedium),
+              Text(s.lazyEvidenceLadderTitle, style: t.titleMedium),
               const SizedBox(height: 8),
               Card(
                 margin: EdgeInsets.zero,
@@ -145,19 +144,15 @@ class EvidencePage extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: Column(
                     children: [
-                      for (var i = 0; i < evidenceLadder.length; i++)
+                      for (var i = 0; i < ladder.length; i++)
                         _LadderRow(
                           index: i,
-                          total: evidenceLadder.length,
-                          level: evidenceLadder[i],
+                          total: ladder.length,
+                          level: ladder[i],
                         ),
                       const SizedBox(height: 4),
                       Text(
-                        'Это отправная точка, а не приговор. По системе GRADE '
-                        'данные РКИ считаются надёжными изначально, но теряют в '
-                        'оценке из-за ошибок в методике, малого числа участников '
-                        'и противоречивых результатов. Наблюдения, наоборот, '
-                        'могут её повысить при очень большом эффекте.',
+                        s.lazyEvidenceLadderNote,
                         style: t.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -167,11 +162,10 @@ class EvidencePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              Text('Что влияет на вес', style: t.titleMedium),
+              Text(s.lazyEvidencePrioritiesTitle, style: t.titleMedium),
               const SizedBox(height: 2),
               Text(
-                'От большего вклада к меньшему. Порядок — практическое '
-                'обобщение исследований, а не вывод одной работы.',
+                s.lazyEvidencePrioritiesSubtitle,
                 style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 8),
@@ -181,7 +175,7 @@ class EvidencePage extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Column(
                     children: [
-                      for (var i = 0; i < evidencePriorities.length; i++)
+                      for (var i = 0; i < priorities.length; i++)
                         ListTile(
                           leading: CircleAvatar(
                             radius: 14,
@@ -195,33 +189,25 @@ class EvidencePage extends StatelessWidget {
                             ),
                           ),
                           titleAlignment: ListTileTitleAlignment.top,
-                          title: Text(evidencePriorities[i].title),
-                          subtitle: Text(evidencePriorities[i].text),
+                          title: Text(priorities[i].title),
+                          subtitle: Text(priorities[i].text),
                         ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 20),
-              Text('Безопасный темп', style: t.titleMedium),
+              Text(s.lazyEvidencePaceTitle, style: t.titleMedium),
               const SizedBox(height: 8),
-              const Card(
+              Card(
                 margin: EdgeInsets.zero,
                 child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text(
-                    'Британское руководство NICE называет безопасным и '
-                    'устойчивым снижение на 0,5–1 кг в неделю, а реалистичной '
-                    'первой целью — минус 5–10 % исходного веса. Быстрее — '
-                    'только под наблюдением врача.',
-                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: Text(s.lazyEvidencePaceText),
                 ),
               ),
               const SizedBox(height: 20),
-              Text(
-                'Шесть вопросов к любой новости о еде',
-                style: t.titleMedium,
-              ),
+              Text(s.lazyEvidenceQuestionsTitle, style: t.titleMedium),
               const SizedBox(height: 8),
               Card(
                 margin: EdgeInsets.zero,
@@ -229,7 +215,7 @@ class EvidencePage extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: Column(
                     children: [
-                      for (final q in evidenceQuestions)
+                      for (final q in questions)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(
@@ -250,23 +236,21 @@ class EvidencePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              Text('Первоисточники', style: t.titleMedium),
-              for (final (title, subtitle, url) in _sources)
+              Text(s.lazyEvidenceSourcesTitle, style: t.titleMedium),
+              for (final source in sources)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(title),
-                  subtitle: Text(subtitle),
+                  title: Text(source.title),
+                  subtitle: Text(source.subtitle),
                   trailing: const Icon(Icons.open_in_new),
                   onTap: () => launchUrl(
-                    Uri.parse(url),
+                    Uri.parse(source.url),
                     mode: LaunchMode.externalApplication,
                   ),
                 ),
               const SizedBox(height: 8),
               Text(
-                'Это справочная информация, а не медицинская рекомендация. '
-                'При хронических заболеваниях, беременности и расстройствах '
-                'пищевого поведения план питания обсуждают с врачом.',
+                s.lazyEvidenceDisclaimer,
                 style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],

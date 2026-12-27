@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
 import 'package:opennutritracker/features/lazy/first_steps.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
@@ -1308,6 +1309,420 @@ void main() {
     expect(find.text('Primary source (in English)'), findsNothing);
     expect(find.textContaining('The plate diagram comes from'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('evidence page speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const EvidencePage()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('How it works'), findsOneWidget);
+    expect(
+      find.text(
+        'Evidence-based nutrition does not divide food into good and bad. '
+        'It asks what exactly was tested, in whom, and how large the effect '
+        'is.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('What to trust more'), findsOneWidget);
+    expect(find.text('Systematic reviews and meta-analyses'), findsOneWidget);
+    expect(
+      find.text('Gather all studies on a question and assess their quality.'),
+      findsOneWidget,
+    );
+    expect(find.text('Randomized trials (RCTs)'), findsOneWidget);
+    expect(
+      find.text(
+        'People are randomly split into groups — that lets us talk about '
+        'cause.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Cohort studies'), findsOneWidget);
+    expect(
+      find.text('People are followed for years. You see a link, not a cause.'),
+      findsOneWidget,
+    );
+    expect(find.text('Case-control and case series'), findsOneWidget);
+    expect(
+      find.text('Good for hypotheses, not for conclusions.'),
+      findsOneWidget,
+    );
+    expect(find.text('Opinions, mechanisms, mice and cells'), findsOneWidget);
+    expect(
+      find.text('Where most sensational headlines come from.'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'This is a starting point, not a verdict. Under GRADE, RCT evidence',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('What affects weight'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'From the largest contribution to the smallest. The order is a '
+        'practical summary of the research',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Energy balance'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Weight goes down when, over weeks, you eat less than you spend.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Adherence'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'In the year-long DIETFITS trial (609 people), low-fat and '
+        'low-carb diets gave comparable results.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Protein'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Reviews of RCTs converge on 1.2–1.6 g per kg of body weight per day',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Processing level and food volume'), findsOneWidget);
+    expect(
+      find.text(
+        "In Hall's trial (20 people, 2 weeks each), people ate about "
+        '500 kcal more per day on an ultra-processed diet, even though the '
+        'meals were matched for calories, sugar, fat, and fiber.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Sleep and movement'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Too little sleep increases appetite. Activity speeds up weight loss '
+        'only slightly',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Meal timing and supplements'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Intermittent fasting works no better than an ordinary deficit at '
+        'equal calories. The contribution of “fat burners” is small or '
+        'unproven.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('A safe pace'), findsOneWidget);
+    expect(
+      find.text(
+        'The UK NICE guideline calls losing 0.5–1 kg per week safe and '
+        'sustainable, and a realistic first goal is minus 5–10% of your '
+        "starting weight. Anything faster only under a doctor's supervision.",
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Six questions for any food headline'), findsOneWidget);
+    expect(
+      find.text('Who was tested: people, mice, or cells in a dish?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Was there a control group and random assignment?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'How many participants were there, and how long did the study run?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'What was measured: weight and health, or a single lab marker?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'How large is the effect — not just “statistically significant”?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Have other groups replicated the result, and who paid for the work?',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Sources'), findsOneWidget);
+    expect(
+      find.text('Cochrane: how evidence certainty is assessed (GRADE)'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Handbook for review authors, chapter 14'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('DIETFITS: low-fat and low-carbohydrate diets'),
+      findsOneWidget,
+    );
+    expect(find.text('Gardner et al., JAMA, 2018'), findsOneWidget);
+    expect(
+      find.text('Ultra-processed food and calorie intake'),
+      findsOneWidget,
+    );
+    expect(find.text('Hall et al., Cell Metabolism, 2019'), findsOneWidget);
+    expect(
+      find.text('The role of protein in weight loss and maintenance'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Leidy et al., American Journal of Clinical Nutrition, 2015'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('NICE: overweight and obesity management'),
+      findsOneWidget,
+    );
+    expect(find.text('Clinical guideline NG246'), findsOneWidget);
+    expect(
+      find.text('Diets for weight loss: comparing approaches'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Position stand of the International Society of Sports Nutrition '
+        '(ISSN)',
+      ),
+      findsOneWidget,
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -4000));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(
+        'This is reference information, not medical advice. With chronic '
+        'conditions, during pregnancy, or with eating disorders',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Как это устроено'), findsNothing);
+    expect(find.text('Чему верить больше'), findsNothing);
+    expect(find.text('Что влияет на вес'), findsNothing);
+    expect(find.text('Безопасный темп'), findsNothing);
+    expect(find.text('Первоисточники'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('evidence page keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const EvidencePage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Как это устроено'), findsOneWidget);
+    expect(
+      find.text(
+        'Доказательная диетология не делит еду на хорошую и плохую. '
+        'Она спрашивает: что именно проверяли, на ком и насколько велик '
+        'эффект.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Чему верить больше'), findsOneWidget);
+    expect(find.text('Систематические обзоры и метаанализы'), findsOneWidget);
+    expect(
+      find.text(
+        'Собирают все исследования по вопросу и оценивают их качество.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Рандомизированные исследования (РКИ)'), findsOneWidget);
+    expect(
+      find.text(
+        'Людей случайно делят на группы — так можно говорить о причине.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Когортные наблюдения'), findsOneWidget);
+    expect(
+      find.text('Годами следят за людьми. Видна связь, но не причина.'),
+      findsOneWidget,
+    );
+    expect(find.text('Случай-контроль, серии случаев'), findsOneWidget);
+    expect(find.text('Годятся для гипотез, а не для выводов.'), findsOneWidget);
+    expect(find.text('Мнения, механизмы, мыши и клетки'), findsOneWidget);
+    expect(
+      find.text('Отсюда берётся большинство громких заголовков.'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'Это отправная точка, а не приговор. По системе GRADE данные РКИ',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Что влияет на вес'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'От большего вклада к меньшему. Порядок — практическое обобщение '
+        'исследований',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Баланс энергии'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Вес снижается, когда за недели съедено меньше, чем потрачено.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Соблюдаемость'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'В годовом РКИ DIETFITS (609 человек) низкожировая и '
+        'низкоуглеводная диеты дали сопоставимый результат.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Белок'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Обзоры РКИ сходятся на 1,2–1,6 г на кг массы тела в день',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Степень обработки и объём еды'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'В РКИ Холла (20 человек, по 2 недели) на ультраобработанном '
+        'рационе ели примерно на 500 ккал в день больше',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Сон и движение'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Недосып усиливает аппетит. Активность слабо ускоряет снижение',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Время еды и добавки'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Интервальное голодание работает не лучше обычного дефицита при '
+        'равных калориях. Вклад «жиросжигателей» мал или не доказан.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Безопасный темп'), findsOneWidget);
+    expect(
+      find.text(
+        'Британское руководство NICE называет безопасным и устойчивым '
+        'снижение на 0,5–1 кг в неделю, а реалистичной первой целью — '
+        'минус 5–10 % исходного веса. Быстрее — только под наблюдением врача.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Шесть вопросов к любой новости о еде'), findsOneWidget);
+    expect(
+      find.text('На ком проверяли: на людях, на мышах или в пробирке?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Была ли контрольная группа и случайное распределение?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Сколько было участников и как долго шло исследование?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Что измеряли: вес и здоровье или один показатель в анализах?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Насколько велик эффект, а не только «статистически значим»?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Повторили ли результат другие группы и кто оплатил работу?'),
+      findsOneWidget,
+    );
+    expect(find.text('Первоисточники'), findsOneWidget);
+    expect(
+      find.text('Cochrane: как оценивают надёжность данных (GRADE)'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Руководство для авторов обзоров, глава 14'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('DIETFITS: низкожировая и низкоуглеводная диеты'),
+      findsOneWidget,
+    );
+    expect(find.text('Gardner и др., JAMA, 2018'), findsOneWidget);
+    expect(
+      find.text('Ультраобработанная еда и калорийность рациона'),
+      findsOneWidget,
+    );
+    expect(find.text('Hall и др., Cell Metabolism, 2019'), findsOneWidget);
+    expect(find.text('Роль белка в снижении и удержании веса'), findsOneWidget);
+    expect(
+      find.text('Leidy и др., American Journal of Clinical Nutrition, 2015'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('NICE: ведение избыточного веса и ожирения'),
+      findsOneWidget,
+    );
+    expect(find.text('Клиническое руководство NG246'), findsOneWidget);
+    expect(
+      find.text('Диеты для снижения веса: сравнение подходов'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Позиция Международного общества спортивного питания (ISSN)'),
+      findsOneWidget,
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -4000));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(
+        'Это справочная информация, а не медицинская рекомендация. При '
+        'хронических заболеваниях, беременности и расстройствах пищевого '
+        'поведения план питания обсуждают с врачом.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('How it works'), findsNothing);
+    expect(find.text('What to trust more'), findsNothing);
+    expect(find.text('What affects weight'), findsNothing);
+    expect(find.text('A safe pace'), findsNothing);
+    expect(find.text('Sources'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('evidence sources keep their links in both locales', () {
+    final ru = lookupS(const Locale('ru'));
+    final en = lookupS(const Locale('en'));
+    final ruLinks = [for (final source in evidenceSources(ru)) source.url];
+    final enLinks = [for (final source in evidenceSources(en)) source.url];
+    expect(ruLinks, enLinks);
+    expect(ruLinks, hasLength(6));
+    expect(ruLinks.every((url) => url.startsWith('https://')), isTrue);
+    expect(evidenceLadder(en), hasLength(5));
+    expect(evidencePriorities(en), hasLength(6));
+    expect(evidenceQuestions(en), hasLength(6));
+    expect(evidenceQuestions(ru), hasLength(6));
   });
 
   testWidgets('reference list opens its screens', (tester) async {
