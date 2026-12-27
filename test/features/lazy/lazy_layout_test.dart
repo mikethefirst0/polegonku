@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -2448,4 +2449,286 @@ void main() {
     expect(find.text('Delete photo?'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('photo diary shows a localized empty state', (tester) async {
+    final fixture = _seedPhotoDiary(const []);
+    _serveDocuments(fixture.docs);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const PhotoDiaryPage()),
+    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await _settleDiskIo(tester);
+    expect(find.text('Photo diary'), findsOneWidget);
+    expect(find.textContaining('Just photograph everything'), findsOneWidget);
+    expect(find.text('Choose from gallery'), findsOneWidget);
+    expect(find.text('Take a food photo'), findsOneWidget);
+    expect(find.text('Выбрать из галереи'), findsNothing);
+    expect(find.bySemanticsIdentifier('photo-diary-list'), findsNothing);
+    expect(find.bySemanticsIdentifier('photo-diary-gallery'), findsOneWidget);
+    final gallery = tester.getSize(
+      find.bySemanticsIdentifier('photo-diary-gallery'),
+    );
+    expect(gallery.height, greaterThanOrEqualTo(48));
+    expect(gallery.width, greaterThanOrEqualTo(48));
+    final fab = tester.getSize(
+      find.bySemanticsIdentifier('photo-diary-capture'),
+    );
+    expect(fab.height, greaterThanOrEqualTo(48));
+    // В английской пустой подсказке не должно быть кириллицы.
+    final cyrillic = RegExp(r'[А-Яа-яЁё]');
+    for (final text in tester.widgetList<Text>(find.byType(Text))) {
+      expect(cyrillic.hasMatch(text.data ?? ''), isFalse, reason: text.data);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('photo diary empty state keeps Russian labels', (tester) async {
+    final fixture = _seedPhotoDiary(const []);
+    _serveDocuments(fixture.docs);
+    await tester.pumpWidget(lazyApp(home: const PhotoDiaryPage()));
+    await _settleDiskIo(tester);
+    expect(find.text('Фотодневник'), findsOneWidget);
+    expect(find.textContaining('Просто фотографируйте'), findsOneWidget);
+    expect(find.text('Выбрать из галереи'), findsOneWidget);
+    expect(find.text('Choose from gallery'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('photo diary saves a note edited in the photo view', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final taken = DateTime(2026, 12, 23, 13);
+    final key = '${taken.millisecondsSinceEpoch}';
+    final fixture = _seedPhotoDiary([taken]);
+    _serveDocuments(fixture.docs);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const PhotoDiaryPage()),
+    );
+    await _settleDiskIo(tester);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
+    expect(find.byIcon(Icons.edit_note), findsNothing);
+    await tester.tap(find.byType(Image).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsIdentifier('photo-view-fullness-3'));
+    await tester.pump();
+    await tester.enterText(
+      find.bySemanticsIdentifier('photo-view-note'),
+      'Soup at home',
+    );
+    await tester.pump();
+    // Две записи подряд (сытость, затем текст): даём обеим завершиться,
+    // не открывая файл, пока приложение его переименовывает.
+    await _settleDiskIo(tester, cycles: 20);
+    expect(_readNotes(fixture.docs), {
+      key: {'t': 'Soup at home', 'f': 3},
+    });
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.edit_note), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('photo diary drops a note cleared in the photo view', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final taken = DateTime(2026, 12, 23, 13);
+    final key = '${taken.millisecondsSinceEpoch}';
+    final fixture = _seedPhotoDiary(
+      [taken],
+      notes: {
+        key: {'t': 'Soup', 'f': 3},
+      },
+    );
+    _serveDocuments(fixture.docs);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const PhotoDiaryPage()),
+    );
+    await _settleDiskIo(tester);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
+    expect(find.byIcon(Icons.edit_note), findsOneWidget);
+    await tester.tap(find.byType(Image).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Soup'), findsOneWidget);
+    // Снимаем отметку сытости и стираем текст — заметка исчезает.
+    await tester.tap(find.bySemanticsIdentifier('photo-view-fullness-3'));
+    await tester.pump();
+    await tester.enterText(find.bySemanticsIdentifier('photo-view-note'), '');
+    await tester.pump();
+    await _settleDiskIo(tester, cycles: 20);
+    expect(_readNotes(fixture.docs), isEmpty);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.edit_note), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('photo diary deletes a photo and its note after confirming', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final morning = DateTime(2026, 12, 23, 9);
+    final noon = DateTime(2026, 12, 23, 13);
+    final morningKey = '${morning.millisecondsSinceEpoch}';
+    final noonKey = '${noon.millisecondsSinceEpoch}';
+    final fixture = _seedPhotoDiary(
+      [morning, noon],
+      notes: {
+        noonKey: {'t': 'Soup', 'f': 3},
+      },
+    );
+    _serveDocuments(fixture.docs);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const PhotoDiaryPage()),
+    );
+    await _settleDiskIo(tester);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
+    // На Windows файл можно удалить, только когда оба превью уже
+    // декодированы: незавершённое чтение держит memory-map файла.
+    await _waitFor(tester, () {
+      final raws = tester.widgetList<RawImage>(find.byType(RawImage));
+      return raws.length == 2 && raws.every((r) => r.image != null);
+    });
+    expect(find.textContaining('· 2 photos'), findsOneWidget);
+    expect(find.byIcon(Icons.edit_note), findsOneWidget);
+    // Новое фото сверху — первым идёт полуденное с заметкой.
+    await tester.longPress(find.byType(Image).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete photo?'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    // После await _saving в _delete новый заголовок и пропавший значок
+    // заметки означают, что файл заметок уже переписан: читаем без гонки.
+    await _waitFor(tester, () {
+      return find.textContaining('· 1 photo').evaluate().isNotEmpty &&
+          find.byIcon(Icons.edit_note).evaluate().isEmpty;
+    });
+    expect(fixture.files[noonKey]!.existsSync(), isFalse);
+    expect(fixture.files[morningKey]!.existsSync(), isTrue);
+    expect(_readNotes(fixture.docs), isEmpty);
+    expect(find.textContaining('· 1 photo'), findsOneWidget);
+    expect(find.textContaining('· 2 photos'), findsNothing);
+    expect(find.byIcon(Icons.edit_note), findsNothing);
+    await _waitFor(tester, () {
+      final raws = tester.widgetList<RawImage>(find.byType(RawImage));
+      return raws.length == 1 && raws.every((r) => r.image != null);
+    });
+    // Последнее фото тоже удаляется, и экран показывает пустое состояние.
+    await tester.longPress(find.byType(Image).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await _waitFor(tester, () {
+      return !fixture.files[morningKey]!.existsSync() &&
+          find
+              .bySemanticsIdentifier('photo-diary-gallery')
+              .evaluate()
+              .isNotEmpty;
+    });
+    expect(fixture.files[morningKey]!.existsSync(), isFalse);
+    expect(find.bySemanticsIdentifier('photo-diary-list'), findsNothing);
+    expect(find.bySemanticsIdentifier('photo-diary-gallery'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+/// Прозрачный PNG 1×1, чтобы Image.file декодировался в тесте.
+const _png1x1 = <int>[
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, //
+  0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, //
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, //
+  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, //
+  0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, //
+  0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, //
+  0x0D, 0x0A, 0x2D, 0xB4, //
+  0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82, //
+];
+
+class _PhotoDiaryFixture {
+  final Directory docs;
+  final Map<String, File> files;
+  _PhotoDiaryFixture(this.docs, this.files);
+}
+
+/// Временная папка документов с фото `<epochMs>.jpg` и файлом заметок.
+_PhotoDiaryFixture _seedPhotoDiary(
+  List<DateTime> times, {
+  Map<String, Object> notes = const {},
+}) {
+  final docs = Directory.systemTemp.createTempSync('photo_diary_test');
+  addTearDown(() {
+    if (docs.existsSync()) docs.deleteSync(recursive: true);
+  });
+  final photos = Directory(
+    '${docs.path}${Platform.pathSeparator}${LazyData.photoDirName}',
+  )..createSync(recursive: true);
+  final files = <String, File>{};
+  for (final t in times) {
+    final key = '${t.millisecondsSinceEpoch}';
+    files[key] = File('${photos.path}${Platform.pathSeparator}$key.jpg')
+      ..writeAsBytesSync(_png1x1);
+  }
+  _notesFile(docs).writeAsStringSync(jsonEncode(notes), flush: true);
+  return _PhotoDiaryFixture(docs, files);
+}
+
+File _notesFile(Directory docs) =>
+    File('${docs.path}${Platform.pathSeparator}${LazyData.photoNotesFile}');
+
+Map<String, dynamic> _readNotes(Directory docs) {
+  final f = _notesFile(docs);
+  if (!f.existsSync()) return {};
+  return (jsonDecode(f.readAsStringSync()) as Map).cast<String, dynamic>();
+}
+
+/// Подменяет path_provider так, чтобы документами была папка [docs].
+void _serveDocuments(Directory docs) {
+  final channel = const MethodChannel('plugins.flutter.io/path_provider');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(
+    channel,
+    (call) async =>
+        call.method == 'getApplicationDocumentsDirectory' ? docs.path : null,
+  );
+  addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+}
+
+/// Загрузка чередует реальный дисковый ввод-вывод и микрозадачи,
+/// поэтому ждём несколько циклов «реальное время + кадр».
+Future<void> _settleDiskIo(WidgetTester tester, {int cycles = 8}) async {
+  for (var i = 0; i < cycles; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+}
+
+/// Ждёт, пока условие [ready] станет истинным, чередуя реальное время и кадры.
+/// Нужен для декодирования фото (`RawImage`) и ожидания UI-признаков.
+Future<void> _waitFor(WidgetTester tester, bool Function() ready) async {
+  for (var i = 0; i < 60; i++) {
+    if (ready()) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 25)),
+    );
+    await tester.pump();
+  }
 }

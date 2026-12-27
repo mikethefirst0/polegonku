@@ -66,6 +66,10 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
     if (!mounted) return;
     _setNote(f, null);
     LazyData.notifyChanged();
+    // Ждём записи заметок: иначе _load прочитает старый файл и вернёт
+    // удалённую заметку (а на Windows переименование поверх читаемого
+    // файла ещё и не пройдёт).
+    await _saving;
     await _load();
   }
 
