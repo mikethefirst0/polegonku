@@ -109,6 +109,10 @@ class ConfigEntity extends Equatable {
   /// [healthImportBackfillDays] on the first run).
   final DateTime? healthLastImportAt;
 
+  /// The logical day an adaptive calorie-goal change was last accepted, or
+  /// null if none was.
+  final DateTime? adaptiveGoalAppliedDay;
+
   /// External record ids of imported workouts the user deleted, mapped to the
   /// workout's own start time. The importer skips them, so a deletion sticks
   /// instead of being undone by the next overlapping read. Empty when nothing
@@ -266,6 +270,7 @@ class ConfigEntity extends Equatable {
     this.healthImportEnabled = false,
     this.healthWorkoutKcalMultiplier,
     this.healthLastImportAt,
+    this.adaptiveGoalAppliedDay,
     this.healthDeletedWorkouts = const <String, DateTime>{},
     this.legacyHealthDeletedExternalIds = const <String>{},
     this.policyNoticeRevisionSeen = 0,
@@ -384,6 +389,7 @@ class ConfigEntity extends Equatable {
       dbo.healthWorkoutKcalMultiplier,
     ),
     healthLastImportAt: dbo.healthLastImportAt,
+    adaptiveGoalAppliedDay: dbo.adaptiveGoalAppliedDay,
     policyNoticeRevisionSeen: dbo.policyNoticeRevisionSeen ?? 0,
     healthDeletedWorkouts: dbo.healthDeletedWorkouts != null
         ? Map<String, DateTime>.from(dbo.healthDeletedWorkouts!)
@@ -493,6 +499,7 @@ class ConfigEntity extends Equatable {
     healthImportEnabled,
     healthWorkoutKcalMultiplier,
     healthLastImportAt,
+    adaptiveGoalAppliedDay,
     healthDeletedWorkouts,
     legacyHealthDeletedExternalIds,
     policyNoticeRevisionSeen,

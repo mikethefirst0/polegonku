@@ -34,6 +34,7 @@ Widget _lazyView({
   VoidCallback? onQuickPhoto,
   ValueChanged<String>? onPick,
   VoidCallback? onLogWeight,
+  VoidCallback? onOpenAdaptiveGoal,
   HabitState? habit,
   WeekSummary? week,
   bool weighedToday = false,
@@ -41,7 +42,6 @@ Widget _lazyView({
   body: LazyView(
     now: _now,
     trend: full ? _trend : const [],
-    tdee: full ? const AdaptiveTdee(2450, 2100, 18) : null,
     sources: full
         ? const [
             CalorieSource('Апельсиновый сок', 1400, 'Целый фрукт вместо сока.'),
@@ -76,6 +76,7 @@ Widget _lazyView({
               )
             : const WeekSummary()),
     onQuickPhoto: onQuickPhoto ?? () {},
+    onOpenAdaptiveGoal: onOpenAdaptiveGoal ?? () {},
     onToggleHabitToday: onToggle ?? () {},
     onPickHabit: onPick ?? (_) {},
   ),
@@ -1233,6 +1234,23 @@ void main() {
     await tester.tap(find.text('Тарелка и ладонь'));
     await tester.pumpAndSettle();
     expect(find.text('Мерка рукой'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('adaptive goal card opens the review', (tester) async {
+    var opened = false;
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(home: _lazyView(onOpenAdaptiveGoal: () => opened = true)),
+    );
+    final card = find.bySemanticsIdentifier('lazy-adaptive-goal');
+    await tester.ensureVisible(card);
+    await tester.tap(card);
+    await tester.pump();
+    expect(opened, isTrue);
+    expect(find.text('Ваш расход по факту'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

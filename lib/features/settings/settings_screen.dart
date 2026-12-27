@@ -38,6 +38,7 @@ import 'package:opennutritracker/features/settings/presentation/widgets/health_s
 import 'package:opennutritracker/features/settings/presentation/widgets/nutrient_visibility_screen.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/run_ai_endpoint_probe_usecase.dart';
+import 'package:opennutritracker/features/settings/presentation/widgets/adaptive_goal_screen.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/ai_assist_dialog.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -342,6 +343,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ? S.of(context).settingsKjAdjustmentLabel
                       : S.of(context).settingsKcalAdjustmentLabel,
                   onTap: () => _showKcalAdjustmentDialog(context),
+                ),
+                SettingsTile(
+                  identifier: 'settings-adaptive-goal',
+                  palette: palette,
+                  icon: Icons.auto_graph_rounded,
+                  title: S.of(context).adaptiveGoalTitle,
+                  showChevron: true,
+                  onTap: () => _openAdaptiveGoalScreen(context),
                 ),
                 SettingsTile(
                   identifier: 'settings-macro-split',
@@ -1042,6 +1051,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
         homeBloc: _homeBloc,
       ),
     );
+  }
+
+  Future<void> _openAdaptiveGoalScreen(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final config = await locator<ConfigRepository>().getConfig();
+    if (!mounted) return;
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => AdaptiveGoalScreen(
+          bodyWeightUnit: config.bodyWeightUnit,
+          onApplied: _onAdaptiveGoalApplied,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onAdaptiveGoalApplied() async {
+    _settingsBloc.add(LoadSettingsEvent());
+    await _settingsBloc.updateTrackedDay(
+      await _settingsBloc.getCurrentLogicalDay(),
+    );
+    _homeBloc.add(const LoadItemsEvent());
+    reloadDiaryAndTrends();
   }
 
   void _showMacroSplitDialog(BuildContext context) {

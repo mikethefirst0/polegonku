@@ -220,6 +220,12 @@ class ConfigDBO extends HiveObject {
   // (`DeleteAllUserDataUsecase`). Null means no tip.
   @HiveField(42)
   bool? hasLeftTip;
+  // The logical day the user last accepted an adaptive calorie-goal change.
+  // The next review waits a week from it, so the weight trend can respond
+  // before the goal moves again. Per-profile, like userKcalAdjustment. Null
+  // means the goal was never adapted.
+  @HiveField(43)
+  DateTime? adaptiveGoalAppliedDay;
 
   ConfigDBO(
     this.hasAcceptedDisclaimer,
@@ -262,6 +268,7 @@ class ConfigDBO extends HiveObject {
     this.trackedDaysOffsetMinutes,
     this.localeSyncSeeded,
     this.hasLeftTip,
+    this.adaptiveGoalAppliedDay,
   });
 
   factory ConfigDBO.empty() =>

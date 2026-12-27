@@ -84,6 +84,16 @@ class ConfigRepository {
     await _configDataSource.setConfigKcalAdjustment(kcalAdjustment);
   }
 
+  Future<void> setConfigAdaptiveKcalAdjustment(
+    double kcalAdjustment, {
+    required DateTime appliedDay,
+  }) async {
+    await _configDataSource.setConfigAdaptiveKcalAdjustment(
+      kcalAdjustment,
+      appliedDay: appliedDay,
+    );
+  }
+
   Future<void> setConfigShowActivityTracking(bool show) async {
     await _configDataSource.setConfigShowActivityTracking(show);
   }

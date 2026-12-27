@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
-import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
@@ -28,6 +27,12 @@ import 'package:opennutritracker/features/lazy/support_page.dart';
 import 'package:opennutritracker/features/lazy/trend_chart.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
+import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
+import 'package:opennutritracker/core/styles/dimens.dart';
+import 'package:opennutritracker/core/utils/reload_diary_and_trends.dart';
+import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
+import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:opennutritracker/features/settings/presentation/widgets/adaptive_goal_screen.dart';
 
 /// Вкладка «Легко»: загружает данные и передаёт их в [LazyView].
 class LazyPage extends StatefulWidget {
@@ -39,7 +44,6 @@ class LazyPage extends StatefulWidget {
 
 class _LazyPageState extends State<LazyPage> {
   List<TrendPoint> _trend = [];
-  AdaptiveTdee? _tdee;
   List<CalorieSource> _sources = [];
   HabitState _habit = const HabitState();
   List<DateTime> _photoTimes = [];
@@ -104,10 +108,6 @@ class _LazyPageState extends State<LazyPage> {
         _weighTimes = [for (final e in entries) e.date];
       });
       final now = DateTime.now();
-      final days = await locator<GetTrackedDayUsecase>().getTrackedDaysByRange(
-        now.subtract(const Duration(days: 28)),
-        now,
-      );
       final intakeUc = locator<GetIntakeUsecase>();
       final items = <(String, DateTime, double)>[];
       for (var i = 0; i < 7; i++) {
@@ -125,9 +125,6 @@ class _LazyPageState extends State<LazyPage> {
       }
       if (!mounted) return;
       setState(() {
-        _tdee = adaptiveTdee([
-          for (final d in days) (d.day, d.caloriesTracked),
-        ], trend);
         _sources = topCalorieSources(items);
       });
     } catch (_) {
@@ -136,6 +133,29 @@ class _LazyPageState extends State<LazyPage> {
   }
 
   Future<void> _quickPhoto() => quickPhotoFlow(context);
+
+  Future<void> _openAdaptiveGoal() async {
+    final navigator = Navigator.of(context);
+    final config = await locator<GetConfigUsecase>().getConfig();
+    if (!mounted) return;
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => AdaptiveGoalScreen(
+          bodyWeightUnit: config.bodyWeightUnit,
+          onApplied: _onAdaptiveGoalApplied,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onAdaptiveGoalApplied() async {
+    final settings = locator<SettingsBloc>();
+    settings.add(LoadSettingsEvent());
+    await settings.updateTrackedDay(await settings.getCurrentLogicalDay());
+    locator<HomeBloc>().add(const LoadItemsEvent());
+    reloadDiaryAndTrends();
+    LazyData.notifyChanged();
+  }
 
   Future<void> _logWeight() => logWeightFlow(
     context,
@@ -156,7 +176,6 @@ class _LazyPageState extends State<LazyPage> {
       child: LazyView(
         now: now,
         trend: _trend,
-        tdee: _tdee,
         sources: _sources,
         habit: _habit,
         photosToday: countOnDay(_photoTimes, now),
@@ -172,6 +191,7 @@ class _LazyPageState extends State<LazyPage> {
           habitDays: _habit.doneDays.length,
         ),
         onQuickPhoto: _quickPhoto,
+        onOpenAdaptiveGoal: _openAdaptiveGoal,
         onToggleHabitToday: () => _setHabit(_habit.toggle(now)),
         onPickHabit: (id) => _setHabit(_habit.pick(id)),
       ),
@@ -256,7 +276,6 @@ List<_Tool> _references(S s) => <_Tool>[
 class LazyView extends StatelessWidget {
   final DateTime now;
   final List<TrendPoint> trend;
-  final AdaptiveTdee? tdee;
   final List<CalorieSource> sources;
   final HabitState habit;
   final int photosToday;
@@ -272,6 +291,7 @@ class LazyView extends StatelessWidget {
   /// null — кнопка записи веса скрыта.
   final VoidCallback? onLogWeight;
   final VoidCallback onQuickPhoto;
+  final VoidCallback onOpenAdaptiveGoal;
   final VoidCallback onToggleHabitToday;
   final ValueChanged<String> onPickHabit;
 
@@ -279,7 +299,6 @@ class LazyView extends StatelessWidget {
     super.key,
     required this.now,
     required this.trend,
-    required this.tdee,
     required this.sources,
     required this.habit,
     required this.photosToday,
@@ -289,6 +308,7 @@ class LazyView extends StatelessWidget {
     this.weighedToday = false,
     this.onLogWeight,
     required this.onQuickPhoto,
+    required this.onOpenAdaptiveGoal,
     required this.onToggleHabitToday,
     required this.onPickHabit,
   });
@@ -344,10 +364,8 @@ class LazyView extends StatelessWidget {
               weighedToday: weighedToday,
               onLogWeight: onLogWeight,
             ),
-            if (tdee != null) ...[
-              const SizedBox(height: 12),
-              _TdeeCard(tdee: tdee!),
-            ],
+            const SizedBox(height: 12),
+            _AdaptiveGoalCard(onOpen: onOpenAdaptiveGoal),
             if (sources.isNotEmpty) ...[
               const SizedBox(height: 12),
               _SwapsCard(sources: sources),
@@ -709,30 +727,38 @@ class _MythCard extends StatelessWidget {
   }
 }
 
-class _TdeeCard extends StatelessWidget {
-  final AdaptiveTdee tdee;
-  const _TdeeCard({required this.tdee});
+class _AdaptiveGoalCard extends StatelessWidget {
+  final VoidCallback onOpen;
+  const _AdaptiveGoalCard({required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final target = (tdee.tdee - 400).round();
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final l10n = S.of(context);
+    return Semantics(
+      identifier: 'lazy-adaptive-goal',
+      child: AppCard(
+        onTap: onOpen,
+        padding: const EdgeInsets.all(Dimens.spacing16),
+        child: Row(
           children: [
-            Text('Ваш расход по факту', style: t.titleMedium),
-            const SizedBox(height: 8),
-            Text('≈ ${tdee.tdee.round()} ккал/день', style: t.headlineSmall),
-            Text(
-              'По ${tdee.loggedDays} дням дневника и тренду веса. В среднем вы съедали ${tdee.avgIntake.round()} ккал.',
+            Icon(
+              Icons.auto_graph_rounded,
+              color: Theme.of(context).colorScheme.primary,
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Для снижения около 0,4 кг в неделю: примерно $target ккал в день.',
+            const SizedBox(width: Dimens.spacing12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.adaptiveGoalTitle, style: t.titleMedium),
+                  const SizedBox(height: Dimens.spacing4),
+                  Text(l10n.adaptiveGoalCardSubtitle, style: t.bodySmall),
+                ],
+              ),
             ),
+            const SizedBox(width: Dimens.spacing8),
+            const Icon(Icons.chevron_right_rounded),
           ],
         ),
       ),
