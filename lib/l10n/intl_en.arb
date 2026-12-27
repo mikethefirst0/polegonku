@@ -767,6 +767,61 @@
   "lazyPortionShareQuarter": "quarter",
   "lazyPortionSourceButton": "Primary source (in English)",
   "lazyPortionTitle": "Plate and hand",
+  "lazyProductsAyranName": "Ayran",
+  "lazyProductsBeansName": "Beans / chickpeas in their own juice",
+  "lazyProductsBreadCrispsKcal": "300–380 per 100 g, 1 piece is 30 kcal",
+  "lazyProductsBreadCrispsName": "Bread crisps",
+  "lazyProductsChickenName": "Chicken breast / turkey",
+  "lazyProductsCottageDessertName": "Cottage cheese dessert 0%",
+  "lazyProductsCrunchySubtitle": "Volume and crunch",
+  "lazyProductsCrunchyTitle": "Something crunchy instead of chips",
+  "lazyProductsDinnerSubtitle": "No recipe cooking",
+  "lazyProductsDinnerTitle": "Dinner in 10 minutes",
+  "lazyProductsDisclaimer": "Calories are a typical range per 100 g. Check the exact value on the package or by barcode.",
+  "lazyProductsDrinksSubtitle": "Liquid calories are the first thing to cut",
+  "lazyProductsDrinksTitle": "Drinks",
+  "lazyProductsEggsName": "Eggs",
+  "lazyProductsFrozenVegName": "Frozen vegetable mix",
+  "lazyProductsGrainCottageName": "Grain cottage cheese",
+  "lazyProductsGreekYogurtName": "Greek yogurt 0–2%",
+  "lazyProductsJellyName": "Sugar-free jelly",
+  "lazyProductsKcalPer100": "{value} kcal per 100 g",
+  "@lazyProductsKcalPer100": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyProductsKefirName": "Kefir 1%",
+  "lazyProductsMarmaladeName": "Sugar-free marmalade",
+  "lazyProductsMineralWaterName": "Mineral water with lemon",
+  "lazyProductsNoriChipsKcal": "~400 per 100 g, a 5 g pack is 20 kcal",
+  "lazyProductsNoriChipsName": "Nori chips",
+  "lazyProductsPopcornKcal": "~380 per 100 g, but 20 g is 75 kcal",
+  "lazyProductsPopcornName": "Oil-free popcorn",
+  "lazyProductsProteinIceCreamName": "Protein ice cream",
+  "lazyProductsProteinPuddingName": "Protein pudding",
+  "lazyProductsProteinSubtitle": "Fullness for 2–3 hours",
+  "lazyProductsProteinTitle": "Protein snack",
+  "lazyProductsSearchInShop": "Search for “{query}” in a store",
+  "@lazyProductsSearchInShop": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyProductsSkyrName": "Skyr",
+  "lazyProductsSweetSubtitle": "Dessert without the guilt",
+  "lazyProductsSweetTitle": "A sweet evening under 150 kcal",
+  "lazyProductsTeaCoffeeName": "Tea / coffee without sugar",
+  "lazyProductsVeggiesName": "Cucumbers, carrots, radishes",
+  "lazyProductsWhereToBuy": "Where to buy",
+  "lazyProductsZefirKcal": "~30–35 kcal each",
+  "lazyProductsZefirName": "Zefir marshmallow, 1–2 pieces",
+  "lazyProductsZeroSauceName": "Zero sauce",
+  "lazyProductsZeroSodaName": "Zero soda",
   "lazyQuickPhotoButton": "Take a food photo",
   "lazyQuickPhotoCount": "In the photo diary today: {count}",
   "@lazyQuickPhotoCount": {

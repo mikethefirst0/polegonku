@@ -164,6 +164,197 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('product sets speak English', (tester) async {
+    tester.view.physicalSize = const Size(411, 5000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const ProductSetsPage()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Useful and enjoyable'), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('A sweet evening under 150 kcal'), findsNWidgets(2));
+    expect(find.text('Dessert without the guilt'), findsOneWidget);
+    expect(find.text('Sugar-free jelly'), findsOneWidget);
+    expect(find.text('5–40 kcal per 100 g'), findsOneWidget);
+    expect(find.text('Zefir marshmallow, 1–2 pieces'), findsOneWidget);
+    expect(find.text('~30–35 kcal each'), findsOneWidget);
+    expect(find.text('Protein snack'), findsNWidgets(2));
+    expect(find.text('Drinks'), findsNWidgets(2));
+    expect(
+      find.text(
+        'Calories are a typical range per 100 g. '
+        'Check the exact value on the package or by barcode.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Полезно и приятно'), findsNothing);
+    expect(find.text('Все'), findsNothing);
+    expect(find.text('Сладкий вечер < 150 ккал'), findsNothing);
+    expect(find.text('Желе без сахара'), findsNothing);
+    expect(find.byTooltip('Где купить'), findsNothing);
+    expect(find.byTooltip('Where to buy'), findsWidgets);
+
+    await tester.tap(find.byTooltip('Where to buy').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Ozon'), findsOneWidget);
+    expect(
+      find.text('Search for “желе без сахара” in a store'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsIdentifier('products-shop-ozon'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('product sets keep Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 5000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const ProductSetsPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Полезно и приятно'), findsOneWidget);
+    expect(find.text('Все'), findsOneWidget);
+    expect(find.text('Сладкий вечер < 150 ккал'), findsNWidgets(2));
+    expect(find.text('Десерт без чувства вины'), findsOneWidget);
+    expect(find.text('Желе без сахара'), findsOneWidget);
+    expect(find.text('5–40 ккал на 100 г'), findsOneWidget);
+    expect(find.text('Зефир, 1–2 шт'), findsOneWidget);
+    expect(find.text('~30–35 ккал за штуку'), findsOneWidget);
+    expect(
+      find.text(
+        'Калорийность — типичный диапазон на 100 г. '
+        'Точное значение смотрите на упаковке или по штрихкоду.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Useful and enjoyable'), findsNothing);
+    expect(find.text('All'), findsNothing);
+    expect(find.text('Sugar-free jelly'), findsNothing);
+    expect(find.byTooltip('Где купить'), findsWidgets);
+    expect(find.byTooltip('Where to buy'), findsNothing);
+
+    await tester.tap(find.byTooltip('Где купить').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Поиск «желе без сахара» в магазине'), findsOneWidget);
+    expect(find.text('Ozon'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('product filter narrows the list and chips carry identifiers', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 5000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const ProductSetsPage()));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsIdentifier('products-list'), findsOneWidget);
+    for (final id in [
+      'products-filter-all',
+      'products-filter-sweet',
+      'products-filter-protein',
+      'products-filter-crunchy',
+      'products-filter-dinner',
+      'products-filter-drinks',
+    ]) {
+      expect(find.bySemanticsIdentifier(id), findsOneWidget);
+    }
+    final drinks = find.bySemanticsIdentifier('products-filter-drinks');
+    await tester.ensureVisible(drinks);
+    await tester.pumpAndSettle();
+    await tester.tap(drinks);
+    await tester.pumpAndSettle();
+    expect(find.text('Газировка zero'), findsOneWidget);
+    expect(find.text('Желе без сахара'), findsNothing);
+    final all = find.bySemanticsIdentifier('products-filter-all');
+    await tester.ensureVisible(all);
+    await tester.pumpAndSettle();
+    await tester.tap(all);
+    await tester.pumpAndSettle();
+    expect(find.text('Желе без сахара'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('product filters and shop buttons keep 48dp touch targets', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 5000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const ProductSetsPage()));
+    await tester.pumpAndSettle();
+    final all = tester.getSize(
+      find.bySemanticsIdentifier('products-filter-all'),
+    );
+    expect(all.height, greaterThanOrEqualTo(48));
+    expect(all.width, greaterThanOrEqualTo(48));
+    final buy = tester.getSize(find.byTooltip('Где купить').first);
+    expect(buy.height, greaterThanOrEqualTo(48));
+    expect(buy.width, greaterThanOrEqualTo(48));
+    await tester.tap(find.byTooltip('Где купить').first);
+    await tester.pumpAndSettle();
+    for (final shop in ['ozon', 'wb', 'vkusvill']) {
+      final size = tester.getSize(
+        find.bySemanticsIdentifier('products-shop-$shop'),
+      );
+      expect(size.height, greaterThanOrEqualTo(48));
+      expect(size.width, greaterThanOrEqualTo(48));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  test('product sets are localized in both locales', () {
+    final ru = lookupS(const Locale('ru'));
+    final en = lookupS(const Locale('en'));
+    final ruSets = productSets(ru);
+    final enSets = productSets(en);
+    expect(ruSets, hasLength(5));
+    expect(enSets, hasLength(5));
+    expect(
+      [for (final set in ruSets) set.id],
+      [for (final set in enSets) set.id],
+    );
+    expect([for (final set in enSets) set.items.length], [5, 5, 4, 5, 4]);
+    final cyrillic = RegExp(r'[А-Яа-яЁё]');
+    for (var i = 0; i < enSets.length; i++) {
+      final ruSet = ruSets[i];
+      final enSet = enSets[i];
+      expect(enSet.title, isNotEmpty);
+      expect(enSet.subtitle, isNotEmpty);
+      expect(enSet.title, isNot(ruSet.title));
+      expect(enSet.subtitle, isNot(ruSet.subtitle));
+      expect(cyrillic.hasMatch(enSet.title), isFalse);
+      expect(cyrillic.hasMatch(enSet.subtitle), isFalse);
+      for (var j = 0; j < enSet.items.length; j++) {
+        final ruItem = ruSet.items[j];
+        final enItem = enSet.items[j];
+        expect(enItem.name, isNotEmpty);
+        expect(enItem.name, isNot(ruItem.name));
+        expect(cyrillic.hasMatch(enItem.name), isFalse);
+        final enLabel = productKcalLabel(en, enItem);
+        final ruLabel = productKcalLabel(ru, ruItem);
+        expect(enLabel, contains('kcal'));
+        expect(ruLabel, contains('ккал'));
+        expect(cyrillic.hasMatch(enLabel), isFalse);
+        // Shop queries stay Russian: Ozon, WB and VkusVill search Russian
+        // catalogs.
+        expect(enItem.query, ruItem.query);
+        expect(cyrillic.hasMatch(enItem.query), isTrue);
+      }
+    }
+    expect(
+      productKcalLabel(ru, ruSets.first.items.first),
+      '5–40 ккал на 100 г',
+    );
+    expect(
+      productKcalLabel(en, enSets.first.items.first),
+      '5–40 kcal per 100 g',
+    );
+    expect(productKcalLabel(en, enSets.first.items[2]), '~30–35 kcal each');
+    expect(productKcalLabel(ru, ruSets.first.items[2]), '~30–35 ккал за штуку');
+  });
+
   testWidgets('habit card marks today and opens the picker', (tester) async {
     var toggled = 0;
     String? picked;

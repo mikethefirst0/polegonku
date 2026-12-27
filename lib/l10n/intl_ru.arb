@@ -608,6 +608,61 @@
   "lazyPortionShareQuarter": "четверть",
   "lazyPortionSourceButton": "Первоисточник (на английском)",
   "lazyPortionTitle": "Тарелка и ладонь",
+  "lazyProductsAyranName": "Айран",
+  "lazyProductsBeansName": "Фасоль / нут в собственном соку",
+  "lazyProductsBreadCrispsKcal": "300–380 на 100 г, 1 шт — 30 ккал",
+  "lazyProductsBreadCrispsName": "Хлебцы",
+  "lazyProductsChickenName": "Куриное филе / индейка",
+  "lazyProductsCottageDessertName": "Творожный десерт 0 %",
+  "lazyProductsCrunchySubtitle": "Объём и хруст",
+  "lazyProductsCrunchyTitle": "Хрустящее вместо чипсов",
+  "lazyProductsDinnerSubtitle": "Без готовки по рецептам",
+  "lazyProductsDinnerTitle": "Ужин за 10 минут",
+  "lazyProductsDisclaimer": "Калорийность — типичный диапазон на 100 г. Точное значение смотрите на упаковке или по штрихкоду.",
+  "lazyProductsDrinksSubtitle": "Жидкие калории — первое, что стоит убрать",
+  "lazyProductsDrinksTitle": "Напитки",
+  "lazyProductsEggsName": "Яйца",
+  "lazyProductsFrozenVegName": "Замороженная овощная смесь",
+  "lazyProductsGrainCottageName": "Зернёный творог",
+  "lazyProductsGreekYogurtName": "Греческий йогурт 0–2 %",
+  "lazyProductsJellyName": "Желе без сахара",
+  "lazyProductsKcalPer100": "{value} ккал на 100 г",
+  "@lazyProductsKcalPer100": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyProductsKefirName": "Кефир 1 %",
+  "lazyProductsMarmaladeName": "Мармелад без сахара",
+  "lazyProductsMineralWaterName": "Минеральная вода с лимоном",
+  "lazyProductsNoriChipsKcal": "~400 на 100 г, пачка 5 г — 20 ккал",
+  "lazyProductsNoriChipsName": "Чипсы нори",
+  "lazyProductsPopcornKcal": "~380 на 100 г, но 20 г — 75 ккал",
+  "lazyProductsPopcornName": "Попкорн без масла",
+  "lazyProductsProteinIceCreamName": "Мороженое протеиновое",
+  "lazyProductsProteinPuddingName": "Протеиновый пудинг",
+  "lazyProductsProteinSubtitle": "Сытость на 2–3 часа",
+  "lazyProductsProteinTitle": "Белковый перекус",
+  "lazyProductsSearchInShop": "Поиск «{query}» в магазине",
+  "@lazyProductsSearchInShop": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyProductsSkyrName": "Скир",
+  "lazyProductsSweetSubtitle": "Десерт без чувства вины",
+  "lazyProductsSweetTitle": "Сладкий вечер < 150 ккал",
+  "lazyProductsTeaCoffeeName": "Чай / кофе без сахара",
+  "lazyProductsVeggiesName": "Огурцы, морковь, редис",
+  "lazyProductsWhereToBuy": "Где купить",
+  "lazyProductsZefirKcal": "~30–35 ккал за штуку",
+  "lazyProductsZefirName": "Зефир, 1–2 шт",
+  "lazyProductsZeroSauceName": "Соус zero",
+  "lazyProductsZeroSodaName": "Газировка zero",
   "lazyQuickPhotoButton": "Снять еду",
   "lazyQuickPhotoCount": "Сегодня в фотодневнике: {count}",
   "@lazyQuickPhotoCount": {
