@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
@@ -18,13 +17,12 @@ import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:opennutritracker/core/data/repository/tracked_day_repository.dart';
 import 'package:opennutritracker/core/data/repository/user_activity_repository.dart';
 import 'package:opennutritracker/core/data/repository/weight_log_repository.dart';
+import 'package:opennutritracker/core/utils/backup/backup_archive_writer.dart';
+import 'package:opennutritracker/core/utils/backup/backup_assembler.dart';
 import 'package:opennutritracker/core/utils/csv_data_exporter.dart';
 import 'package:opennutritracker/core/utils/export_write_verifier.dart';
-import 'package:opennutritracker/core/utils/lazy_backup.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
-import 'package:opennutritracker/core/utils/user_image_storage.dart';
 import 'package:opennutritracker/features/settings/domain/export_import_failure.dart';
-import 'package:opennutritracker/features/settings/domain/goal_settings_backup.dart';
 import 'package:opennutritracker/features/settings/domain/tracked_day_boundary_record.dart';
 
 /// The two export shapes available from Settings → Export / Import App Data.
@@ -158,8 +156,33 @@ class ExportDataUsecase {
     String userIntakeCsvFileName = 'user_intake.csv',
     String trackedDayCsvFileName = 'user_tracked_day.csv',
   }) async {
+    if (format == ExportFormat.json) {
+      final sink = MemoryArchiveSink();
+      await BackupAssembler(
+        _userActivityRepository,
+        _intakeRepository,
+        _trackedDayRepository,
+        _recipeRepository,
+        _customMealDataSource,
+        _weightLogRepository,
+        _customActivityTemplateRepository,
+        _configRepository,
+        _favouriteMealRepository,
+      ).assembleJsonToSink(
+        sink,
+        userActivityJsonFileName: userActivityJsonFileName,
+        userIntakeJsonFileName: userIntakeJsonFileName,
+        trackedDayJsonFileName: trackedDayJsonFileName,
+        recipeJsonFileName: recipeJsonFileName,
+        weightLogJsonFileName: weightLogJsonFileName,
+        customActivityTemplateJsonFileName: customActivityTemplateJsonFileName,
+        goalSettingsJsonFileName: goalSettingsJsonFileName,
+        favouriteJsonFileName: favouriteJsonFileName,
+      );
+      return sink.archive;
+    }
+
     final archive = Archive();
-    final imagePaths = <String>[];
 
     // Serialize the data and its boundary together before a boundary move
     // or profile switch can change either half of the backup.
@@ -167,55 +190,36 @@ class ExportDataUsecase {
       // Activity dataset
       final fullUserActivity = await _userActivityRepository
           .getAllUserActivityDBO();
-      if (format == ExportFormat.json) {
-        final bytes = utf8.encode(
-          jsonEncode(fullUserActivity.map((a) => a.toJson()).toList()),
-        );
-        archive.addFile(
-          ArchiveFile(userActivityJsonFileName, bytes.length, bytes),
-        );
-      } else {
-        final bytes = utf8.encode(
-          CsvDataExporter.userActivitiesToCsv(fullUserActivity),
-        );
-        archive.addFile(
-          ArchiveFile(userActivityCsvFileName, bytes.length, bytes),
-        );
-      }
+      final activityBytes = utf8.encode(
+        CsvDataExporter.userActivitiesToCsv(fullUserActivity),
+      );
+      archive.addFile(
+        ArchiveFile(
+          userActivityCsvFileName,
+          activityBytes.length,
+          activityBytes,
+        ),
+      );
 
       // Intake dataset
       final fullIntake = await _intakeRepository.getAllIntakesDBO();
-      if (format == ExportFormat.json) {
-        final bytes = utf8.encode(
-          jsonEncode(fullIntake.map((i) => i.toJson()).toList()),
-        );
-        archive.addFile(
-          ArchiveFile(userIntakeJsonFileName, bytes.length, bytes),
-        );
-      } else {
-        final bytes = utf8.encode(CsvDataExporter.intakesToCsv(fullIntake));
-        archive.addFile(
-          ArchiveFile(userIntakeCsvFileName, bytes.length, bytes),
-        );
-      }
+      final intakeBytes = utf8.encode(CsvDataExporter.intakesToCsv(fullIntake));
+      archive.addFile(
+        ArchiveFile(userIntakeCsvFileName, intakeBytes.length, intakeBytes),
+      );
 
       // Tracked day dataset
       final fullTrackedDay = await _trackedDayRepository.getAllTrackedDaysDBO();
-      if (format == ExportFormat.json) {
-        final bytes = utf8.encode(
-          jsonEncode(fullTrackedDay.map((d) => d.toJson()).toList()),
-        );
-        archive.addFile(
-          ArchiveFile(trackedDayJsonFileName, bytes.length, bytes),
-        );
-      } else {
-        final bytes = utf8.encode(
-          CsvDataExporter.trackedDaysToCsv(fullTrackedDay),
-        );
-        archive.addFile(
-          ArchiveFile(trackedDayCsvFileName, bytes.length, bytes),
-        );
-      }
+      final trackedDayBytes = utf8.encode(
+        CsvDataExporter.trackedDaysToCsv(fullTrackedDay),
+      );
+      archive.addFile(
+        ArchiveFile(
+          trackedDayCsvFileName,
+          trackedDayBytes.length,
+          trackedDayBytes,
+        ),
+      );
 
       // The boundary those rows are keyed by (#1317), so a restore under
       // another one can move them. Left out while this profile's rows have
@@ -223,113 +227,16 @@ class ExportDataUsecase {
       final keyedBy =
           (await _configRepository.getConfigDBO()).trackedDaysOffsetMinutes;
       if (keyedBy != null) {
-        final bytes = utf8.encode(
-          format == ExportFormat.json
-              ? TrackedDayBoundaryRecord.toJson(keyedBy)
-              : TrackedDayBoundaryRecord.toCsv(keyedBy),
-        );
-        final name = format == ExportFormat.json
-            ? TrackedDayBoundaryRecord.jsonFileName
-            : TrackedDayBoundaryRecord.csvFileName;
-        archive.addFile(ArchiveFile(name, bytes.length, bytes));
-      }
-
-      // Recipes, photos, weight log and Custom activity templates — JSON
-      // only. The recipe shape doesn't flatten to CSV without lossy
-      // denormalisation; meal / recipe photos are binary blobs; the
-      // weight log is a JSON-only dataset for now; templates are a small
-      // JSON-only convenience. A user who needs spreadsheet-shaped
-      // recipes can fall back to the dedicated Sample / Import recipes
-      // CSV path under Import Custom Food Data.
-      if (format == ExportFormat.json) {
-        final fullRecipes = _recipeRepository.getAllRecipesDBO();
-        final recipeBytes = utf8.encode(
-          jsonEncode(fullRecipes.map((r) => r.toJson()).toList()),
-        );
-        archive.addFile(
-          ArchiveFile(recipeJsonFileName, recipeBytes.length, recipeBytes),
-        );
-
-        // Export the current library version while preserving when it was
-        // starred. The custom-meal and recipe libraries are not exported.
-        final fullFavourites = await _favouriteMealRepository
-            .getAllFavouritesDBO();
-        final favouriteBytes = utf8.encode(
-          jsonEncode(fullFavourites.map((f) => f.toJson()).toList()),
-        );
+        final bytes = utf8.encode(TrackedDayBoundaryRecord.toCsv(keyedBy));
         archive.addFile(
           ArchiveFile(
-            favouriteJsonFileName,
-            favouriteBytes.length,
-            favouriteBytes,
-          ),
-        );
-
-        // Every user-attached photo, under its relative slug (e.g.
-        // `recipe_images/<id>.webp`). The slug matches what we persist on
-        // the DBO, so import can drop the bytes back into place without
-        // translating filenames.
-        imagePaths.addAll(
-          userImagePaths(
-            recipes: fullRecipes,
-            customMeals: _customMealDataSource.getAllCustomMeals(),
-            intakes: fullIntake,
-            favourites: fullFavourites,
-          ),
-        );
-
-        // Weight-log dataset
-        final fullWeightLog = await _weightLogRepository.getAllEntriesDBO();
-        final weightLogBytes = utf8.encode(
-          jsonEncode(fullWeightLog.map((entry) => entry.toJson()).toList()),
-        );
-        archive.addFile(
-          ArchiveFile(
-            weightLogJsonFileName,
-            weightLogBytes.length,
-            weightLogBytes,
-          ),
-        );
-
-        // Custom activity templates (#70 follow-up)
-        final fullTemplates = await _customActivityTemplateRepository
-            .allTemplateDBOs();
-        final templatesBytes = utf8.encode(
-          jsonEncode(
-            fullTemplates.map((template) => template.toJson()).toList(),
-          ),
-        );
-        archive.addFile(
-          ArchiveFile(
-            customActivityTemplateJsonFileName,
-            templatesBytes.length,
-            templatesBytes,
-          ),
-        );
-
-        // The profile's goal settings (#1363), so a restore after a reset or
-        // a reinstall brings back the goals and not just the diary.
-        final goalSettings = GoalSettingsBackup.fromConfigDBO(
-          await _configRepository.getConfigDBO(),
-        );
-        final goalSettingsBytes = utf8.encode(
-          jsonEncode(goalSettings.toJson()),
-        );
-        archive.addFile(
-          ArchiveFile(
-            goalSettingsJsonFileName,
-            goalSettingsBytes.length,
-            goalSettingsBytes,
+            TrackedDayBoundaryRecord.csvFileName,
+            bytes.length,
+            bytes,
           ),
         );
       }
     });
-
-    for (final path in imagePaths) {
-      await _addUserImage(archive, path);
-    }
-    // «Полегоньку»: файлы вкладки «Легко» (фото, отметки, настройки).
-    if (format == ExportFormat.json) await LazyBackup.addTo(archive);
     return archive;
   }
 
@@ -358,39 +265,11 @@ class ExportDataUsecase {
     required Iterable<IntakeDBO> intakes,
     Iterable<FavouriteMealDBO> favourites = const [],
   }) {
-    final seen = <String>{};
-    final paths = <String>[];
-
-    void add(String? relativePath) {
-      if (relativePath == null) return;
-      final sanitized = UserImageStorage.sanitizeRelative(relativePath);
-      if (sanitized == null || !seen.add(sanitized)) return;
-      paths.add(sanitized);
-    }
-
-    for (final recipe in recipes) {
-      add(recipe.imagePath);
-    }
-    for (final meal in customMeals) {
-      add(meal.localImagePath);
-    }
-    for (final intake in intakes) {
-      add(intake.meal.localImagePath);
-    }
-    for (final favourite in favourites) {
-      add(favourite.meal.localImagePath);
-    }
-    return paths;
-  }
-
-  /// Adds the bytes for one already-sanitized slug, if the file is still
-  /// there. A missing file is not an error: the photo may have been cleared
-  /// by the OS, and losing one image is not worth failing an export over.
-  Future<void> _addUserImage(Archive archive, String sanitized) async {
-    final absolute = await UserImageStorage.absolutePath(sanitized);
-    final file = File(absolute);
-    if (!await file.exists()) return;
-    final bytes = await file.readAsBytes();
-    archive.addFile(ArchiveFile(sanitized, bytes.length, bytes));
+    return BackupAssembler.userImagePaths(
+      recipes: recipes,
+      customMeals: customMeals,
+      intakes: intakes,
+      favourites: favourites,
+    );
   }
 }
