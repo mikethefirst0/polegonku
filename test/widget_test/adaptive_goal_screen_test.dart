@@ -8,16 +8,18 @@ import 'package:opennutritracker/features/settings/presentation/widgets/adaptive
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:provider/provider.dart';
 
+const _estimate = ExpenditureEstimate(
+  observedKcal: 2300,
+  averageIntakeKcal: 2000,
+  averageActivityKcal: 0,
+  weeklyWeightChangeKg: -0.27,
+  uncertaintyKcal: 100,
+  loggedDays: 20,
+  weighIns: 10,
+);
+
 const _proposal = AdaptiveGoalProposal(
-  estimate: ExpenditureEstimate(
-    observedKcal: 2300,
-    averageIntakeKcal: 2000,
-    averageActivityKcal: 0,
-    weeklyWeightChangeKg: -0.27,
-    uncertaintyKcal: 100,
-    loggedDays: 20,
-    weighIns: 10,
-  ),
+  estimate: _estimate,
   currentAdjustmentKcal: 0,
   proposedAdjustmentKcal: -200,
   currentGoalKcal: 2100,
@@ -103,6 +105,25 @@ void main() {
     expect(usecase.applyCalls, 1);
     expect(refreshed, 1);
     expect(find.text('Goal updated'), findsOneWidget);
+  });
+
+  testWidgets('warns when replacing a manual adjustment', (tester) async {
+    final usecase = _FakeUsecase(
+      const AdaptiveGoalProposal(
+        estimate: _estimate,
+        currentAdjustmentKcal: -150,
+        proposedAdjustmentKcal: -200,
+        currentGoalKcal: 1950,
+        proposedGoalKcal: 1900,
+        isPartial: false,
+      ),
+    );
+    await _pump(tester, usecase);
+
+    expect(
+      find.text('This replaces your current manual adjustment (−150 kcal).'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a stale proposal is not reported as applied', (tester) async {

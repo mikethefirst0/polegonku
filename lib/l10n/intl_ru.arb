@@ -2056,6 +2056,8 @@
   "adaptiveGoalProposedLabel": "Предлагаемая дневная цель",
   "adaptiveGoalCurrentLabel": "Текущая цель",
   "adaptiveGoalChangeLabel": "Изменение",
+  "adaptiveGoalReplacesAdjustment": "Это заменит вашу текущую ручную корректировку ({adjustment}).",
+  "@adaptiveGoalReplacesAdjustment": {"placeholders": {"adjustment": {"type": "String"}}},
   "adaptiveGoalBeforeActivityNote": "Записанная активность прибавляется сверху.",
   "adaptiveGoalPartialNote": "Это первый шаг более крупной корректировки. Остальное можно принять при следующих проверках.",
   "adaptiveGoalEvidenceTitle": "На основе ваших записей",

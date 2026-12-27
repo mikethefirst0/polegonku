@@ -1931,6 +1931,8 @@
   "adaptiveGoalProposedLabel": "Proposed daily goal",
   "adaptiveGoalCurrentLabel": "Current goal",
   "adaptiveGoalChangeLabel": "Change",
+  "adaptiveGoalReplacesAdjustment": "This replaces your current manual adjustment ({adjustment}).",
+  "@adaptiveGoalReplacesAdjustment": {"placeholders": {"adjustment": {"type": "String"}}},
   "adaptiveGoalBeforeActivityNote": "Logged activity is added on top.",
   "adaptiveGoalPartialNote": "This is the first step of a larger correction. The rest can follow in later reviews.",
   "adaptiveGoalEvidenceTitle": "Based on your records",

@@ -238,6 +238,18 @@ class _AdaptiveGoalScreenState extends State<AdaptiveGoalScreen> {
               l10n.adaptiveGoalChangeLabel,
               '$sign${_energy(context, p.changeKcal.abs())}',
             ),
+            if (p.currentAdjustmentKcal != 0) ...[
+              const SizedBox(height: Dimens.spacing8),
+              Text(
+                l10n.adaptiveGoalReplacesAdjustment(
+                  '${p.currentAdjustmentKcal < 0 ? '−' : '+'}'
+                  '${_energy(context, p.currentAdjustmentKcal.abs())}',
+                ),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             const SizedBox(height: Dimens.spacing8),
             Text(
               l10n.adaptiveGoalBeforeActivityNote,
