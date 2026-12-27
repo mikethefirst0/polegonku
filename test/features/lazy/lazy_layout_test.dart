@@ -402,6 +402,165 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('support page speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const SupportPage()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Support'), findsOneWidget);
+    expect(find.text('Mutual-aid groups (12 steps)'), findsOneWidget);
+    expect(
+      find.text('Free, anonymous, no diets or weight talk.'),
+      findsOneWidget,
+    );
+    expect(find.text('Overeaters Anonymous Russia — online'), findsOneWidget);
+    expect(find.text('Daily: Zoom, Telegram, GemSpace'), findsOneWidget);
+    expect(
+      find.text('Overeaters Anonymous Russia — in-person groups'),
+      findsOneWidget,
+    );
+    expect(find.text('Meetings in cities'), findsOneWidget);
+    expect(find.text('Moscow Intergroup OA'), findsOneWidget);
+    expect(find.text('Online meeting schedule'), findsOneWidget);
+    expect(find.text('ARPP'), findsOneWidget);
+    expect(find.text('Anonymous support for eating disorders'), findsOneWidget);
+    expect(find.text('Overeaters Anonymous'), findsOneWidget);
+    expect(
+      find.text('International community, Russian version'),
+      findsOneWidget,
+    );
+    expect(find.text('Checking your relationship with food'), findsOneWidget);
+    expect(
+      find.text(
+        'Five SCOFF questions. This is not a diagnosis, but a reason to talk to a specialist.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Do you make yourself vomit because you feel uncomfortably full?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Do you worry that you have lost control over how much you eat?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Have you recently lost more than 6 kg in 3 months?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Do you believe you are fat when others say you are too thin?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Would you say that food dominates your life?'),
+      findsOneWidget,
+    );
+    expect(find.text('Поддержка'), findsNothing);
+    expect(find.text('Группы взаимопомощи (12 шагов)'), findsNothing);
+    expect(find.text('Проверка отношений с едой'), findsNothing);
+    expect(find.textContaining('Два и более ответа'), findsNothing);
+
+    final warning = find.textContaining("Two or more 'yes' answers");
+    expect(warning, findsNothing);
+    await tester.tap(find.byType(CheckboxListTile).at(0));
+    await tester.pump();
+    expect(warning, findsNothing);
+    await tester.tap(find.byType(CheckboxListTile).at(1));
+    await tester.pump();
+    expect(warning, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('support page keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const SupportPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Поддержка'), findsOneWidget);
+    expect(find.text('Группы взаимопомощи (12 шагов)'), findsOneWidget);
+    expect(
+      find.text('Бесплатно, анонимно, без диет и обсуждения веса.'),
+      findsOneWidget,
+    );
+    expect(find.text('Анонимные Переедающие России — онлайн'), findsOneWidget);
+    expect(find.text('Ежедневно: Zoom, Telegram, GemSpace'), findsOneWidget);
+    expect(
+      find.text('Анонимные Переедающие России — очные группы'),
+      findsOneWidget,
+    );
+    expect(find.text('Встречи в городах'), findsOneWidget);
+    expect(find.text('Московская интергруппа АП'), findsOneWidget);
+    expect(find.text('Расписание онлайн-собраний'), findsOneWidget);
+    expect(find.text('АРПП'), findsOneWidget);
+    expect(
+      find.text('Анонимные с расстройством пищевого поведения'),
+      findsOneWidget,
+    );
+    expect(find.text('Overeaters Anonymous'), findsOneWidget);
+    expect(
+      find.text('Международное сообщество, русская версия'),
+      findsOneWidget,
+    );
+    expect(find.text('Проверка отношений с едой'), findsOneWidget);
+    expect(
+      find.text(
+        'Пять вопросов SCOFF. Это не диагноз, а повод поговорить со специалистом.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Вызываете ли вы рвоту, потому что чувствуете неприятную переполненность?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Беспокоитесь ли вы, что потеряли контроль над количеством съеденного?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Похудели ли вы недавно более чем на 6 кг за 3 месяца?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Считаете ли вы себя полным, когда другие говорят, что вы слишком худой?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Можно ли сказать, что еда доминирует в вашей жизни?'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Two or more'), findsNothing);
+
+    await tester.tap(find.byType(CheckboxListTile).at(0));
+    await tester.pump();
+    await tester.tap(find.byType(CheckboxListTile).at(1));
+    await tester.pump();
+    expect(
+      find.text(
+        'Два и более ответа «да» — признак возможного расстройства пищевого поведения. '
+        'Пожалуйста, не урезайте калории самостоятельно: обратитесь к психотерапевту '
+        'или психиатру, работающему с РПП, и посетите одну из групп выше. '
+        'Подсчёт калорий в такой ситуации может навредить.',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reference list opens its screens', (tester) async {
     tester.view.physicalSize = const Size(411, 3200);
     tester.view.devicePixelRatio = 1;
