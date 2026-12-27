@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
+import 'package:opennutritracker/features/lazy/first_steps.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/if_then_plans.dart';
 import 'package:opennutritracker/features/lazy/measurements.dart';
@@ -15,6 +16,8 @@ import 'package:opennutritracker/features/lazy/trend_chart.dart';
 import 'package:opennutritracker/features/lazy/week_summary.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
+
+import 'l10n_harness.dart';
 
 final _now = DateTime(2026, 12, 23);
 final _trend = emaTrend([
@@ -32,6 +35,7 @@ Widget _lazyView({
   ValueChanged<String>? onPick,
   VoidCallback? onLogWeight,
   HabitState? habit,
+  WeekSummary? week,
   bool weighedToday = false,
 }) => Scaffold(
   body: LazyView(
@@ -61,9 +65,16 @@ Widget _lazyView({
               )
             : const HabitState()),
     photosToday: full ? 2 : 0,
-    week: full
-        ? const WeekSummary(weighIns: 3, photos: 5, checkIns: 2, habitDays: 2)
-        : const WeekSummary(),
+    week:
+        week ??
+        (full
+            ? const WeekSummary(
+                weighIns: 3,
+                photos: 5,
+                checkIns: 2,
+                habitDays: 2,
+              )
+            : const WeekSummary()),
     onQuickPhoto: onQuickPhoto ?? () {},
     onToggleHabitToday: onToggle ?? () {},
     onPickHabit: onPick ?? (_) {},
@@ -115,7 +126,7 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
           await tester.pumpWidget(
-            MaterialApp(
+            lazyApp(
               theme: ThemeData(useMaterial3: true),
               home: MediaQuery.withClampedTextScaling(
                 minScaleFactor: scale,
@@ -148,7 +159,7 @@ void main() {
   }
 
   testWidgets('product shop sheet opens', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ProductSetsPage()));
+    await tester.pumpWidget(lazyApp(home: const ProductSetsPage()));
     await tester.tap(find.byTooltip('Где купить').first);
     await tester.pumpAndSettle();
     expect(find.text('Ozon'), findsOneWidget);
@@ -159,7 +170,7 @@ void main() {
     var toggled = 0;
     String? picked;
     await tester.pumpWidget(
-      MaterialApp(
+      lazyApp(
         home: _lazyView(onToggle: () => toggled++, onPick: (id) => picked = id),
       ),
     );
@@ -175,15 +186,286 @@ void main() {
   });
 
   testWidgets('empty state invites to pick a habit', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: _lazyView(full: false)));
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
     expect(find.text('Выберите привычку недели'), findsOneWidget);
+  });
+
+  testWidgets('habit block speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Habit of the week'), findsOneWidget);
+    expect(find.text('10-minute walk after a meal'), findsOneWidget);
+    expect(
+      find.text('Blunts the post-meal blood sugar rise and adds steps.'),
+      findsOneWidget,
+    );
+    expect(find.text('Change'), findsOneWidget);
+    expect(find.text('Mark today'), findsOneWidget);
+    for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
+      expect(find.text(day), findsOneWidget);
+    }
+    expect(find.text('Привычка недели'), findsNothing);
+    expect(find.text('10 минут ходьбы после еды'), findsNothing);
+    expect(find.text('Сменить'), findsNothing);
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
+    expect(find.text('Habit for this week'), findsOneWidget);
+    expect(find.text('Weigh yourself in the morning'), findsOneWidget);
+    expect(find.text('Привычка на эту неделю'), findsNothing);
+    await tester.tap(find.text('Weigh yourself in the morning'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      lazyApp(
+        locale: const Locale('en'),
+        home: _lazyView(
+          habit: const HabitState(habitId: 'photo', lastWeekDone: 5),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Photograph every meal'), findsOneWidget);
+    expect(
+      find.text(
+        'Last week you managed 5 days out of 7. '
+        'You can keep this habit or take the next one.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Next: protein at every meal'), findsOneWidget);
+    expect(find.text('Дальше: белок в каждом приёме пищи'), findsNothing);
+
+    await tester.pumpWidget(
+      lazyApp(
+        locale: const Locale('en'),
+        home: _lazyView(
+          habit: const HabitState(habitId: 'walk', doneDays: {'2026-12-23'}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Done today'), findsOneWidget);
+    expect(find.text('Сегодня сделано'), findsNothing);
+
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Pick a habit for the week'), findsOneWidget);
+    expect(find.text('Выберите привычку недели'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('habit block keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView()));
+    await tester.pumpAndSettle();
+    expect(find.text('Привычка недели'), findsOneWidget);
+    expect(find.text('10 минут ходьбы после еды'), findsOneWidget);
+    expect(
+      find.text('Смягчает подъём сахара после еды и добавляет шаги.'),
+      findsOneWidget,
+    );
+    expect(find.text('Сменить'), findsOneWidget);
+    expect(find.text('Отметить сегодня'), findsOneWidget);
+    for (final day in ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']) {
+      expect(find.text(day), findsOneWidget);
+    }
+    expect(find.text('Habit of the week'), findsNothing);
+    expect(find.text('10-minute walk after a meal'), findsNothing);
+    await tester.tap(find.text('Сменить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Привычка на эту неделю'), findsOneWidget);
+    expect(find.text('Взвешиваться утром'), findsOneWidget);
+    expect(find.text('Habit for this week'), findsNothing);
+    await tester.tap(find.text('Взвешиваться утром'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      lazyApp(
+        home: _lazyView(
+          habit: const HabitState(habitId: 'photo', lastWeekDone: 5),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Фотографировать каждую еду'), findsOneWidget);
+    expect(
+      find.text(
+        'На прошлой неделе получилось 5 дней из 7. '
+        'Можно оставить эту привычку или взять следующую.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Дальше: белок в каждом приёме пищи'), findsOneWidget);
+    expect(find.text('Next: protein at every meal'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('week summary speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('This week'), findsOneWidget);
+    expect(find.text('weigh-ins'), findsOneWidget);
+    expect(find.text('food photos'), findsOneWidget);
+    expect(find.text('hunger check-ins'), findsOneWidget);
+    expect(find.text('habit days'), findsOneWidget);
+    expect(
+      find.text(
+        'This is data, not a grade: the more check-ins, '
+        'the more accurate the hints.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Эта неделя'), findsNothing);
+    expect(find.text('взвешивания'), findsNothing);
+    expect(
+      find.text(
+        'Это данные, а не оценка: чем больше отметок, '
+        'тем точнее подсказки.',
+      ),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(
+      lazyApp(
+        locale: const Locale('en'),
+        home: _lazyView(
+          week: const WeekSummary(
+            weighIns: 1,
+            photos: 1,
+            checkIns: 1,
+            habitDays: 1,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('weigh-in'), findsOneWidget);
+    expect(find.text('food photo'), findsOneWidget);
+    expect(find.text('hunger check-in'), findsOneWidget);
+    expect(find.text('habit day'), findsOneWidget);
+
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'The week has just started. One small step is enough: '
+        'a food photo or a weigh-in.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Неделя только началась. Хватит одного маленького шага: '
+        'фото еды или взвешивания.',
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('week summary keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView()));
+    await tester.pumpAndSettle();
+    expect(find.text('Эта неделя'), findsOneWidget);
+    expect(find.text('взвешивания'), findsOneWidget);
+    expect(find.text('фото еды'), findsOneWidget);
+    expect(find.text('отметки голода'), findsOneWidget);
+    expect(find.text('дня привычки'), findsOneWidget);
+    expect(
+      find.text(
+        'Это данные, а не оценка: чем больше отметок, '
+        'тем точнее подсказки.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('This week'), findsNothing);
+    expect(find.text('weigh-ins'), findsNothing);
+    expect(
+      find.text(
+        'This is data, not a grade: the more check-ins, '
+        'the more accurate the hints.',
+      ),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(
+      lazyApp(
+        home: _lazyView(
+          week: const WeekSummary(
+            weighIns: 1,
+            photos: 1,
+            checkIns: 1,
+            habitDays: 1,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('взвешивание'), findsOneWidget);
+    expect(find.text('фото еды'), findsOneWidget);
+    expect(find.text('отметка голода'), findsOneWidget);
+    expect(find.text('день привычки'), findsOneWidget);
+
+    await tester.pumpWidget(
+      lazyApp(
+        home: _lazyView(
+          week: const WeekSummary(
+            weighIns: 5,
+            photos: 5,
+            checkIns: 5,
+            habitDays: 5,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('взвешиваний'), findsOneWidget);
+    expect(find.text('отметок голода'), findsOneWidget);
+    expect(find.text('дней привычки'), findsOneWidget);
+
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Неделя только началась. Хватит одного маленького шага: '
+        'фото еды или взвешивания.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'The week has just started. One small step is enough: '
+        'a food photo or a weigh-in.',
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('tool tile opens its screen', (tester) async {
     tester.view.physicalSize = const Size(411, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: _lazyView(full: false)));
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
     await tester.tap(find.text('Движение'));
     await tester.pumpAndSettle();
     expect(find.text('Напоминать размяться'), findsOneWidget);
@@ -192,11 +474,58 @@ void main() {
   testWidgets('quick photo button is one tap away', (tester) async {
     var taps = 0;
     await tester.pumpWidget(
-      MaterialApp(home: _lazyView(onQuickPhoto: () => taps++)),
+      lazyApp(home: _lazyView(onQuickPhoto: () => taps++)),
     );
     expect(find.text('Сегодня в фотодневнике: 2'), findsOneWidget);
     await tester.tap(find.text('Снять еду'));
     expect(taps, 1);
+  });
+
+  testWidgets('quick photo block speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Take a food photo'), findsOneWidget);
+    expect(find.text('In the photo diary today: 2'), findsOneWidget);
+    expect(find.text('Снять еду'), findsNothing);
+    expect(find.text('Сегодня в фотодневнике: 2'), findsNothing);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('One photo per meal. No counting needed.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Одно фото на приём пищи. Считать ничего не нужно.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('quick photo block keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView()));
+    await tester.pumpAndSettle();
+    expect(find.text('Снять еду'), findsOneWidget);
+    expect(find.text('Сегодня в фотодневнике: 2'), findsOneWidget);
+    expect(find.text('Take a food photo'), findsNothing);
+    expect(find.text('In the photo diary today: 2'), findsNothing);
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Одно фото на приём пищи. Считать ничего не нужно.'),
+      findsOneWidget,
+    );
+    expect(find.text('One photo per meal. No counting needed.'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('weight can be logged from the trend card', (tester) async {
@@ -205,7 +534,7 @@ void main() {
     addTearDown(tester.view.reset);
     var taps = 0;
     await tester.pumpWidget(
-      MaterialApp(home: _lazyView(onLogWeight: () => taps++)),
+      lazyApp(home: _lazyView(onLogWeight: () => taps++)),
     );
     expect(find.textContaining('До цели 82,0 кг осталось'), findsOneWidget);
     await tester.tap(find.text('Записать вес'));
@@ -219,7 +548,7 @@ void main() {
     addTearDown(tester.view.reset);
     var taps = 0;
     await tester.pumpWidget(
-      MaterialApp(home: _lazyView(full: false, onLogWeight: () => taps++)),
+      lazyApp(home: _lazyView(full: false, onLogWeight: () => taps++)),
     );
     await tester.tap(find.text('Записать вес'));
     expect(taps, 1);
@@ -231,7 +560,7 @@ void main() {
     addTearDown(tester.view.reset);
     String? picked;
     await tester.pumpWidget(
-      MaterialApp(
+      lazyApp(
         home: _lazyView(
           habit: const HabitState(habitId: 'photo', lastWeekDone: 5),
           weighedToday: true,
@@ -248,7 +577,7 @@ void main() {
     tester.view.physicalSize = const Size(411, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: _lazyView(full: false)));
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
     await tester.tap(find.text('Как это устроено'));
     await tester.pumpAndSettle();
     expect(find.text('Чему верить больше'), findsOneWidget);
@@ -264,7 +593,7 @@ void main() {
     var weighs = 0;
     var photos = 0;
     await tester.pumpWidget(
-      MaterialApp(
+      lazyApp(
         home: _lazyView(
           full: false,
           onLogWeight: () => weighs++,
@@ -281,16 +610,626 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Привычка на эту неделю'), findsOneWidget);
 
-    await tester.pumpWidget(MaterialApp(home: _lazyView()));
+    await tester.pumpWidget(lazyApp(home: _lazyView()));
     await tester.pumpAndSettle();
     expect(find.text('Первые шаги'), findsNothing);
+  });
+
+  testWidgets('first steps card speaks English and fits narrow width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(
+        locale: const Locale('en'),
+        theme: ThemeData(useMaterial3: true),
+        home: Scaffold(
+          body: MediaQuery.withClampedTextScaling(
+            minScaleFactor: 2.0,
+            maxScaleFactor: 2.0,
+            child: SingleChildScrollView(
+              child: FirstStepsCard(
+                steps: const FirstSteps(
+                  weighed: false,
+                  photographed: false,
+                  habitPicked: false,
+                ),
+                onWeigh: () {},
+                onPhoto: () {},
+                onPickHabit: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('First steps'), findsOneWidget);
+    expect(find.text('0 of 3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('food myth card speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Food is not the enemy'), findsOneWidget);
+    expect(find.text('Myth of the day'), findsOneWidget);
+    expect(find.text('All cards'), findsOneWidget);
+    expect(find.text('Evidence level: A'), findsOneWidget);
+    expect(
+      find.text('Myth: Breakfast is required for weight loss'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('In an RCT meta-analysis'), findsOneWidget);
+    expect(find.text('Еда не враг'), findsNothing);
+    expect(find.text('Миф дня'), findsNothing);
+    expect(find.text('Все карточки'), findsNothing);
+    expect(find.text('Доказательность: A'), findsNothing);
+    expect(find.text('Миф: Завтрак обязателен для похудения'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('food myth block keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('Еда не враг'), findsOneWidget);
+    expect(find.text('Миф дня'), findsOneWidget);
+    expect(find.text('Все карточки'), findsOneWidget);
+    expect(find.text('Доказательность: A'), findsOneWidget);
+    expect(find.text('Миф: Завтрак обязателен для похудения'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('useful block speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Useful'), findsOneWidget);
+    expect(find.text('Useful and enjoyable'), findsOneWidget);
+    expect(find.text('Ready-made grocery product sets'), findsOneWidget);
+    expect(find.text('How it works'), findsOneWidget);
+    expect(find.text('Evidence-based nutrition without myths'), findsOneWidget);
+    expect(find.text('Support'), findsOneWidget);
+    expect(find.text('Support groups and self-check'), findsOneWidget);
+    expect(find.text('Полезное'), findsNothing);
+    expect(find.text('Полезно и приятно'), findsNothing);
+    expect(find.text('Как это устроено'), findsNothing);
+    expect(find.text('Поддержка'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('useful block keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('Полезное'), findsOneWidget);
+    expect(find.text('Полезно и приятно'), findsOneWidget);
+    expect(find.text('Готовые наборы продуктов из магазинов'), findsOneWidget);
+    expect(find.text('Как это устроено'), findsOneWidget);
+    expect(find.text('Доказательная диетология без мифов'), findsOneWidget);
+    expect(find.text('Поддержка'), findsOneWidget);
+    expect(find.text('Группы взаимопомощи и самопроверка'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tools block speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tools'), findsOneWidget);
+    expect(find.text('Photo diary'), findsOneWidget);
+    expect(find.text('Meal photos without counting'), findsOneWidget);
+    expect(find.text('Am I hungry?'), findsOneWidget);
+    expect(find.text('Hunger or emotions'), findsOneWidget);
+    expect(find.text('Measurements'), findsOneWidget);
+    expect(find.text('Waist and reminder'), findsOneWidget);
+    expect(find.text('Movement'), findsOneWidget);
+    expect(find.text('Ideas and reminders'), findsOneWidget);
+    expect(find.text('Plate and hand'), findsOneWidget);
+    expect(find.text('Portions without counting'), findsOneWidget);
+    expect(find.text('Tricky moments'), findsOneWidget);
+    expect(find.text('If-then plans'), findsOneWidget);
+    expect(find.text('Инструменты'), findsNothing);
+    expect(find.text('Фотодневник'), findsNothing);
+    expect(find.text('Я голоден?'), findsNothing);
+    expect(find.text('Замеры'), findsNothing);
+    expect(find.text('Движение'), findsNothing);
+    expect(find.text('Тарелка и ладонь'), findsNothing);
+    expect(find.text('Трудные моменты'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tools block keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('Инструменты'), findsOneWidget);
+    expect(find.text('Фотодневник'), findsOneWidget);
+    expect(find.text('Фото еды без подсчёта'), findsOneWidget);
+    expect(find.text('Я голоден?'), findsOneWidget);
+    expect(find.text('Голод или эмоции'), findsOneWidget);
+    expect(find.text('Замеры'), findsOneWidget);
+    expect(find.text('Талия и напоминание'), findsOneWidget);
+    expect(find.text('Движение'), findsOneWidget);
+    expect(find.text('Идеи и напоминания'), findsOneWidget);
+    expect(find.text('Тарелка и ладонь'), findsOneWidget);
+    expect(find.text('Порции без подсчёта'), findsOneWidget);
+    expect(find.text('Трудные моменты'), findsOneWidget);
+    expect(find.text('Планы «если — то»'), findsOneWidget);
+    expect(find.text('Tools'), findsNothing);
+    expect(find.text('Photo diary'), findsNothing);
+    expect(find.text('Am I hungry?'), findsNothing);
+    expect(find.text('Movement'), findsNothing);
+    expect(find.text('Tricky moments'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('support page speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const SupportPage()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Support'), findsOneWidget);
+    expect(find.text('Mutual-aid groups (12 steps)'), findsOneWidget);
+    expect(
+      find.text('Free, anonymous, no diets or weight talk.'),
+      findsOneWidget,
+    );
+    expect(find.text('Overeaters Anonymous Russia — online'), findsOneWidget);
+    expect(find.text('Daily: Zoom, Telegram, GemSpace'), findsOneWidget);
+    expect(
+      find.text('Overeaters Anonymous Russia — in-person groups'),
+      findsOneWidget,
+    );
+    expect(find.text('Meetings in cities'), findsOneWidget);
+    expect(find.text('Moscow Intergroup OA'), findsOneWidget);
+    expect(find.text('Online meeting schedule'), findsOneWidget);
+    expect(find.text('ARPP'), findsOneWidget);
+    expect(find.text('Anonymous support for eating disorders'), findsOneWidget);
+    expect(find.text('Overeaters Anonymous'), findsOneWidget);
+    expect(
+      find.text('International community, Russian version'),
+      findsOneWidget,
+    );
+    expect(find.text('Checking your relationship with food'), findsOneWidget);
+    expect(
+      find.text(
+        'Five SCOFF questions. This is not a diagnosis, but a reason to talk to a specialist.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Do you make yourself vomit because you feel uncomfortably full?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Do you worry that you have lost control over how much you eat?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Have you recently lost more than 6 kg in 3 months?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Do you believe you are fat when others say you are too thin?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Would you say that food dominates your life?'),
+      findsOneWidget,
+    );
+    expect(find.text('Поддержка'), findsNothing);
+    expect(find.text('Группы взаимопомощи (12 шагов)'), findsNothing);
+    expect(find.text('Проверка отношений с едой'), findsNothing);
+    expect(find.textContaining('Два и более ответа'), findsNothing);
+
+    final warning = find.textContaining("Two or more 'yes' answers");
+    expect(warning, findsNothing);
+    await tester.tap(find.byType(CheckboxListTile).at(0));
+    await tester.pump();
+    expect(warning, findsNothing);
+    await tester.tap(find.byType(CheckboxListTile).at(1));
+    await tester.pump();
+    expect(warning, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('support page keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const SupportPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Поддержка'), findsOneWidget);
+    expect(find.text('Группы взаимопомощи (12 шагов)'), findsOneWidget);
+    expect(
+      find.text('Бесплатно, анонимно, без диет и обсуждения веса.'),
+      findsOneWidget,
+    );
+    expect(find.text('Анонимные Переедающие России — онлайн'), findsOneWidget);
+    expect(find.text('Ежедневно: Zoom, Telegram, GemSpace'), findsOneWidget);
+    expect(
+      find.text('Анонимные Переедающие России — очные группы'),
+      findsOneWidget,
+    );
+    expect(find.text('Встречи в городах'), findsOneWidget);
+    expect(find.text('Московская интергруппа АП'), findsOneWidget);
+    expect(find.text('Расписание онлайн-собраний'), findsOneWidget);
+    expect(find.text('АРПП'), findsOneWidget);
+    expect(
+      find.text('Анонимные с расстройством пищевого поведения'),
+      findsOneWidget,
+    );
+    expect(find.text('Overeaters Anonymous'), findsOneWidget);
+    expect(
+      find.text('Международное сообщество, русская версия'),
+      findsOneWidget,
+    );
+    expect(find.text('Проверка отношений с едой'), findsOneWidget);
+    expect(
+      find.text(
+        'Пять вопросов SCOFF. Это не диагноз, а повод поговорить со специалистом.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Вызываете ли вы рвоту, потому что чувствуете неприятную переполненность?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Беспокоитесь ли вы, что потеряли контроль над количеством съеденного?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Похудели ли вы недавно более чем на 6 кг за 3 месяца?'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Считаете ли вы себя полным, когда другие говорят, что вы слишком худой?',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Можно ли сказать, что еда доминирует в вашей жизни?'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Two or more'), findsNothing);
+
+    await tester.tap(find.byType(CheckboxListTile).at(0));
+    await tester.pump();
+    await tester.tap(find.byType(CheckboxListTile).at(1));
+    await tester.pump();
+    expect(
+      find.text(
+        'Два и более ответа «да» — признак возможного расстройства пищевого поведения. '
+        'Пожалуйста, не урезайте калории самостоятельно: обратитесь к психотерапевту '
+        'или психиатру, работающему с РПП, и посетите одну из групп выше. '
+        'Подсчёт калорий в такой ситуации может навредить.',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('measurements page speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const MeasurementsPage()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Measurements'), findsOneWidget);
+    expect(find.text('Remind me to weigh in'), findsOneWidget);
+    expect(find.text('Quiet morning notification'), findsOneWidget);
+    expect(find.text('Waist circumference'), findsOneWidget);
+    expect(find.text('Log waist'), findsOneWidget);
+    expect(
+      find.textContaining('Sometimes weight stays the same'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('How to measure:'), findsOneWidget);
+    expect(find.textContaining('NICE guideline NG246'), findsOneWidget);
+    expect(find.text('Замеры'), findsNothing);
+    expect(find.text('Напоминать взвеситься'), findsNothing);
+    expect(find.text('Тихое уведомление утром'), findsNothing);
+    expect(find.text('Обхват талии'), findsNothing);
+    expect(find.text('Записать талию'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('measurements page keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const MeasurementsPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Замеры'), findsOneWidget);
+    expect(find.text('Напоминать взвеситься'), findsOneWidget);
+    expect(find.text('Тихое уведомление утром'), findsOneWidget);
+    expect(find.text('Обхват талии'), findsOneWidget);
+    expect(find.text('Записать талию'), findsOneWidget);
+    expect(
+      find.textContaining('Бывает, что вес стоит, а талия уменьшается'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Как мерить:'), findsOneWidget);
+    expect(
+      find.textContaining('Оценка по руководству NICE NG246'),
+      findsOneWidget,
+    );
+    expect(find.text('Measurements'), findsNothing);
+    expect(find.text('Remind me to weigh in'), findsNothing);
+    expect(find.text('Waist circumference'), findsNothing);
+    expect(find.text('Log waist'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('portion guide speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const PortionGuidePage()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Plate and hand'), findsOneWidget);
+    expect(
+      find.text(
+        'A way to build a portion without scales or counting: '
+        'divide a plate about 23 cm across into three parts.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.label ==
+                'Plate diagram: half vegetables, a quarter protein, '
+                    'a quarter side dish',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Vegetables — half'), findsOneWidget);
+    expect(find.text('Protein — quarter'), findsOneWidget);
+    expect(find.text('Side dish — quarter'), findsOneWidget);
+    expect(
+      find.text(
+        'Cucumbers, tomatoes, cabbage, carrots, zucchini, greens, mushrooms. '
+        'Fresh, stewed, pickled, or frozen — any kind.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Chicken, fish, eggs, cottage cheese, lean meat, tofu. '
+        'A portion about the size of your palm without the fingers.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Buckwheat, rice, pasta, potatoes, legumes, bread, fruit. '
+        'A portion about the size of your fist.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Hand measures'), findsOneWidget);
+    expect(
+      find.text(
+        'When there is no plate: at a party, in a cafeteria, '
+        'or with a food container.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Palm'), findsOneWidget);
+    expect(find.text('meat, fish, poultry'), findsOneWidget);
+    expect(find.text('Fist'), findsOneWidget);
+    expect(find.text('grains, pasta, potatoes'), findsOneWidget);
+    expect(find.text('Two handfuls'), findsOneWidget);
+    expect(find.text('vegetables and greens'), findsOneWidget);
+    expect(find.text('Thumb'), findsOneWidget);
+    expect(find.text('oil, nuts, cheese'), findsOneWidget);
+    expect(find.text('What it looks like'), findsOneWidget);
+    expect(find.text('A regular dinner'), findsOneWidget);
+    expect(
+      find.text(
+        'A fist-sized portion of buckwheat, a skinless chicken thigh, '
+        'and half a plate of cabbage salad.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('When you don\'t feel like cooking'), findsOneWidget);
+    expect(
+      find.text(
+        'Dumplings on a quarter of the plate, plus an egg or cottage cheese '
+        'and frozen vegetables from the microwave.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Soup counts too'), findsOneWidget);
+    expect(
+      find.text(
+        'Vegetable soup or borscht fills the vegetable half. '
+        'Add a piece of meat and a slice of bread.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Room for dessert'), findsOneWidget);
+    expect(
+      find.text(
+        'Dessert can take the place of the side dish instead of being '
+        'added on top. There is no need to ban it.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'The plate diagram comes from the “Diabetes Plate” method',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Primary source (in English)'), findsOneWidget);
+    expect(find.text('Тарелка и ладонь'), findsNothing);
+    expect(find.text('Мерка рукой'), findsNothing);
+    expect(find.text('Обычный ужин'), findsNothing);
+    expect(find.text('Первоисточник (на английском)'), findsNothing);
+    expect(
+      find.textContaining('Схема тарелки — «Diabetes Plate»'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('portion guide keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const PortionGuidePage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Тарелка и ладонь'), findsOneWidget);
+    expect(
+      find.text(
+        'Способ собрать порцию без весов и подсчёта: делим тарелку '
+        'диаметром около 23 см на три части.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.label ==
+                'Схема тарелки: половина — овощи, четверть — белок, '
+                    'четверть — гарнир',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Овощи — половина'), findsOneWidget);
+    expect(find.text('Белок — четверть'), findsOneWidget);
+    expect(find.text('Гарнир — четверть'), findsOneWidget);
+    expect(
+      find.text(
+        'Огурцы, помидоры, капуста, морковь, кабачки, зелень, грибы. '
+        'Свежие, тушёные, квашеные, замороженные — любые.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Курица, рыба, яйца, творог, нежирное мясо, тофу. '
+        'Порция примерно с ладонь без пальцев.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Гречка, рис, макароны, картофель, бобовые, хлеб, фрукты. '
+        'Порция примерно с кулак.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Мерка рукой'), findsOneWidget);
+    expect(
+      find.text('Когда тарелки нет: в гостях, в столовой, с контейнером.'),
+      findsOneWidget,
+    );
+    expect(find.text('Ладонь'), findsOneWidget);
+    expect(find.text('мясо, рыба, птица'), findsOneWidget);
+    expect(find.text('Кулак'), findsOneWidget);
+    expect(find.text('крупа, макароны, картофель'), findsOneWidget);
+    expect(find.text('Две горсти'), findsOneWidget);
+    expect(find.text('овощи и зелень'), findsOneWidget);
+    expect(find.text('Большой палец'), findsOneWidget);
+    expect(find.text('масло, орехи, сыр'), findsOneWidget);
+    expect(find.text('Как это выглядит'), findsOneWidget);
+    expect(find.text('Обычный ужин'), findsOneWidget);
+    expect(
+      find.text(
+        'Гречка с кулак, куриное бедро без кожи, '
+        'полтарелки салата из капусты.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Когда лень готовить'), findsOneWidget);
+    expect(
+      find.text(
+        'Пельмени на четверть тарелки, к ним яйцо или творог '
+        'и замороженные овощи из микроволновки.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Суп тоже считается'), findsOneWidget);
+    expect(
+      find.text(
+        'Овощной суп или борщ закрывают овощную половину. '
+        'К нему — кусок мяса и ломтик хлеба.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Место для сладкого'), findsOneWidget);
+    expect(
+      find.text(
+        'Десерт удобно положить на место гарнира, а не «сверх». '
+        'Запрещать его не нужно.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'Схема тарелки — «Diabetes Plate» Американской диабетической',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Первоисточник (на английском)'), findsOneWidget);
+    expect(find.text('Plate and hand'), findsNothing);
+    expect(find.text('Hand measures'), findsNothing);
+    expect(find.text('A regular dinner'), findsNothing);
+    expect(find.text('Primary source (in English)'), findsNothing);
+    expect(find.textContaining('The plate diagram comes from'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('reference list opens its screens', (tester) async {
     tester.view.physicalSize = const Size(411, 3200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: _lazyView()));
+    await tester.pumpWidget(lazyApp(home: _lazyView()));
     await tester.tap(find.text('Тарелка и ладонь'));
     await tester.pumpAndSettle();
     expect(find.text('Мерка рукой'), findsOneWidget);

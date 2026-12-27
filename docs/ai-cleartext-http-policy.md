@@ -126,8 +126,9 @@ Confirmed by reading, not by assumption:
   [`openai_compatible_meal_items_api.dart`](../lib/features/add_meal/data/openai_compatible_meal_items_api.dart))
   all import `package:http/http.dart`. [`pubspec.yaml`](../pubspec.yaml) pins
   `http: ^1.6.0`. There is no `cupertino_http`, no `cronet_http`, and no `dio`.
-- [`README.md`](../README.md) publishes a **"What leaves your device"** table
-  introduced as *"These destinations, nothing else"*, plus a per-destination
+- [`README.md`](../README.md) publishes a **"Что покидает устройство"** table
+  introduced as *"Только перечисленные ниже адресаты и только когда вы
+  пользуетесь соответствующей функцией"*, plus a per-destination
   retention analysis. That is a falsifiable claim, which is why permitting
   cleartext is a decision and not a config tweak.
 
@@ -765,7 +766,7 @@ project.
 Apple's privacy nutrition labels have no encryption-in-transit field, so there
 is no App Store listing equivalent to (5).
 
-**The README consequence.** The *"These destinations, nothing else"* table
+**The README consequence.** The **"Что покидает устройство"** table
 cannot enumerate an address the app does not know — a problem
 [#732](https://github.com/simonoppowa/OpenNutriTracker/issues/732) already
 names for the provider itself. Cleartext adds a second, smaller sentence on top

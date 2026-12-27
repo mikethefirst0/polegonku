@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
@@ -190,63 +191,63 @@ class _Tool {
   const _Tool(this.icon, this.title, this.subtitle, this.page);
 }
 
-final _tools = <_Tool>[
+List<_Tool> _tools(S s) => <_Tool>[
   _Tool(
     Icons.photo_camera_outlined,
-    'Фотодневник',
-    'Фото еды без подсчёта',
+    s.lazyToolPhotoDiaryTitle,
+    s.lazyToolPhotoDiarySubtitle,
     () => const PhotoDiaryPage(),
   ),
   _Tool(
     Icons.psychology_alt_outlined,
-    'Я голоден?',
-    'Голод или эмоции',
+    s.lazyToolHungerTitle,
+    s.lazyToolHungerSubtitle,
     () => const HungerCheckInPage(),
   ),
   _Tool(
     Icons.straighten,
-    'Замеры',
-    'Талия и напоминание',
+    s.lazyToolMeasurementsTitle,
+    s.lazyToolMeasurementsSubtitle,
     () => const MeasurementsPage(),
   ),
   _Tool(
     Icons.directions_walk,
-    'Движение',
-    'Идеи и напоминания',
+    s.lazyToolMovementTitle,
+    s.lazyToolMovementSubtitle,
     () => const MicroActivitiesPage(),
   ),
   _Tool(
     Icons.pie_chart_outline,
-    'Тарелка и ладонь',
-    'Порции без подсчёта',
+    s.lazyToolPortionTitle,
+    s.lazyToolPortionSubtitle,
     () => const PortionGuidePage(),
   ),
   _Tool(
     Icons.alt_route,
-    'Трудные моменты',
-    'Планы «если — то»',
+    s.lazyToolPlansTitle,
+    s.lazyToolPlansSubtitle,
     () => const IfThenPlansPage(),
   ),
 ];
 
 /// Справочные разделы: открываются реже, поэтому списком, а не плитками.
-final _references = <_Tool>[
+List<_Tool> _references(S s) => <_Tool>[
   _Tool(
     Icons.shopping_basket_outlined,
-    'Полезно и приятно',
-    'Готовые наборы продуктов из магазинов',
+    s.lazyReferenceProductsTitle,
+    s.lazyReferenceProductsSubtitle,
     () => const ProductSetsPage(),
   ),
   _Tool(
     Icons.science_outlined,
-    'Как это устроено',
-    'Доказательная диетология без мифов',
+    s.lazyReferenceEvidenceTitle,
+    s.lazyReferenceEvidenceSubtitle,
     () => const EvidencePage(),
   ),
   _Tool(
     Icons.volunteer_activism_outlined,
-    'Поддержка',
-    'Группы взаимопомощи и самопроверка',
+    s.lazyReferenceSupportTitle,
+    s.lazyReferenceSupportSubtitle,
     () => const SupportPage(),
   ),
 ];
@@ -295,8 +296,10 @@ class LazyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final s = S.of(context);
+    final myths = foodMyths(s);
     final dayIndex = now.difference(DateTime(2026)).inDays;
-    final myth = foodMyths[dayIndex % foodMyths.length];
+    final myth = myths[dayIndex % myths.length];
     final steps = FirstSteps(
       weighed: trend.isNotEmpty,
       photographed: hasPhotos || photosToday > 0,
@@ -350,20 +353,20 @@ class LazyView extends StatelessWidget {
               _SwapsCard(sources: sources),
             ],
             const SizedBox(height: 20),
-            Text('Инструменты', style: t.titleMedium),
+            Text(s.lazyToolsSectionTitle, style: t.titleMedium),
             const SizedBox(height: 8),
-            _ToolGrid(tools: _tools),
+            _ToolGrid(tools: _tools(s)),
             const SizedBox(height: 12),
-            Text('Полезное', style: t.titleMedium),
+            Text(s.lazyReferenceSectionTitle, style: t.titleMedium),
             const SizedBox(height: 8),
-            _ReferenceList(items: _references),
+            _ReferenceList(items: _references(s)),
             const SizedBox(height: 20),
-            Text('Еда не враг', style: t.titleMedium),
+            Text(s.lazyFoodMythsTitle, style: t.titleMedium),
             const SizedBox(height: 8),
             _MythCard(myth: myth, highlighted: true),
             ExpansionTile(
-              title: const Text('Все карточки'),
-              children: [for (final m in foodMyths) _MythCard(myth: m)],
+              title: Text(s.lazyMythAllCardsTitle),
+              children: [for (final m in myths) _MythCard(myth: m)],
             ),
           ],
         ),
@@ -663,6 +666,7 @@ class _MythCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final s = S.of(context);
     return Card(
       margin: EdgeInsets.only(bottom: highlighted ? 0 : 8),
       child: Padding(
@@ -672,7 +676,7 @@ class _MythCard extends StatelessWidget {
           children: [
             if (highlighted) ...[
               Text(
-                'Миф дня',
+                s.lazyMythOfTheDayTitle,
                 style: Theme.of(
                   context,
                 ).textTheme.labelLarge?.copyWith(color: scheme.primary),
@@ -687,13 +691,13 @@ class _MythCard extends StatelessWidget {
                 border: Border.all(color: scheme.outlineVariant),
               ),
               child: Text(
-                'Доказательность: ${myth.level}',
+                s.lazyMythEvidenceLevel(myth.level),
                 style: Theme.of(context).textTheme.labelSmall,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Миф: ${myth.myth}',
+              s.lazyMythLabel(myth.myth),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
@@ -775,6 +779,7 @@ class _QuickPhotoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final s = S.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -784,13 +789,13 @@ class _QuickPhotoCard extends StatelessWidget {
             FilledButton.icon(
               onPressed: onTap,
               icon: const Icon(Icons.photo_camera),
-              label: const Text('Снять еду'),
+              label: Text(s.lazyQuickPhotoButton),
             ),
             const SizedBox(height: 8),
             Text(
               count == 0
-                  ? 'Одно фото на приём пищи. Считать ничего не нужно.'
-                  : 'Сегодня в фотодневнике: $count',
+                  ? s.lazyQuickPhotoEmptyHint
+                  : s.lazyQuickPhotoCount(count),
               textAlign: TextAlign.center,
               style: t.bodySmall,
             ),

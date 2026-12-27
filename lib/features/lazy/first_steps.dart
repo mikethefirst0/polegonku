@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 /// «Первые шаги»: три действия, с которых начинается вкладка «Легко».
 /// Состояние вычисляется из данных, отдельно ничего не хранится.
@@ -33,6 +34,7 @@ class FirstStepsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final s = S.of(context);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -48,10 +50,13 @@ class FirstStepsCard extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text('Первые шаги', style: t.titleMedium),
+                        child: Text(
+                          s.lazyFirstStepsTitle,
+                          style: t.titleMedium,
+                        ),
                       ),
                       Text(
-                        '${steps.done} из 3',
+                        s.lazyFirstStepsProgress(steps.done),
                         style: t.labelLarge?.copyWith(color: scheme.primary),
                       ),
                     ],
@@ -70,27 +75,26 @@ class FirstStepsCard extends StatelessWidget {
             ),
             _Step(
               done: steps.weighed,
-              title: 'Записать первый вес',
-              subtitle: 'Точка отсчёта для тренда',
+              title: s.lazyFirstStepsWeighTitle,
+              subtitle: s.lazyFirstStepsWeighSubtitle,
               onTap: onWeigh,
             ),
             _Step(
               done: steps.photographed,
-              title: 'Снять первую еду',
-              subtitle: 'Одно фото, без подсчёта калорий',
+              title: s.lazyFirstStepsPhotoTitle,
+              subtitle: s.lazyFirstStepsPhotoSubtitle,
               onTap: onPhoto,
             ),
             _Step(
               done: steps.habitPicked,
-              title: 'Выбрать одну привычку',
-              subtitle: 'Маленький шаг на эту неделю',
+              title: s.lazyFirstStepsHabitTitle,
+              subtitle: s.lazyFirstStepsHabitSubtitle,
               onTap: onPickHabit,
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
-                'Остальное подключайте постепенно: приложение ничего не '
-                'требует сразу.',
+                s.lazyFirstStepsFooter,
                 style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
@@ -122,7 +126,7 @@ class _Step extends StatelessWidget {
         color: done ? scheme.primary : scheme.onSurfaceVariant,
       ),
       title: Text(title),
-      subtitle: Text(done ? 'Сделано' : subtitle),
+      subtitle: Text(done ? S.of(context).lazyDoneLabel : subtitle),
       trailing: done || onTap == null ? null : const Icon(Icons.chevron_right),
       onTap: done ? null : onTap,
     );

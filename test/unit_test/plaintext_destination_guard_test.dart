@@ -235,6 +235,18 @@ void main() {
       expect(await guard.approve(escaped), escaped);
     });
 
+    test('a zoned link-local literal ignores the OS zone table', () async {
+      // `tryParse` resolves a named zone against the local interfaces and
+      // returns null for names the machine does not know — on Windows, even
+      // for names it does know. The policy depends only on the address
+      // prefix; reachability of the chosen interface is the socket's problem.
+      final url = Uri.parse('http://[fe80::1%no-such-zone]:11434/v1');
+      expect(url.host, 'fe80::1%25no-such-zone');
+      expect(InternetAddress.tryParse(url.host), isNull);
+
+      expect(await guardThatMustNotResolve().approve(url), url);
+    });
+
     test('a hostname is never rewritten by the zone handling', () async {
       // The `25` comes off only when it directly follows the first `%`, so a
       // name still reaches the resolver exactly as it was typed.
