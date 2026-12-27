@@ -2006,6 +2006,106 @@ void main() {
     }
   });
 
+  testWidgets('if-then plans speak English', (tester) async {
+    tester.view.physicalSize = const Size(411, 5000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(
+        locale: const Locale('en'),
+        home: const IfThenPlansPage(initialOwn: ['evening']),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tricky moments'), findsOneWidget);
+    expect(find.text('My plans'), findsOneWidget);
+    expect(find.text('Other situations'), findsOneWidget);
+    expect(
+      find.text('You crave something sweet in the evening'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Then have yogurt or fruit first, and sweets after if you still '
+        'want them.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('No energy to cook'), findsOneWidget);
+    expect(
+      find.textContaining('In a meta-analysis of 23 studies'),
+      findsOneWidget,
+    );
+    expect(find.text('Adriaanse et al., Appetite, 2011'), findsOneWidget);
+    expect(find.text('Трудные моменты'), findsNothing);
+    expect(find.text('Мои планы'), findsNothing);
+    expect(find.text('Вчера я переел'), findsNothing);
+    expect(find.bySemanticsIdentifier('plans-card-evening'), findsOneWidget);
+    expect(find.bySemanticsIdentifier('plans-source'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('if-then plans keep Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 5000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(home: const IfThenPlansPage(initialOwn: ['evening'])),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Трудные моменты'), findsOneWidget);
+    expect(
+      find.textContaining('Решение, принятое заранее, не требует силы воли'),
+      findsOneWidget,
+    );
+    expect(find.text('Мои планы'), findsOneWidget);
+    expect(find.text('Другие ситуации'), findsOneWidget);
+    expect(find.text('Вечером тянет на сладкое'), findsOneWidget);
+    expect(
+      find.text(
+        'То сначала съем йогурт или фрукт, а сладкое — после, если всё ещё '
+        'хочется.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Нет сил готовить'), findsOneWidget);
+    expect(
+      find.textContaining('В метаанализе 23 исследований'),
+      findsOneWidget,
+    );
+    expect(find.text('Adriaanse и др., Appetite, 2011'), findsOneWidget);
+    expect(find.text('Tricky moments'), findsNothing);
+    expect(find.text('My plans'), findsNothing);
+    expect(find.text('Other situations'), findsNothing);
+    expect(find.text('No energy to cook'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('if-then plans are localized in both locales', () {
+    final ru = lookupS(const Locale('ru'));
+    final en = lookupS(const Locale('en'));
+    final ruPlans = ifThenPlans(ru);
+    final enPlans = ifThenPlans(en);
+    expect(ruPlans, hasLength(10));
+    expect(enPlans, hasLength(10));
+    final cyrillic = RegExp(r'[А-Яа-яЁё]');
+    for (var i = 0; i < enPlans.length; i++) {
+      expect(ruPlans[i].id, enPlans[i].id);
+      expect(enPlans[i].situation, isNotEmpty);
+      expect(enPlans[i].action, isNotEmpty);
+      expect(enPlans[i].why, isNotEmpty);
+      expect(ruPlans[i].situation, isNot(enPlans[i].situation));
+      expect(ruPlans[i].action, isNot(enPlans[i].action));
+      expect(ruPlans[i].why, isNot(enPlans[i].why));
+      expect(cyrillic.hasMatch(enPlans[i].situation), isFalse);
+      expect(cyrillic.hasMatch(enPlans[i].action), isFalse);
+      expect(cyrillic.hasMatch(enPlans[i].why), isFalse);
+      expect(planSentence(ru, ruPlans[i]), startsWith('Если '));
+      expect(planSentence(en, enPlans[i]), startsWith('If '));
+      expect(planSentence(en, enPlans[i]), endsWith('.'));
+    }
+  });
+
   test('photos are counted per calendar day', () {
     final times = [
       DateTime(2026, 12, 23, 8),

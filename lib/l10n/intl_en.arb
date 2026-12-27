@@ -735,6 +735,64 @@
   "lazyMythSweetsTitle": "Sweets must be banned completely",
   "lazyMythUltraProcessedEvidence": "In a controlled trial (Hall, Cell Metabolism 2019), people ate about 500 kcal more per day on such a diet. The takeaway is not to ban it, but to make minimally processed foods the base of your diet and keep the rest deliberate and less frequent.",
   "lazyMythUltraProcessedTitle": "Ultra-processed food must be avoided completely",
+  "lazyPlansAdd": "Add to my plans",
+  "lazyPlansBoredAction": "drink a glass of water and do something else for five minutes",
+  "lazyPlansBoredSituation": "You want to eat out of boredom",
+  "lazyPlansBoredWhy": "If it was not hunger, the urge often passes. If it is hunger — eat.",
+  "lazyPlansDeliveryAction": "add a salad or a vegetable side to the order",
+  "lazyPlansDeliverySituation": "You are ordering delivery",
+  "lazyPlansDeliveryWhy": "Vegetables add volume and fullness with almost no calories.",
+  "lazyPlansEveningAction": "have yogurt or fruit first, and sweets after if you still want them",
+  "lazyPlansEveningSituation": "You crave something sweet in the evening",
+  "lazyPlansEveningWhy": "Part of the craving is ordinary hunger. Sweets stay allowed.",
+  "lazyPlansEvidence": "In a meta-analysis of 23 studies, if-then plans clearly helped add healthy foods to the diet and helped less with cutting out extras. Prohibition plans like “then I will not eat…” had the opposite effect in trials by the same authors, so only replacement plans are here.",
+  "lazyPlansFeastAction": "put vegetables and protein on your plate first, and the rest after",
+  "lazyPlansFeastSituation": "You are heading to a feast",
+  "lazyPlansFeastWhy": "The order of eating helps you feel full before you reach the most calorie-dense food.",
+  "lazyPlansIntro": "A decision made in advance does not need willpower in a tricky moment. Choose up to three plans for your own tricky situations.",
+  "lazyPlansLimit": "Three plans are enough. Remove one to take another.",
+  "lazyPlansMineTitle": "My plans",
+  "lazyPlansOtherTitle": "Other situations",
+  "lazyPlansOverateAction": "eat as usual today, without fasting or “making up for it”",
+  "lazyPlansOverateSituation": "You overate yesterday",
+  "lazyPlansOverateWhy": "Punishing yourself for overeating leads to the next slip. One day does not change the trend.",
+  "lazyPlansPlateauAction": "check your drinks and steps and wait one more week",
+  "lazyPlansPlateauSituation": "Your weight has not moved for two weeks",
+  "lazyPlansPlateauWhy": "Two weeks without change is not a plateau yet: weight fluctuates with water.",
+  "lazyPlansRemove": "Remove from my plans",
+  "lazyPlansSentence": "If {situation} — {action}.",
+  "@lazyPlansSentence": {
+    "placeholders": {
+      "situation": {
+        "type": "String"
+      },
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyPlansSituationsTitle": "Situations",
+  "lazyPlansSkippedAction": "make the next meal a normal size and eat slowly",
+  "lazyPlansSkippedSituation": "You skipped a meal",
+  "lazyPlansSkippedWhy": "Intense hunger pushes you to overeat — a familiar portion and a slower pace help.",
+  "lazyPlansSource": "Adriaanse et al., Appetite, 2011",
+  "lazyPlansStressAction": "log your hunger in “Am I hungry?” and take a 10-minute pause",
+  "lazyPlansStressSituation": "Stress hits and you reach for food",
+  "lazyPlansStressWhy": "A pause separates the emotion from the action. Food afterwards is not forbidden.",
+  "lazyPlansThen": "Then {action}.",
+  "@lazyPlansThen": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyPlansTiredAction": "put together a plate from ready-made food: cottage cheese or eggs, bread, frozen vegetables",
+  "lazyPlansTiredSituation": "No energy to cook",
+  "lazyPlansTiredWhy": "A 5-minute fallback is more reliable than ordering delivery while hungry.",
+  "lazyPlansTreatAction": "take one portion and eat it sitting down, not on the go",
+  "lazyPlansTreatSituation": "Someone brings treats at work",
+  "lazyPlansTreatWhy": "That makes the portion easier to notice and enjoy.",
   "lazyPortionDisclaimer": "The plate diagram comes from the “Diabetes Plate” method of the American Diabetes Association. It was created for people with diabetes, but the association calls it useful for anyone who wants to manage portions without counting. Hand measures are a rough everyday estimate, not a measurement: everyone's hand is different, but it is always with you.",
   "lazyPortionExampleLazyParts": "Dumplings on a quarter of the plate, plus an egg or cottage cheese and frozen vegetables from the microwave.",
   "lazyPortionExampleLazyTitle": "When you don't feel like cooking",

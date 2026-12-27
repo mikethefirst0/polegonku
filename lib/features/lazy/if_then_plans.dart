@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/features/lazy/lazy_store.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// «Трудные моменты»: планы «если — то» на типичные ситуации.
@@ -14,83 +15,100 @@ class IfThenPlan {
   const IfThenPlan(this.id, this.icon, this.situation, this.action, this.why);
 }
 
-const ifThenPlans = <IfThenPlan>[
+/// Localized plans: built from [S] on every build so a language change takes
+/// effect without reloading data. Ids stay locale-independent.
+List<IfThenPlan> ifThenPlans(S s) => [
   IfThenPlan(
     'evening',
     Icons.nightlight_outlined,
-    'Вечером тянет на сладкое',
-    'сначала съем йогурт или фрукт, а сладкое — после, если всё ещё хочется',
-    'Часть тяги — обычный голод. Сладкое остаётся разрешённым.',
+    s.lazyPlansEveningSituation,
+    s.lazyPlansEveningAction,
+    s.lazyPlansEveningWhy,
   ),
   IfThenPlan(
     'overate',
     Icons.restart_alt,
-    'Вчера я переел',
-    'сегодня ем как обычно, без голодания и «отработки»',
-    'Наказание за переедание ведёт к следующему срыву. Один день тренд не меняет.',
+    s.lazyPlansOverateSituation,
+    s.lazyPlansOverateAction,
+    s.lazyPlansOverateWhy,
   ),
   IfThenPlan(
     'feast',
     Icons.celebration_outlined,
-    'Иду на застолье',
-    'сначала положу на тарелку овощи и белок, остальное — потом',
-    'Порядок еды помогает наесться раньше, чем дойдёт до самого калорийного.',
+    s.lazyPlansFeastSituation,
+    s.lazyPlansFeastAction,
+    s.lazyPlansFeastWhy,
   ),
   IfThenPlan(
     'tired',
     Icons.battery_2_bar,
-    'Нет сил готовить',
-    'соберу тарелку из готового: творог или яйца, хлеб, замороженные овощи',
-    'Запасной вариант на 5 минут надёжнее, чем доставка на голодную голову.',
+    s.lazyPlansTiredSituation,
+    s.lazyPlansTiredAction,
+    s.lazyPlansTiredWhy,
   ),
   IfThenPlan(
     'bored',
     Icons.hourglass_empty,
-    'Хочется есть от скуки',
-    'выпью стакан воды и на пять минут займусь чем-то другим',
-    'Если это был не голод, желание часто проходит. Если голод — поем.',
+    s.lazyPlansBoredSituation,
+    s.lazyPlansBoredAction,
+    s.lazyPlansBoredWhy,
   ),
   IfThenPlan(
     'plateau',
     Icons.trending_flat,
-    'Вес стоит две недели',
-    'проверю напитки и шаги и подожду ещё неделю',
-    'Две недели без изменений — ещё не плато: вес колеблется из-за воды.',
+    s.lazyPlansPlateauSituation,
+    s.lazyPlansPlateauAction,
+    s.lazyPlansPlateauWhy,
   ),
   IfThenPlan(
     'treat',
     Icons.cake_outlined,
-    'На работе угощают',
-    'возьму одну порцию и съем её сидя, не на ходу',
-    'Так порцию легче заметить и получить от неё удовольствие.',
+    s.lazyPlansTreatSituation,
+    s.lazyPlansTreatAction,
+    s.lazyPlansTreatWhy,
   ),
   IfThenPlan(
     'stress',
     Icons.bolt_outlined,
-    'Накрыл стресс и тянет к еде',
-    'отмечу голод в «Я голоден?» и поставлю паузу на 10 минут',
-    'Пауза отделяет эмоцию от действия. Еда после неё не запрещена.',
+    s.lazyPlansStressSituation,
+    s.lazyPlansStressAction,
+    s.lazyPlansStressWhy,
   ),
   IfThenPlan(
     'delivery',
     Icons.delivery_dining_outlined,
-    'Заказываю доставку',
-    'добавлю к заказу салат или овощной гарнир',
-    'Овощи добавляют объём и сытость почти без калорий.',
+    s.lazyPlansDeliverySituation,
+    s.lazyPlansDeliveryAction,
+    s.lazyPlansDeliveryWhy,
   ),
   IfThenPlan(
     'skipped',
     Icons.schedule,
-    'Пропустил приём пищи',
-    'следующий съем в обычном размере и не торопясь',
-    'Сильный голод толкает к перееданию — помогает привычная порция и медленный темп.',
+    s.lazyPlansSkippedSituation,
+    s.lazyPlansSkippedAction,
+    s.lazyPlansSkippedWhy,
   ),
 ];
 
+/// Ids of the built-in plans, used to validate stored lists without depending
+/// on the active locale.
+const ifThenPlanIds = <String>{
+  'evening',
+  'overate',
+  'feast',
+  'tired',
+  'bored',
+  'plateau',
+  'treat',
+  'stress',
+  'delivery',
+  'skipped',
+};
+
 const maxOwnPlans = 3;
 
-String planSentence(IfThenPlan p) =>
-    'Если ${_lowerFirst(p.situation)} — ${p.action}.';
+String planSentence(S s, IfThenPlan p) =>
+    s.lazyPlansSentence(_lowerFirst(p.situation), p.action);
 
 String _lowerFirst(String s) =>
     s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
@@ -105,7 +123,7 @@ List<String> togglePlan(List<String> own, String id) {
 List<String> plansFromJson(Object? raw) => [
   if (raw is List)
     for (final id in raw)
-      if (id is String && ifThenPlans.any((p) => p.id == id)) id,
+      if (id is String && ifThenPlanIds.contains(id)) id,
 ];
 
 const _source = 'https://pubmed.ncbi.nlm.nih.gov/21056605/';
@@ -133,17 +151,12 @@ class _IfThenPlansPageState extends State<IfThenPlansPage> {
   }
 
   void _toggle(String id) {
+    final s = S.of(context);
     final next = togglePlan(_own, id);
     if (identical(next, _own)) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Трёх планов достаточно. Снимите один, чтобы взять другой.',
-            ),
-          ),
-        );
+        ..showSnackBar(SnackBar(content: Text(s.lazyPlansLimit)));
       return;
     }
     setState(() => _own = next);
@@ -152,18 +165,18 @@ class _IfThenPlansPageState extends State<IfThenPlansPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final muted = t.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
-    final mine = [
-      for (final id in _own) ifThenPlans.firstWhere((p) => p.id == id),
-    ];
+    final plans = ifThenPlans(s);
+    final mine = [for (final id in _own) plans.firstWhere((p) => p.id == id)];
     final rest = [
-      for (final p in ifThenPlans)
+      for (final p in plans)
         if (!_own.contains(p.id)) p,
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Трудные моменты')),
+      appBar: AppBar(title: Text(s.lazyToolPlansTitle)),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -171,44 +184,41 @@ class _IfThenPlansPageState extends State<IfThenPlansPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              Text(
-                'Решение, принятое заранее, не требует силы воли в трудный момент. '
-                'Выберите до трёх планов на свои трудные ситуации.',
-                style: t.bodyLarge,
-              ),
+              Text(s.lazyPlansIntro, style: t.bodyLarge),
               if (mine.isNotEmpty) ...[
                 const SizedBox(height: 20),
-                Text('Мои планы', style: t.titleMedium),
+                Text(s.lazyPlansMineTitle, style: t.titleMedium),
                 const SizedBox(height: 8),
                 for (final p in mine)
                   _PlanCard(plan: p, own: true, onTap: () => _toggle(p.id)),
               ],
               const SizedBox(height: 20),
               Text(
-                mine.isEmpty ? 'Ситуации' : 'Другие ситуации',
+                mine.isEmpty
+                    ? s.lazyPlansSituationsTitle
+                    : s.lazyPlansOtherTitle,
                 style: t.titleMedium,
               ),
               const SizedBox(height: 8),
               for (final p in rest)
                 _PlanCard(plan: p, own: false, onTap: () => _toggle(p.id)),
               const SizedBox(height: 8),
-              Text(
-                'В метаанализе 23 исследований планы «если — то» заметно '
-                'помогали добавлять в рацион полезное и слабее — убирать '
-                'лишнее. Планы-запреты вида «то не буду есть…» в опытах тех же '
-                'авторов давали обратный эффект, поэтому здесь только '
-                'планы-замены.',
-                style: muted,
-              ),
+              Text(s.lazyPlansEvidence, style: muted),
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: () => launchUrl(
-                    Uri.parse(_source),
-                    mode: LaunchMode.externalApplication,
+                child: Semantics(
+                  identifier: 'plans-source',
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () => launchUrl(
+                      Uri.parse(_source),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    icon: const Icon(Icons.open_in_new),
+                    label: Text(s.lazyPlansSource),
                   ),
-                  icon: const Icon(Icons.open_in_new),
-                  label: const Text('Adriaanse и др., Appetite, 2011'),
                 ),
               ),
             ],
@@ -227,6 +237,7 @@ class _PlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return Card(
@@ -238,41 +249,44 @@ class _PlanCard extends StatelessWidget {
               side: BorderSide(color: scheme.primary, width: 1.5),
             )
           : null,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(plan.icon, color: scheme.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(plan.situation, style: t.titleSmall),
-                    const SizedBox(height: 4),
-                    Text('То ${plan.action}.'),
-                    const SizedBox(height: 4),
-                    Text(
-                      plan.why,
-                      style: t.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+      child: Semantics(
+        identifier: 'plans-card-${plan.id}',
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(plan.icon, color: scheme.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(plan.situation, style: t.titleSmall),
+                      const SizedBox(height: 4),
+                      Text(s.lazyPlansThen(plan.action)),
+                      const SizedBox(height: 4),
+                      Text(
+                        plan.why,
+                        style: t.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Semantics(
-                label: own ? 'Убрать из моих планов' : 'Взять в мои планы',
-                child: Icon(
-                  own ? Icons.check_circle : Icons.add_circle_outline,
-                  color: own ? scheme.primary : scheme.onSurfaceVariant,
+                const SizedBox(width: 8),
+                Semantics(
+                  label: own ? s.lazyPlansRemove : s.lazyPlansAdd,
+                  child: Icon(
+                    own ? Icons.check_circle : Icons.add_circle_outline,
+                    color: own ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

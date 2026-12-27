@@ -205,6 +205,9 @@ void main() {
   });
 
   group('if-then plans', () {
+    final ru = lookupS(const Locale('ru'));
+    final en = lookupS(const Locale('en'));
+
     test('own list toggles and is capped', () {
       var own = <String>[];
       own = togglePlan(own, 'evening');
@@ -225,21 +228,38 @@ void main() {
     });
 
     test('plans replace a behaviour instead of forbidding it', () {
-      final ids = <String>{};
-      for (final p in ifThenPlans) {
-        expect(ids.add(p.id), isTrue, reason: 'duplicate id ${p.id}');
-        expect(
-          p.action.contains(RegExp('не (буду|стану|ем|съем)')),
-          isFalse,
-          reason: p.id,
-        );
+      final ruPlans = ifThenPlans(ru);
+      final enPlans = ifThenPlans(en);
+      expect([for (final p in ruPlans) p.id], [for (final p in enPlans) p.id]);
+      for (final plans in [ruPlans, enPlans]) {
+        final ids = <String>{};
+        for (final p in plans) {
+          expect(ids.add(p.id), isTrue, reason: 'duplicate id ${p.id}');
+          expect(
+            p.action.contains(RegExp('не (буду|стану|ем|съем)')),
+            isFalse,
+            reason: p.id,
+          );
+          expect(
+            p.action.contains(RegExp(r"\b(won't|will not|never)\b")),
+            isFalse,
+            reason: p.id,
+          );
+        }
       }
     });
 
     test('sentence reads naturally', () {
+      IfThenPlan overate(S s) =>
+          ifThenPlans(s).firstWhere((p) => p.id == 'overate');
       expect(
-        planSentence(ifThenPlans.firstWhere((p) => p.id == 'overate')),
+        planSentence(ru, overate(ru)),
         'Если вчера я переел — сегодня ем как обычно, без голодания и «отработки».',
+      );
+      expect(
+        planSentence(en, overate(en)),
+        'If you overate yesterday — eat as usual today, without fasting or '
+        '“making up for it”.',
       );
     });
 
@@ -248,14 +268,71 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        const MaterialApp(
-          home: IfThenPlansPage(initialOwn: ['evening', 'overate', 'feast']),
+        lazyApp(
+          home: const IfThenPlansPage(
+            initialOwn: ['evening', 'overate', 'feast'],
+          ),
         ),
       );
       expect(find.text('Мои планы'), findsOneWidget);
       await tester.tap(find.text('Нет сил готовить'));
       await tester.pump();
       expect(find.textContaining('Трёх планов достаточно'), findsOneWidget);
+    });
+
+    testWidgets('plans screen speaks English and labels its cards', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(411, 5000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        lazyApp(
+          locale: const Locale('en'),
+          home: const IfThenPlansPage(initialOwn: ['evening', 'overate']),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Tricky moments'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'A decision made in advance does not need willpower',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('My plans'), findsOneWidget);
+      expect(find.text('Other situations'), findsOneWidget);
+      expect(
+        find.text('You crave something sweet in the evening'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Then have yogurt or fruit first, and sweets after if you still '
+          'want them.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('In a meta-analysis of 23 studies'),
+        findsOneWidget,
+      );
+      expect(find.text('Adriaanse et al., Appetite, 2011'), findsOneWidget);
+      expect(find.text('Мои планы'), findsNothing);
+      expect(find.text('Вечером тянет на сладкое'), findsNothing);
+      expect(find.bySemanticsIdentifier('plans-card-evening'), findsOneWidget);
+      expect(find.bySemanticsIdentifier('plans-card-overate'), findsOneWidget);
+      expect(find.bySemanticsIdentifier('plans-card-feast'), findsOneWidget);
+      expect(find.bySemanticsIdentifier('plans-source'), findsOneWidget);
+      final card = tester.getSize(
+        find.bySemanticsIdentifier('plans-card-evening'),
+      );
+      expect(card.height, greaterThanOrEqualTo(48));
+      expect(card.width, greaterThanOrEqualTo(48));
+      final source = tester.getSize(find.bySemanticsIdentifier('plans-source'));
+      expect(source.height, greaterThanOrEqualTo(48));
+      expect(source.width, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
     });
   });
 

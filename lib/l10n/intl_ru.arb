@@ -576,6 +576,64 @@
   "lazyMythSweetsTitle": "Сладкое нужно полностью запретить",
   "lazyMythUltraProcessedEvidence": "В контролируемом эксперименте (Hall, Cell Metabolism 2019) на такой еде люди съедали около 500 ккал в день больше. Вывод не «запретить», а делать основой рациона минимально обработанные продукты, а остальное — осознанно и реже.",
   "lazyMythUltraProcessedTitle": "Ультрапереработанную еду есть нельзя совсем",
+  "lazyPlansAdd": "Взять в мои планы",
+  "lazyPlansBoredAction": "выпью стакан воды и на пять минут займусь чем-то другим",
+  "lazyPlansBoredSituation": "Хочется есть от скуки",
+  "lazyPlansBoredWhy": "Если это был не голод, желание часто проходит. Если голод — поем.",
+  "lazyPlansDeliveryAction": "добавлю к заказу салат или овощной гарнир",
+  "lazyPlansDeliverySituation": "Заказываю доставку",
+  "lazyPlansDeliveryWhy": "Овощи добавляют объём и сытость почти без калорий.",
+  "lazyPlansEveningAction": "сначала съем йогурт или фрукт, а сладкое — после, если всё ещё хочется",
+  "lazyPlansEveningSituation": "Вечером тянет на сладкое",
+  "lazyPlansEveningWhy": "Часть тяги — обычный голод. Сладкое остаётся разрешённым.",
+  "lazyPlansEvidence": "В метаанализе 23 исследований планы «если — то» заметно помогали добавлять в рацион полезное и слабее — убирать лишнее. Планы-запреты вида «то не буду есть…» в опытах тех же авторов давали обратный эффект, поэтому здесь только планы-замены.",
+  "lazyPlansFeastAction": "сначала положу на тарелку овощи и белок, остальное — потом",
+  "lazyPlansFeastSituation": "Иду на застолье",
+  "lazyPlansFeastWhy": "Порядок еды помогает наесться раньше, чем дойдёт до самого калорийного.",
+  "lazyPlansIntro": "Решение, принятое заранее, не требует силы воли в трудный момент. Выберите до трёх планов на свои трудные ситуации.",
+  "lazyPlansLimit": "Трёх планов достаточно. Снимите один, чтобы взять другой.",
+  "lazyPlansMineTitle": "Мои планы",
+  "lazyPlansOtherTitle": "Другие ситуации",
+  "lazyPlansOverateAction": "сегодня ем как обычно, без голодания и «отработки»",
+  "lazyPlansOverateSituation": "Вчера я переел",
+  "lazyPlansOverateWhy": "Наказание за переедание ведёт к следующему срыву. Один день тренд не меняет.",
+  "lazyPlansPlateauAction": "проверю напитки и шаги и подожду ещё неделю",
+  "lazyPlansPlateauSituation": "Вес стоит две недели",
+  "lazyPlansPlateauWhy": "Две недели без изменений — ещё не плато: вес колеблется из-за воды.",
+  "lazyPlansRemove": "Убрать из моих планов",
+  "lazyPlansSentence": "Если {situation} — {action}.",
+  "@lazyPlansSentence": {
+    "placeholders": {
+      "situation": {
+        "type": "String"
+      },
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyPlansSituationsTitle": "Ситуации",
+  "lazyPlansSkippedAction": "следующий съем в обычном размере и не торопясь",
+  "lazyPlansSkippedSituation": "Пропустил приём пищи",
+  "lazyPlansSkippedWhy": "Сильный голод толкает к перееданию — помогает привычная порция и медленный темп.",
+  "lazyPlansSource": "Adriaanse и др., Appetite, 2011",
+  "lazyPlansStressAction": "отмечу голод в «Я голоден?» и поставлю паузу на 10 минут",
+  "lazyPlansStressSituation": "Накрыл стресс и тянет к еде",
+  "lazyPlansStressWhy": "Пауза отделяет эмоцию от действия. Еда после неё не запрещена.",
+  "lazyPlansThen": "То {action}.",
+  "@lazyPlansThen": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyPlansTiredAction": "соберу тарелку из готового: творог или яйца, хлеб, замороженные овощи",
+  "lazyPlansTiredSituation": "Нет сил готовить",
+  "lazyPlansTiredWhy": "Запасной вариант на 5 минут надёжнее, чем доставка на голодную голову.",
+  "lazyPlansTreatAction": "возьму одну порцию и съем её сидя, не на ходу",
+  "lazyPlansTreatSituation": "На работе угощают",
+  "lazyPlansTreatWhy": "Так порцию легче заметить и получить от неё удовольствие.",
   "lazyPortionDisclaimer": "Схема тарелки — «Diabetes Plate» Американской диабетической ассоциации. Она создана для людей с диабетом, но ассоциация называет её полезной всем, кто хочет следить за порциями без подсчёта. Мерка рукой — бытовая прикидка, а не измерение: ладонь у всех разная, зато всегда с собой.",
   "lazyPortionExampleLazyParts": "Пельмени на четверть тарелки, к ним яйцо или творог и замороженные овощи из микроволновки.",
   "lazyPortionExampleLazyTitle": "Когда лень готовить",
