@@ -484,6 +484,41 @@
   "lazyWaistRiskHigh": "Талия заметно больше половины роста: риск для здоровья высокий. Стоит обсудить план с врачом.",
   "lazyWaistRiskIncreased": "Талия больше половины роста: риск для здоровья повышен. Ориентир — меньше половины роста.",
   "lazyWaistUnit": "см",
+  "lazyWeekSummaryCheckIns": "{count, plural, one{отметка голода} few{отметки голода} many{отметок голода} other{отметки голода}}",
+  "@lazyWeekSummaryCheckIns": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryDataHint": "Это данные, а не оценка: чем больше отметок, тем точнее подсказки.",
+  "lazyWeekSummaryEmptyHint": "Неделя только началась. Хватит одного маленького шага: фото еды или взвешивания.",
+  "lazyWeekSummaryHabitDays": "{count, plural, one{день привычки} few{дня привычки} many{дней привычки} other{дня привычки}}",
+  "@lazyWeekSummaryHabitDays": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryPhotos": "{count, plural, one{фото еды} few{фото еды} many{фото еды} other{фото еды}}",
+  "@lazyWeekSummaryPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryTitle": "Эта неделя",
+  "lazyWeekSummaryWeighIns": "{count, plural, one{взвешивание} few{взвешивания} many{взвешиваний} other{взвешивания}}",
+  "@lazyWeekSummaryWeighIns": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "lazyWeighReminderChannelDescription": "Ежедневное напоминание взвеситься утром",
   "lazyWeighReminderChannelName": "Напоминание о взвешивании",
   "lazyWeighReminderNotificationBody": "Утром после туалета, до еды. Одна цифра — и всё.",

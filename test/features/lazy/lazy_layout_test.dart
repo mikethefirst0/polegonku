@@ -35,6 +35,7 @@ Widget _lazyView({
   ValueChanged<String>? onPick,
   VoidCallback? onLogWeight,
   HabitState? habit,
+  WeekSummary? week,
   bool weighedToday = false,
 }) => Scaffold(
   body: LazyView(
@@ -64,9 +65,16 @@ Widget _lazyView({
               )
             : const HabitState()),
     photosToday: full ? 2 : 0,
-    week: full
-        ? const WeekSummary(weighIns: 3, photos: 5, checkIns: 2, habitDays: 2)
-        : const WeekSummary(),
+    week:
+        week ??
+        (full
+            ? const WeekSummary(
+                weighIns: 3,
+                photos: 5,
+                checkIns: 2,
+                habitDays: 2,
+              )
+            : const WeekSummary()),
     onQuickPhoto: onQuickPhoto ?? () {},
     onToggleHabitToday: onToggle ?? () {},
     onPickHabit: onPick ?? (_) {},
@@ -298,6 +306,158 @@ void main() {
     );
     expect(find.text('Дальше: белок в каждом приёме пищи'), findsOneWidget);
     expect(find.text('Next: protein at every meal'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('week summary speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('This week'), findsOneWidget);
+    expect(find.text('weigh-ins'), findsOneWidget);
+    expect(find.text('food photos'), findsOneWidget);
+    expect(find.text('hunger check-ins'), findsOneWidget);
+    expect(find.text('habit days'), findsOneWidget);
+    expect(
+      find.text(
+        'This is data, not a grade: the more check-ins, '
+        'the more accurate the hints.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Эта неделя'), findsNothing);
+    expect(find.text('взвешивания'), findsNothing);
+    expect(
+      find.text(
+        'Это данные, а не оценка: чем больше отметок, '
+        'тем точнее подсказки.',
+      ),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(
+      lazyApp(
+        locale: const Locale('en'),
+        home: _lazyView(
+          week: const WeekSummary(
+            weighIns: 1,
+            photos: 1,
+            checkIns: 1,
+            habitDays: 1,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('weigh-in'), findsOneWidget);
+    expect(find.text('food photo'), findsOneWidget);
+    expect(find.text('hunger check-in'), findsOneWidget);
+    expect(find.text('habit day'), findsOneWidget);
+
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'The week has just started. One small step is enough: '
+        'a food photo or a weigh-in.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Неделя только началась. Хватит одного маленького шага: '
+        'фото еды или взвешивания.',
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('week summary keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView()));
+    await tester.pumpAndSettle();
+    expect(find.text('Эта неделя'), findsOneWidget);
+    expect(find.text('взвешивания'), findsOneWidget);
+    expect(find.text('фото еды'), findsOneWidget);
+    expect(find.text('отметки голода'), findsOneWidget);
+    expect(find.text('дня привычки'), findsOneWidget);
+    expect(
+      find.text(
+        'Это данные, а не оценка: чем больше отметок, '
+        'тем точнее подсказки.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('This week'), findsNothing);
+    expect(find.text('weigh-ins'), findsNothing);
+    expect(
+      find.text(
+        'This is data, not a grade: the more check-ins, '
+        'the more accurate the hints.',
+      ),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(
+      lazyApp(
+        home: _lazyView(
+          week: const WeekSummary(
+            weighIns: 1,
+            photos: 1,
+            checkIns: 1,
+            habitDays: 1,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('взвешивание'), findsOneWidget);
+    expect(find.text('фото еды'), findsOneWidget);
+    expect(find.text('отметка голода'), findsOneWidget);
+    expect(find.text('день привычки'), findsOneWidget);
+
+    await tester.pumpWidget(
+      lazyApp(
+        home: _lazyView(
+          week: const WeekSummary(
+            weighIns: 5,
+            photos: 5,
+            checkIns: 5,
+            habitDays: 5,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('взвешиваний'), findsOneWidget);
+    expect(find.text('отметок голода'), findsOneWidget);
+    expect(find.text('дней привычки'), findsOneWidget);
+
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Неделя только началась. Хватит одного маленького шага: '
+        'фото еды или взвешивания.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'The week has just started. One small step is enough: '
+        'a food photo or a weigh-in.',
+      ),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 

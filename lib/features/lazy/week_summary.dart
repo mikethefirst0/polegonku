@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 /// Итоги текущей недели: только счётчики действий, без оценок и серий.
 class WeekSummary {
@@ -48,23 +49,28 @@ class WeekSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final stats = <(IconData, int, String)>[
       (
         Icons.monitor_weight_outlined,
         week.weighIns,
-        ruPlural(week.weighIns, 'взвешивание', 'взвешивания', 'взвешиваний'),
+        s.lazyWeekSummaryWeighIns(week.weighIns),
       ),
-      (Icons.photo_camera_outlined, week.photos, 'фото еды'),
+      (
+        Icons.photo_camera_outlined,
+        week.photos,
+        s.lazyWeekSummaryPhotos(week.photos),
+      ),
       (
         Icons.psychology_alt_outlined,
         week.checkIns,
-        '${ruPlural(week.checkIns, 'отметка', 'отметки', 'отметок')} голода',
+        s.lazyWeekSummaryCheckIns(week.checkIns),
       ),
       (
         Icons.flag_outlined,
         week.habitDays,
-        '${ruPlural(week.habitDays, 'день', 'дня', 'дней')} привычки',
+        s.lazyWeekSummaryHabitDays(week.habitDays),
       ),
     ];
     return Card(
@@ -73,7 +79,7 @@ class WeekSummaryCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Эта неделя', style: t.titleMedium),
+            Text(s.lazyWeekSummaryTitle, style: t.titleMedium),
             const SizedBox(height: 12),
             LayoutBuilder(
               builder: (context, c) {
@@ -96,8 +102,8 @@ class WeekSummaryCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               week.isEmpty
-                  ? 'Неделя только началась. Хватит одного маленького шага: фото еды или взвешивания.'
-                  : 'Это данные, а не оценка: чем больше отметок, тем точнее подсказки.',
+                  ? s.lazyWeekSummaryEmptyHint
+                  : s.lazyWeekSummaryDataHint,
               style: t.bodySmall,
             ),
           ],

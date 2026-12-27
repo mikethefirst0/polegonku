@@ -625,6 +625,41 @@
   "lazyWaistRiskHigh": "Your waist is well above half your height: health risk is high. It is worth discussing a plan with a doctor.",
   "lazyWaistRiskIncreased": "Your waist is more than half your height: health risk is increased. Aim for less than half your height.",
   "lazyWaistUnit": "cm",
+  "lazyWeekSummaryCheckIns": "{count, plural, one{hunger check-in} other{hunger check-ins}}",
+  "@lazyWeekSummaryCheckIns": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryDataHint": "This is data, not a grade: the more check-ins, the more accurate the hints.",
+  "lazyWeekSummaryEmptyHint": "The week has just started. One small step is enough: a food photo or a weigh-in.",
+  "lazyWeekSummaryHabitDays": "{count, plural, one{habit day} other{habit days}}",
+  "@lazyWeekSummaryHabitDays": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryPhotos": "{count, plural, one{food photo} other{food photos}}",
+  "@lazyWeekSummaryPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryTitle": "This week",
+  "lazyWeekSummaryWeighIns": "{count, plural, one{weigh-in} other{weigh-ins}}",
+  "@lazyWeekSummaryWeighIns": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "lazyWeighReminderChannelDescription": "Daily morning weigh-in reminder",
   "lazyWeighReminderChannelName": "Weigh-in reminder",
   "lazyWeighReminderNotificationBody": "In the morning, after using the toilet and before eating. One number is all it takes.",
