@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
 import 'package:opennutritracker/features/lazy/steps_health.dart';
 
+import 'l10n_harness.dart';
+
 class _FakeStepsHealth implements StepsHealth {
   @override
   final bool isSupported;
@@ -48,9 +50,11 @@ Future<void> _pumpPage(
   WidgetTester tester,
   _FakeStepsHealth fake, {
   double textScale = 1,
+  Locale locale = const Locale('ru'),
 }) async {
   await tester.pumpWidget(
-    MaterialApp(
+    lazyApp(
+      locale: locale,
       theme: ThemeData(useMaterial3: true),
       home: MediaQuery.withClampedTextScaling(
         minScaleFactor: textScale,
@@ -259,6 +263,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('23456 шагов'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('english locale shows english copy and plural forms', (
+    tester,
+  ) async {
+    final fake = _FakeStepsHealth(
+      days: [
+        (day: DateTime(2026, 12, 21), steps: 1000),
+        (day: DateTime(2026, 12, 27), steps: 234),
+      ],
+    );
+    await _pumpPage(tester, fake, locale: const Locale('en'));
+
+    expect(find.text('Easy movement'), findsOneWidget);
+    expect(find.text('Remind me to move'), findsOneWidget);
+    expect(find.text('Show steps'), findsOneWidget);
+
+    await tester.tap(find.text('Show steps'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('This week'), findsOneWidget);
+    expect(find.text('234 steps'), findsOneWidget);
+    expect(find.text('1234 steps'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

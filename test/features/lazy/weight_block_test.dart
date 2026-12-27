@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
 import 'package:opennutritracker/features/lazy/weight_health.dart';
 
+import 'l10n_harness.dart';
+
 class _FakeWeightHealth implements WeightHealth {
   @override
   final bool isSupported;
@@ -48,9 +50,11 @@ Future<void> _pumpPage(
   _FakeWeightHealth fake, {
   double textScale = 1,
   Future<void> Function(DateTime day, double kilograms)? saveWeight,
+  Locale locale = const Locale('ru'),
 }) async {
   await tester.pumpWidget(
-    MaterialApp(
+    lazyApp(
+      locale: locale,
       theme: ThemeData(useMaterial3: true),
       home: MediaQuery.withClampedTextScaling(
         minScaleFactor: textScale,
@@ -310,6 +314,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Вес записан в дневник.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('english locale shows english copy and date format', (
+    tester,
+  ) async {
+    final fake = _FakeWeightHealth(latest: _weight);
+    await _pumpPage(tester, fake, locale: const Locale('en'));
+
+    expect(find.text('Easy movement'), findsOneWidget);
+    expect(find.text('Show weight'), findsOneWidget);
+
+    await tester.tap(find.text('Show weight'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('85.4 kg'), findsOneWidget);
+    expect(find.text('Last weigh-in: 12/26/2026'), findsOneWidget);
+    expect(find.text('Save weight'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

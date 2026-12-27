@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/notification_service.dart';
 import 'package:opennutritracker/features/lazy/lazy_store.dart';
@@ -7,6 +8,7 @@ import 'package:opennutritracker/features/lazy/steps.dart';
 import 'package:opennutritracker/features/lazy/steps_health.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
 import 'package:opennutritracker/features/lazy/weight_health.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 /// Микроактивности (NEAT) для сидячей работы и жизни дома.
 class MicroActivity {
@@ -16,52 +18,62 @@ class MicroActivity {
   const MicroActivity(this.title, this.how, this.where);
 }
 
-const microActivities = <MicroActivity>[
+String _num(String locale, double value, int digits) =>
+    NumberFormat.decimalPatternDigits(
+      locale: locale,
+      decimalDigits: digits,
+    ).format(value);
+
+List<MicroActivity> microActivities(S s) => [
   MicroActivity(
-    'Встать и пройтись 2 минуты',
-    'Каждые 30–45 минут сидения',
-    'работа, дом',
+    s.lazyMovementStandTitle,
+    s.lazyMovementStandHow,
+    s.lazyMovementStandWhere,
   ),
   MicroActivity(
-    'Ходить во время звонков',
-    'Любой разговор без камеры — на ногах',
-    'дом',
+    s.lazyMovementCallsTitle,
+    s.lazyMovementCallsHow,
+    s.lazyMovementCallsWhere,
   ),
   MicroActivity(
-    '10 минут прогулки после еды',
-    'Хотя бы по квартире: снижает пик сахара после еды',
-    'дом, улица',
-  ),
-  MicroActivity('20 приседаний', '«Перекус движением» 3–5 раз в день', 'везде'),
-  MicroActivity(
-    'Лестница 1–2 пролёта',
-    'Вместо лифта хотя бы часть пути',
-    'подъезд, офис',
+    s.lazyMovementPostMealTitle,
+    s.lazyMovementPostMealHow,
+    s.lazyMovementPostMealWhere,
   ),
   MicroActivity(
-    'Стоя 15 минут в час',
-    'Подставка под ноутбук или кухонная столешница',
-    'работа',
+    s.lazyMovementSquatsTitle,
+    s.lazyMovementSquatsHow,
+    s.lazyMovementSquatsWhere,
   ),
   MicroActivity(
-    'Упражнения сидя',
-    'Подъёмы прямых ног, сжатия ягодиц, разгибания рук с бутылкой воды',
-    'за столом, у телевизора',
+    s.lazyMovementStairsTitle,
+    s.lazyMovementStairsHow,
+    s.lazyMovementStairsWhere,
   ),
   MicroActivity(
-    'Аудиокнига только на ходу',
-    'Привяжите любимое удовольствие к ходьбе',
-    'улица, квартира',
+    s.lazyMovementStandingTitle,
+    s.lazyMovementStandingHow,
+    s.lazyMovementStandingWhere,
   ),
   MicroActivity(
-    'Уборка под музыку',
-    '3 песни в бодром темпе ≈ 10 минут',
-    'дом',
+    s.lazyMovementDeskTitle,
+    s.lazyMovementDeskHow,
+    s.lazyMovementDeskWhere,
   ),
   MicroActivity(
-    '+1000 шагов к своей норме',
-    'Повышайте цель раз в 2 недели, не раньше',
-    'везде',
+    s.lazyMovementAudiobookTitle,
+    s.lazyMovementAudiobookHow,
+    s.lazyMovementAudiobookWhere,
+  ),
+  MicroActivity(
+    s.lazyMovementCleaningTitle,
+    s.lazyMovementCleaningHow,
+    s.lazyMovementCleaningWhere,
+  ),
+  MicroActivity(
+    s.lazyMovementGoalStepsTitle,
+    s.lazyMovementGoalStepsHow,
+    s.lazyMovementGoalStepsWhere,
   ),
 ];
 
@@ -73,8 +85,9 @@ List<int> moveReminderHours(int start, int end, int every) {
 }
 
 /// Текст напоминания: каждый час — другая микроактивность.
-String moveReminderBody(int hour) {
-  final a = microActivities[hour % microActivities.length];
+String moveReminderBody(S s, int hour) {
+  final list = microActivities(s);
+  final a = list[hour % list.length];
   return '${a.title}. ${a.how}.';
 }
 
@@ -145,17 +158,18 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
   }
 
   Future<void> _apply({bool? enabled, int? start, int? end, int? every}) async {
+    final s = S.of(context);
     final on = enabled ?? _enabled;
-    var s = start ?? _start;
-    var e = end ?? _end;
-    if (s > e) {
+    var from = start ?? _start;
+    var to = end ?? _end;
+    if (from > to) {
       if (start != null) {
-        e = s;
+        to = from;
       } else {
-        s = e;
+        from = to;
       }
     }
-    final ev = every ?? _every;
+    final step = every ?? _every;
     setState(() => _busy = true);
     var applied = on;
     try {
@@ -164,33 +178,33 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
         final granted = await service.requestPermission();
         if (granted) {
           await service.scheduleMoveReminders(
-            hours: moveReminderHours(s, e, ev),
-            title: 'Пора размяться',
-            bodyFor: moveReminderBody,
-            channelName: 'Напоминания размяться',
-            channelDescription:
-                'Короткие напоминания встать и подвигаться в течение дня',
+            hours: moveReminderHours(from, to, step),
+            title: s.lazyMovementNotificationTitle,
+            bodyFor: (hour) => moveReminderBody(s, hour),
+            channelName: s.lazyMovementChannelName,
+            channelDescription: s.lazyMovementChannelDescription,
           );
         } else {
           applied = false;
-          _toast('Уведомления запрещены. Разрешите их в настройках телефона.');
+          _toast(s.lazyMeasurementsNotificationsDenied);
         }
       } else {
         await service.cancelMoveReminders();
       }
     } catch (_) {
       applied = false;
-      _toast('Не удалось настроить напоминания.');
+      _toast(s.lazyMovementReminderFailed);
     }
     await LazyStore.update(
-      (d) => d['move'] = {'on': applied, 'start': s, 'end': e, 'every': ev},
+      (d) =>
+          d['move'] = {'on': applied, 'start': from, 'end': to, 'every': step},
     );
     if (!mounted) return;
     setState(() {
       _enabled = applied;
-      _start = s;
-      _end = e;
-      _every = ev;
+      _start = from;
+      _end = to;
+      _every = step;
       _busy = false;
     });
   }
@@ -320,6 +334,7 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
   Future<void> _storeLatestWeight() async {
     final latest = _latestWeight;
     if (latest == null || _weightSaving || _weightSaved) return;
+    final s = S.of(context);
     setState(() => _weightSaving = true);
     var saved = false;
     try {
@@ -333,10 +348,15 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
       _weightSaving = false;
       _weightSaved = saved;
     });
-    _toast(saved ? 'Вес записан.' : 'Не удалось записать вес.');
+    _toast(
+      saved
+          ? s.lazyMovementWeightSavedToast
+          : s.lazyMovementWeightSaveFailedToast,
+    );
   }
 
   Widget _weightCard(BuildContext context) {
+    final s = S.of(context);
     final theme = Theme.of(context);
     return Card(
       key: const ValueKey('weight-card'),
@@ -354,7 +374,7 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Вес',
+                    s.lazyMovementWeightTitle,
                     style: theme.textTheme.titleMedium,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -363,66 +383,64 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
               ],
             ),
             const SizedBox(height: 8),
-            ..._weightContent(theme),
+            ..._weightContent(theme, s),
           ],
         ),
       ),
     );
   }
 
-  List<Widget> _weightContent(ThemeData theme) {
+  List<Widget> _weightContent(ThemeData theme, S s) {
     if (_weightLoading) {
-      return const [
+      return [
         Row(
           children: [
-            SizedBox(
+            const SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
-            SizedBox(width: 12),
-            Expanded(child: Text('Читаем вес…')),
+            const SizedBox(width: 12),
+            Expanded(child: Text(s.lazyMovementWeightLoading)),
           ],
         ),
       ];
     }
     if (_weightDenied) {
       return [
-        const Text('Доступ к весу не выдан. Можно разрешить его позже.'),
+        Text(s.lazyMovementWeightDenied),
         const SizedBox(height: 8),
         Semantics(
           identifier: 'movement-weight-allow',
           child: OutlinedButton(
             onPressed: _loadWeight,
-            child: const Text('Разрешить'),
+            child: Text(s.lazyMovementAllow),
           ),
         ),
       ];
     }
     if (_weightUnavailable) {
       return [
-        const Text(
-          'Вес сейчас недоступен: Health Connect не найден или не поддерживается.',
-        ),
+        Text(s.lazyMovementWeightUnavailable),
         const SizedBox(height: 8),
         Semantics(
           identifier: 'movement-weight-retry',
           child: OutlinedButton(
             onPressed: _loadWeight,
-            child: const Text('Повторить'),
+            child: Text(s.lazyMovementRetry),
           ),
         ),
       ];
     }
     if (_weightFailed) {
       return [
-        const Text('Не удалось прочитать вес. Попробуйте ещё раз позже.'),
+        Text(s.lazyMovementWeightFailed),
         const SizedBox(height: 8),
         Semantics(
           identifier: 'movement-weight-retry',
           child: OutlinedButton(
             onPressed: _loadWeight,
-            child: const Text('Повторить'),
+            child: Text(s.lazyMovementRetry),
           ),
         ),
       ];
@@ -430,7 +448,7 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
     if (!_weightLoaded) {
       return [
         Text(
-          'Покажем последний вес из Health Connect. Доступ спросим только по кнопке.',
+          s.lazyMovementWeightIntro,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -440,7 +458,7 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
           identifier: 'movement-weight-show',
           child: FilledButton.tonal(
             onPressed: _loadWeight,
-            child: const Text('Показать вес'),
+            child: Text(s.lazyMovementWeightShow),
           ),
         ),
       ];
@@ -449,10 +467,10 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
     final latest = _latestWeight;
     if (latest == null) {
       return [
-        const Text('Пока нет данных о весе.'),
+        Text(s.lazyMovementWeightEmpty),
         const SizedBox(height: 4),
         Text(
-          'Так бывает, если умные весы ещё не передают вес в Health Connect.',
+          s.lazyMovementWeightEmptyHint,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -463,21 +481,21 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
           child: TextButton.icon(
             onPressed: _loadWeight,
             icon: const Icon(Icons.refresh),
-            label: const Text('Обновить'),
+            label: Text(s.lazyMovementRefresh),
           ),
         ),
       ];
     }
 
-    final kg = '${latest.kilograms.toStringAsFixed(1).replaceAll('.', ',')} кг';
-    final day = latest.time.day.toString().padLeft(2, '0');
-    final month = latest.time.month.toString().padLeft(2, '0');
-    final date = '$day.$month.${latest.time.year}';
+    final kg = s.lazyTrendKg(_num(s.localeName, latest.kilograms, 1));
+    final date = MaterialLocalizations.of(
+      context,
+    ).formatCompactDate(latest.time);
     return [
       Text(kg, style: theme.textTheme.headlineSmall),
       const SizedBox(height: 2),
       Text(
-        'Последнее взвешивание: $date',
+        s.lazyMovementWeightLastWeigh(date),
         style: theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),
@@ -492,7 +510,7 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
               color: theme.colorScheme.primary,
             ),
             const SizedBox(width: 8),
-            const Expanded(child: Text('Вес записан в дневник.')),
+            Expanded(child: Text(s.lazyMovementWeightSaved)),
           ],
         )
       else
@@ -500,7 +518,11 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
           identifier: 'movement-weight-save',
           child: FilledButton.tonal(
             onPressed: _weightSaving ? null : _storeLatestWeight,
-            child: Text(_weightSaving ? 'Записываем…' : 'Записать вес'),
+            child: Text(
+              _weightSaving
+                  ? s.lazyMovementWeightSaving
+                  : s.lazyMovementWeightSave,
+            ),
           ),
         ),
       const SizedBox(height: 4),
@@ -509,13 +531,14 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
         child: TextButton.icon(
           onPressed: _loadWeight,
           icon: const Icon(Icons.refresh),
-          label: const Text('Обновить'),
+          label: Text(s.lazyMovementRefresh),
         ),
       ),
     ];
   }
 
   Widget _stepsCard(BuildContext context) {
+    final s = S.of(context);
     final theme = Theme.of(context);
     return Card(
       key: const ValueKey('steps-card'),
@@ -529,71 +552,72 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
                 Icon(Icons.directions_walk, color: theme.colorScheme.primary),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('Шаги', style: theme.textTheme.titleMedium),
+                  child: Text(
+                    s.lazyMovementStepsTitle,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            ..._stepsContent(theme),
+            ..._stepsContent(theme, s),
           ],
         ),
       ),
     );
   }
 
-  List<Widget> _stepsContent(ThemeData theme) {
+  List<Widget> _stepsContent(ThemeData theme, S s) {
     if (_stepsLoading) {
-      return const [
+      return [
         Row(
           children: [
-            SizedBox(
+            const SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
-            SizedBox(width: 12),
-            Expanded(child: Text('Читаем шаги…')),
+            const SizedBox(width: 12),
+            Expanded(child: Text(s.lazyMovementStepsLoading)),
           ],
         ),
       ];
     }
     if (_stepsDenied) {
       return [
-        const Text('Доступ к шагам не выдан. Можно разрешить его позже.'),
+        Text(s.lazyMovementStepsDenied),
         const SizedBox(height: 8),
         Semantics(
           identifier: 'movement-steps-allow',
           child: OutlinedButton(
             onPressed: _loadSteps,
-            child: const Text('Разрешить'),
+            child: Text(s.lazyMovementAllow),
           ),
         ),
       ];
     }
     if (_stepsUnavailable) {
       return [
-        const Text(
-          'Шаги сейчас недоступны: Health Connect не найден или не поддерживается.',
-        ),
+        Text(s.lazyMovementStepsUnavailable),
         const SizedBox(height: 8),
         Semantics(
           identifier: 'movement-steps-retry',
           child: OutlinedButton(
             onPressed: _loadSteps,
-            child: const Text('Повторить'),
+            child: Text(s.lazyMovementRetry),
           ),
         ),
       ];
     }
     if (_stepsFailed) {
       return [
-        const Text('Не удалось прочитать шаги. Попробуйте ещё раз позже.'),
+        Text(s.lazyMovementStepsFailed),
         const SizedBox(height: 8),
         Semantics(
           identifier: 'movement-steps-retry',
           child: OutlinedButton(
             onPressed: _loadSteps,
-            child: const Text('Повторить'),
+            child: Text(s.lazyMovementRetry),
           ),
         ),
       ];
@@ -601,7 +625,7 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
     if (!_stepsLoaded) {
       return [
         Text(
-          'Покажем шаги из Health Connect. Доступ спросим только по кнопке.',
+          s.lazyMovementStepsIntro,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -611,7 +635,7 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
           identifier: 'movement-steps-show',
           child: FilledButton.tonal(
             onPressed: _loadSteps,
-            child: const Text('Показать шаги'),
+            child: Text(s.lazyMovementStepsShow),
           ),
         ),
       ];
@@ -622,11 +646,10 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
     final week = stepsThisWeek(_stepDays, now: now);
     if (today == 0 && week == 0) {
       return [
-        const Text('Пока нет данных о шагах.'),
+        Text(s.lazyMovementStepsEmpty),
         const SizedBox(height: 4),
         Text(
-          'Так бывает, если Health Connect пока не получает шаги с телефона, '
-          'часов или приложения-шагомера.',
+          s.lazyMovementStepsEmptyHint,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -637,7 +660,7 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
           child: TextButton.icon(
             onPressed: _loadSteps,
             icon: const Icon(Icons.refresh),
-            label: const Text('Обновить'),
+            label: Text(s.lazyMovementRefresh),
           ),
         ),
       ];
@@ -647,8 +670,8 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
         spacing: 24,
         runSpacing: 12,
         children: [
-          _StepCount(label: 'Сегодня', value: today),
-          _StepCount(label: 'За неделю', value: week),
+          _StepCount(label: s.lazyMovementStepsToday, value: today),
+          _StepCount(label: s.lazyMovementStepsWeek, value: week),
         ],
       ),
       const SizedBox(height: 4),
@@ -657,7 +680,7 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
         child: TextButton.icon(
           onPressed: _loadSteps,
           icon: const Icon(Icons.refresh),
-          label: const Text('Обновить'),
+          label: Text(s.lazyMovementRefresh),
         ),
       ),
     ];
@@ -665,9 +688,10 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final count = moveReminderHours(_start, _end, _every).length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Движение без усилий')),
+      appBar: AppBar(title: Text(s.lazyMovementTitle)),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -678,11 +702,11 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
               children: [
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_active_outlined),
-                  title: const Text('Напоминать размяться'),
+                  title: Text(s.lazyMovementReminderSwitch),
                   subtitle: Text(
                     _enabled
-                        ? '$count в день, с $_start:00 до $_end:00'
-                        : 'Тихое уведомление с идеей на 1–2 минуты',
+                        ? s.lazyMovementReminderSummary(count, _start, _end)
+                        : s.lazyMovementReminderQuiet,
                   ),
                   value: _enabled,
                   onChanged: _busy ? null : (v) => _apply(enabled: v),
@@ -695,26 +719,37 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
                       runSpacing: 8,
                       children: [
                         _HourMenu(
-                          label: 'С',
+                          id: 'from',
+                          label: s.lazyMovementFrom,
                           value: _start,
                           onChanged: _busy ? null : (v) => _apply(start: v),
                         ),
                         _HourMenu(
-                          label: 'До',
+                          id: 'to',
+                          label: s.lazyMovementTo,
                           value: _end,
                           onChanged: _busy ? null : (v) => _apply(end: v),
                         ),
                         DropdownMenu<int>(
                           width: 150,
-                          label: const Text('Как часто'),
+                          label: Text(s.lazyMovementEveryLabel),
                           initialSelection: _every,
                           enabled: !_busy,
                           onSelected: (v) =>
                               v == null ? null : _apply(every: v),
-                          dropdownMenuEntries: const [
-                            DropdownMenuEntry(value: 1, label: 'каждый час'),
-                            DropdownMenuEntry(value: 2, label: 'раз в 2 часа'),
-                            DropdownMenuEntry(value: 3, label: 'раз в 3 часа'),
+                          dropdownMenuEntries: [
+                            DropdownMenuEntry(
+                              value: 1,
+                              label: s.lazyMovementEveryHour,
+                            ),
+                            DropdownMenuEntry(
+                              value: 2,
+                              label: s.lazyMovementEvery2Hours,
+                            ),
+                            DropdownMenuEntry(
+                              value: 3,
+                              label: s.lazyMovementEvery3Hours,
+                            ),
                           ],
                         ),
                       ],
@@ -723,14 +758,11 @@ class _MicroActivitiesPageState extends State<MicroActivitiesPage> {
               ],
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(4, 12, 4, 4),
-            child: Text(
-              'Бытовая активность (NEAT) у разных людей отличается на сотни ккал в день. '
-              'Для сидячего образа жизни это главный рычаг: выберите одну привычку на неделю.',
-            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+            child: Text(s.lazyMovementIntro),
           ),
-          for (final a in microActivities)
+          for (final a in microActivities(s))
             Card(
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
@@ -753,8 +785,9 @@ class _StepCount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final theme = Theme.of(context);
-    final count = '$value ${ruPlural(value, 'шаг', 'шага', 'шагов')}';
+    final count = s.lazyMovementStepsCount(value);
     return Semantics(
       label: '$label: $count',
       child: ExcludeSemantics(
@@ -778,10 +811,12 @@ class _StepCount extends StatelessWidget {
 }
 
 class _HourMenu extends StatelessWidget {
+  final String id;
   final String label;
   final int value;
   final ValueChanged<int>? onChanged;
   const _HourMenu({
+    required this.id,
     required this.label,
     required this.value,
     required this.onChanged,
@@ -790,7 +825,7 @@ class _HourMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownMenu<int>(
-      key: ValueKey('$label$value'),
+      key: ValueKey('$id$value'),
       width: 110,
       label: Text(label),
       initialSelection: value,

@@ -432,6 +432,108 @@
   "lazyMeasurementsSaveLabel": "Сохранить",
   "lazyMeasurementsTimeLabel": "Время",
   "lazyMeasurementsTitle": "Замеры",
+  "lazyMovementAllow": "Разрешить",
+  "lazyMovementAudiobookHow": "Привяжите любимое удовольствие к ходьбе",
+  "lazyMovementAudiobookTitle": "Аудиокнига только на ходу",
+  "lazyMovementAudiobookWhere": "улица, квартира",
+  "lazyMovementCallsHow": "Любой разговор без камеры — на ногах",
+  "lazyMovementCallsTitle": "Ходить во время звонков",
+  "lazyMovementCallsWhere": "дом",
+  "lazyMovementChannelDescription": "Короткие напоминания встать и подвигаться в течение дня",
+  "lazyMovementChannelName": "Напоминания размяться",
+  "lazyMovementCleaningHow": "3 песни в бодром темпе ≈ 10 минут",
+  "lazyMovementCleaningTitle": "Уборка под музыку",
+  "lazyMovementCleaningWhere": "дом",
+  "lazyMovementDeskHow": "Подъёмы прямых ног, сжатия ягодиц, разгибания рук с бутылкой воды",
+  "lazyMovementDeskTitle": "Упражнения сидя",
+  "lazyMovementDeskWhere": "за столом, у телевизора",
+  "lazyMovementEvery2Hours": "раз в 2 часа",
+  "lazyMovementEvery3Hours": "раз в 3 часа",
+  "lazyMovementEveryHour": "каждый час",
+  "lazyMovementEveryLabel": "Как часто",
+  "lazyMovementFrom": "С",
+  "lazyMovementGoalStepsHow": "Повышайте цель раз в 2 недели, не раньше",
+  "lazyMovementGoalStepsTitle": "+1000 шагов к своей норме",
+  "lazyMovementGoalStepsWhere": "везде",
+  "lazyMovementIntro": "Бытовая активность (NEAT) у разных людей отличается на сотни ккал в день. Для сидячего образа жизни это главный рычаг: выберите одну привычку на неделю.",
+  "lazyMovementNotificationTitle": "Пора размяться",
+  "lazyMovementPostMealHow": "Хотя бы по квартире: снижает пик сахара после еды",
+  "lazyMovementPostMealTitle": "10 минут прогулки после еды",
+  "lazyMovementPostMealWhere": "дом, улица",
+  "lazyMovementRefresh": "Обновить",
+  "lazyMovementReminderFailed": "Не удалось настроить напоминания.",
+  "lazyMovementReminderQuiet": "Тихое уведомление с идеей на 1–2 минуты",
+  "lazyMovementReminderSummary": "{count} в день, с {start}:00 до {end}:00",
+  "@lazyMovementReminderSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyMovementReminderSwitch": "Напоминать размяться",
+  "lazyMovementRetry": "Повторить",
+  "lazyMovementSquatsHow": "«Перекус движением» 3–5 раз в день",
+  "lazyMovementSquatsTitle": "20 приседаний",
+  "lazyMovementSquatsWhere": "везде",
+  "lazyMovementStairsHow": "Вместо лифта хотя бы часть пути",
+  "lazyMovementStairsTitle": "Лестница 1–2 пролёта",
+  "lazyMovementStairsWhere": "подъезд, офис",
+  "lazyMovementStandHow": "Каждые 30–45 минут сидения",
+  "lazyMovementStandTitle": "Встать и пройтись 2 минуты",
+  "lazyMovementStandWhere": "работа, дом",
+  "lazyMovementStandingHow": "Подставка под ноутбук или кухонная столешница",
+  "lazyMovementStandingTitle": "Стоя 15 минут в час",
+  "lazyMovementStandingWhere": "работа",
+  "lazyMovementStepsCount": "{count, plural, one{{count} шаг} few{{count} шага} many{{count} шагов} other{{count} шага}}",
+  "@lazyMovementStepsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyMovementStepsDenied": "Доступ к шагам не выдан. Можно разрешить его позже.",
+  "lazyMovementStepsEmpty": "Пока нет данных о шагах.",
+  "lazyMovementStepsEmptyHint": "Так бывает, если Health Connect пока не получает шаги с телефона, часов или приложения-шагомера.",
+  "lazyMovementStepsFailed": "Не удалось прочитать шаги. Попробуйте ещё раз позже.",
+  "lazyMovementStepsIntro": "Покажем шаги из Health Connect. Доступ спросим только по кнопке.",
+  "lazyMovementStepsLoading": "Читаем шаги…",
+  "lazyMovementStepsShow": "Показать шаги",
+  "lazyMovementStepsTitle": "Шаги",
+  "lazyMovementStepsToday": "Сегодня",
+  "lazyMovementStepsUnavailable": "Шаги сейчас недоступны: Health Connect не найден или не поддерживается.",
+  "lazyMovementStepsWeek": "За неделю",
+  "lazyMovementTitle": "Движение без усилий",
+  "lazyMovementTo": "До",
+  "lazyMovementWeightDenied": "Доступ к весу не выдан. Можно разрешить его позже.",
+  "lazyMovementWeightEmpty": "Пока нет данных о весе.",
+  "lazyMovementWeightEmptyHint": "Так бывает, если умные весы ещё не передают вес в Health Connect.",
+  "lazyMovementWeightFailed": "Не удалось прочитать вес. Попробуйте ещё раз позже.",
+  "lazyMovementWeightIntro": "Покажем последний вес из Health Connect. Доступ спросим только по кнопке.",
+  "lazyMovementWeightLastWeigh": "Последнее взвешивание: {date}",
+  "@lazyMovementWeightLastWeigh": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMovementWeightLoading": "Читаем вес…",
+  "lazyMovementWeightSave": "Записать вес",
+  "lazyMovementWeightSaveFailedToast": "Не удалось записать вес.",
+  "lazyMovementWeightSaved": "Вес записан в дневник.",
+  "lazyMovementWeightSavedToast": "Вес записан.",
+  "lazyMovementWeightSaving": "Записываем…",
+  "lazyMovementWeightShow": "Показать вес",
+  "lazyMovementWeightTitle": "Вес",
+  "lazyMovementWeightUnavailable": "Вес сейчас недоступен: Health Connect не найден или не поддерживается.",
   "lazyMythAfterSixEvidence": "Вес определяется суммарным балансом калорий за дни и недели. Поздний ужин сам по себе не «откладывается в жир»; проблема бывает в том, что вечером легче переесть. Удобный режим важнее часов на циферблате.",
   "lazyMythAfterSixTitle": "Есть после шести — гарантированно толстеть",
   "lazyMythAllCardsTitle": "Все карточки",

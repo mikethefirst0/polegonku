@@ -591,6 +591,108 @@
   "lazyMeasurementsSaveLabel": "Save",
   "lazyMeasurementsTimeLabel": "Time",
   "lazyMeasurementsTitle": "Measurements",
+  "lazyMovementAllow": "Allow",
+  "lazyMovementAudiobookHow": "Link a favourite pleasure to walking",
+  "lazyMovementAudiobookTitle": "Audiobooks only while walking",
+  "lazyMovementAudiobookWhere": "outdoors, at home",
+  "lazyMovementCallsHow": "Any call without video — on your feet",
+  "lazyMovementCallsTitle": "Walk during phone calls",
+  "lazyMovementCallsWhere": "home",
+  "lazyMovementChannelDescription": "Short reminders to stand up and move during the day",
+  "lazyMovementChannelName": "Move reminders",
+  "lazyMovementCleaningHow": "3 upbeat songs ≈ 10 minutes",
+  "lazyMovementCleaningTitle": "Cleaning to music",
+  "lazyMovementCleaningWhere": "home",
+  "lazyMovementDeskHow": "Straight-leg raises, glute squeezes, arm extensions with a water bottle",
+  "lazyMovementDeskTitle": "Chair exercises",
+  "lazyMovementDeskWhere": "at your desk, watching TV",
+  "lazyMovementEvery2Hours": "every 2 hours",
+  "lazyMovementEvery3Hours": "every 3 hours",
+  "lazyMovementEveryHour": "every hour",
+  "lazyMovementEveryLabel": "How often",
+  "lazyMovementFrom": "From",
+  "lazyMovementGoalStepsHow": "Raise the goal once every 2 weeks, no sooner",
+  "lazyMovementGoalStepsTitle": "+1000 steps towards your goal",
+  "lazyMovementGoalStepsWhere": "anywhere",
+  "lazyMovementIntro": "Everyday activity (NEAT) differs by hundreds of kcal a day between people. For a sitting lifestyle it is the main lever: pick one habit for the week.",
+  "lazyMovementNotificationTitle": "Time to move",
+  "lazyMovementPostMealHow": "Even around the flat: it lowers the post-meal sugar spike",
+  "lazyMovementPostMealTitle": "A 10-minute walk after a meal",
+  "lazyMovementPostMealWhere": "home, outdoors",
+  "lazyMovementRefresh": "Refresh",
+  "lazyMovementReminderFailed": "Could not set up the reminders.",
+  "lazyMovementReminderQuiet": "A quiet notification with a 1–2 minute idea",
+  "lazyMovementReminderSummary": "{count} a day, from {start}:00 to {end}:00",
+  "@lazyMovementReminderSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyMovementReminderSwitch": "Remind me to move",
+  "lazyMovementRetry": "Try again",
+  "lazyMovementSquatsHow": "A movement snack 3–5 times a day",
+  "lazyMovementSquatsTitle": "20 squats",
+  "lazyMovementSquatsWhere": "anywhere",
+  "lazyMovementStairsHow": "Instead of the lift, at least part of the way",
+  "lazyMovementStairsTitle": "1–2 flights of stairs",
+  "lazyMovementStairsWhere": "stairwell, office",
+  "lazyMovementStandHow": "Every 30–45 minutes of sitting",
+  "lazyMovementStandTitle": "Stand up and walk for 2 minutes",
+  "lazyMovementStandWhere": "work, home",
+  "lazyMovementStandingHow": "A laptop stand or the kitchen counter",
+  "lazyMovementStandingTitle": "Stand for 15 minutes every hour",
+  "lazyMovementStandingWhere": "work",
+  "lazyMovementStepsCount": "{count, plural, one{{count} step} other{{count} steps}}",
+  "@lazyMovementStepsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyMovementStepsDenied": "Steps access was not granted. You can allow it later.",
+  "lazyMovementStepsEmpty": "No step data yet.",
+  "lazyMovementStepsEmptyHint": "This happens when Health Connect does not receive steps from your phone, watch or step-counter app yet.",
+  "lazyMovementStepsFailed": "Could not read steps. Try again later.",
+  "lazyMovementStepsIntro": "We will show steps from Health Connect. We ask for access only when you tap the button.",
+  "lazyMovementStepsLoading": "Reading steps…",
+  "lazyMovementStepsShow": "Show steps",
+  "lazyMovementStepsTitle": "Steps",
+  "lazyMovementStepsToday": "Today",
+  "lazyMovementStepsUnavailable": "Steps are not available right now: Health Connect is missing or not supported.",
+  "lazyMovementStepsWeek": "This week",
+  "lazyMovementTitle": "Easy movement",
+  "lazyMovementTo": "To",
+  "lazyMovementWeightDenied": "Weight access was not granted. You can allow it later.",
+  "lazyMovementWeightEmpty": "No weight data yet.",
+  "lazyMovementWeightEmptyHint": "This happens when smart scales do not send weight to Health Connect yet.",
+  "lazyMovementWeightFailed": "Could not read weight. Try again later.",
+  "lazyMovementWeightIntro": "We will show the latest weight from Health Connect. We ask for access only when you tap the button.",
+  "lazyMovementWeightLastWeigh": "Last weigh-in: {date}",
+  "@lazyMovementWeightLastWeigh": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMovementWeightLoading": "Reading weight…",
+  "lazyMovementWeightSave": "Save weight",
+  "lazyMovementWeightSaveFailedToast": "Could not save weight.",
+  "lazyMovementWeightSaved": "Weight saved to the diary.",
+  "lazyMovementWeightSavedToast": "Weight saved.",
+  "lazyMovementWeightSaving": "Saving…",
+  "lazyMovementWeightShow": "Show weight",
+  "lazyMovementWeightTitle": "Weight",
+  "lazyMovementWeightUnavailable": "Weight is not available right now: Health Connect is missing or not supported.",
   "lazyMythAfterSixEvidence": "Weight is determined by the total calorie balance over days and weeks. A late dinner by itself does not turn into fat; the problem can be that it is easier to overeat in the evening. A routine that works for you matters more than the clock.",
   "lazyMythAfterSixTitle": "Eating after six guarantees weight gain",
   "lazyMythAllCardsTitle": "All cards",

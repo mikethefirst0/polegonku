@@ -1753,6 +1753,68 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('movement page speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const MicroActivitiesPage()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Easy movement'), findsOneWidget);
+    expect(find.text('Remind me to move'), findsOneWidget);
+    expect(
+      find.text('A quiet notification with a 1–2 minute idea'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Everyday activity (NEAT) differs'),
+      findsOneWidget,
+    );
+    expect(find.text('Stand up and walk for 2 minutes'), findsOneWidget);
+    expect(find.text('Audiobooks only while walking'), findsOneWidget);
+    expect(find.text('Движение без усилий'), findsNothing);
+    expect(find.text('Напоминать размяться'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('movement page keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const MicroActivitiesPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Движение без усилий'), findsOneWidget);
+    expect(find.text('Напоминать размяться'), findsOneWidget);
+    expect(
+      find.text('Тихое уведомление с идеей на 1–2 минуты'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Бытовая активность (NEAT)'), findsOneWidget);
+    expect(find.text('Встать и пройтись 2 минуты'), findsOneWidget);
+    expect(find.text('Аудиокнига только на ходу'), findsOneWidget);
+    expect(find.text('Easy movement'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('movement activities are localized in both locales', () {
+    final ru = lookupS(const Locale('ru'));
+    final en = lookupS(const Locale('en'));
+    final ruList = microActivities(ru);
+    final enList = microActivities(en);
+    expect(ruList, hasLength(10));
+    expect(enList, hasLength(10));
+    for (var i = 0; i < enList.length; i++) {
+      expect(enList[i].title, isNotEmpty);
+      expect(enList[i].how, isNotEmpty);
+      expect(enList[i].where, isNotEmpty);
+      expect(ruList[i].title, isNot(enList[i].title));
+      expect(ruList[i].how, isNot(enList[i].how));
+      expect(ruList[i].where, isNot(enList[i].where));
+      expect(RegExp(r'[А-Яа-яЁё]').hasMatch(enList[i].title), isFalse);
+    }
+  });
+
   test('photos are counted per calendar day', () {
     final times = [
       DateTime(2026, 12, 23, 8),
