@@ -457,6 +457,13 @@
   "lazyMythSweetsTitle": "Sweets must be banned completely",
   "lazyMythUltraProcessedEvidence": "In a controlled trial (Hall, Cell Metabolism 2019), people ate about 500 kcal more per day on such a diet. The takeaway is not to ban it, but to make minimally processed foods the base of your diet and keep the rest deliberate and less frequent.",
   "lazyMythUltraProcessedTitle": "Ultra-processed food must be avoided completely",
+  "lazyReferenceEvidenceSubtitle": "Evidence-based nutrition without myths",
+  "lazyReferenceEvidenceTitle": "How it works",
+  "lazyReferenceProductsSubtitle": "Ready-made grocery product sets",
+  "lazyReferenceProductsTitle": "Useful and enjoyable",
+  "lazyReferenceSectionTitle": "Useful",
+  "lazyReferenceSupportSubtitle": "Support groups and self-check",
+  "lazyReferenceSupportTitle": "Support",
   "lowKcalWarningTitle": "This daily target is on the low side",
   "lowKcalWarningBody": "Most adults shouldn't eat fewer than {threshold} kcal a day for any length of time without medical guidance. Please consider speaking with a healthcare professional before sticking with a target this low.",
   "@lowKcalWarningBody": {

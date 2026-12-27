@@ -364,6 +364,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('useful block speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Useful'), findsOneWidget);
+    expect(find.text('Useful and enjoyable'), findsOneWidget);
+    expect(find.text('Ready-made grocery product sets'), findsOneWidget);
+    expect(find.text('How it works'), findsOneWidget);
+    expect(find.text('Evidence-based nutrition without myths'), findsOneWidget);
+    expect(find.text('Support'), findsOneWidget);
+    expect(find.text('Support groups and self-check'), findsOneWidget);
+    expect(find.text('Полезное'), findsNothing);
+    expect(find.text('Полезно и приятно'), findsNothing);
+    expect(find.text('Как это устроено'), findsNothing);
+    expect(find.text('Поддержка'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('useful block keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('Полезное'), findsOneWidget);
+    expect(find.text('Полезно и приятно'), findsOneWidget);
+    expect(find.text('Готовые наборы продуктов из магазинов'), findsOneWidget);
+    expect(find.text('Как это устроено'), findsOneWidget);
+    expect(find.text('Доказательная диетология без мифов'), findsOneWidget);
+    expect(find.text('Поддержка'), findsOneWidget);
+    expect(find.text('Группы взаимопомощи и самопроверка'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reference list opens its screens', (tester) async {
     tester.view.physicalSize = const Size(411, 3200);
     tester.view.devicePixelRatio = 1;

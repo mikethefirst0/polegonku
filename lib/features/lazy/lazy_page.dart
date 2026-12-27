@@ -231,23 +231,23 @@ final _tools = <_Tool>[
 ];
 
 /// Справочные разделы: открываются реже, поэтому списком, а не плитками.
-final _references = <_Tool>[
+List<_Tool> _references(S s) => <_Tool>[
   _Tool(
     Icons.shopping_basket_outlined,
-    'Полезно и приятно',
-    'Готовые наборы продуктов из магазинов',
+    s.lazyReferenceProductsTitle,
+    s.lazyReferenceProductsSubtitle,
     () => const ProductSetsPage(),
   ),
   _Tool(
     Icons.science_outlined,
-    'Как это устроено',
-    'Доказательная диетология без мифов',
+    s.lazyReferenceEvidenceTitle,
+    s.lazyReferenceEvidenceSubtitle,
     () => const EvidencePage(),
   ),
   _Tool(
     Icons.volunteer_activism_outlined,
-    'Поддержка',
-    'Группы взаимопомощи и самопроверка',
+    s.lazyReferenceSupportTitle,
+    s.lazyReferenceSupportSubtitle,
     () => const SupportPage(),
   ),
 ];
@@ -357,9 +357,9 @@ class LazyView extends StatelessWidget {
             const SizedBox(height: 8),
             _ToolGrid(tools: _tools),
             const SizedBox(height: 12),
-            Text('Полезное', style: t.titleMedium),
+            Text(s.lazyReferenceSectionTitle, style: t.titleMedium),
             const SizedBox(height: 8),
-            _ReferenceList(items: _references),
+            _ReferenceList(items: _references(s)),
             const SizedBox(height: 20),
             Text(s.lazyFoodMythsTitle, style: t.titleMedium),
             const SizedBox(height: 8),
