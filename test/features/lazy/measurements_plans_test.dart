@@ -347,9 +347,7 @@ void main() {
       tester,
     ) async {
       var now = DateTime(2026, 12, 25, 20);
-      await tester.pumpWidget(
-        MaterialApp(home: HungerCheckInPage(now: () => now)),
-      );
+      await tester.pumpWidget(lazyApp(home: HungerCheckInPage(now: () => now)));
       await tester.pump();
       expect(find.text('Пауза 10 минут'), findsNothing);
       // Сдвигаем шкалу голода к минимуму: пауза предлагается только тогда.
@@ -368,7 +366,7 @@ void main() {
     });
 
     testWidgets('can be stopped', (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: HungerCheckInPage()));
+      await tester.pumpWidget(lazyApp(home: const HungerCheckInPage()));
       await tester.pump();
       await tester.drag(find.byType(Slider), const Offset(-600, 0));
       await tester.pump();

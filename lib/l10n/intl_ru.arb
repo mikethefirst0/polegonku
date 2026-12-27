@@ -416,6 +416,43 @@
   "lazyHabitWalkWhy": "Смягчает подъём сахара после еды и добавляет шаги.",
   "lazyHabitWeighTitle": "Взвешиваться утром",
   "lazyHabitWeighWhy": "Регулярное взвешивание — самый частый общий признак тех, кто удержал вес.",
+  "lazyHungerHintHigh": "Сильный голод. Ешьте не откладывая и медленно: сильный голод толкает к перееданию.",
+  "lazyHungerHintLow": "Похоже, тело не голодно. Попробуйте подождать 10 минут, выпить воды или сделать что-то приятное — если желание останется, ешьте спокойно.",
+  "lazyHungerHintMedium": "Умеренный голод — хорошее время поесть. Начните с белка и овощей.",
+  "lazyHungerPauseDone": "Пауза закончилась. Если всё ещё хочется — ешьте спокойно: это осознанный выбор, а не срыв.",
+  "lazyHungerPauseHint": "Пока идёт время: выпейте воды, пройдитесь по комнате или напишите кому-нибудь. Еда никуда не денется.",
+  "lazyHungerPauseStart": "Пауза 10 минут",
+  "lazyHungerPauseStop": "Остановить",
+  "lazyHungerPauseTitle": "Пауза",
+  "lazyHungerReasonBored": "Скука",
+  "lazyHungerReasonCompany": "Компания",
+  "lazyHungerReasonHungry": "Голод",
+  "lazyHungerReasonScheduled": "Время по расписанию",
+  "lazyHungerReasonsTitle": "Что подталкивает поесть?",
+  "lazyHungerReasonStress": "Стресс",
+  "lazyHungerReasonTasty": "Вкусно выглядит",
+  "lazyHungerReasonTired": "Усталость",
+  "lazyHungerRecentTitle": "Последние отметки",
+  "lazyHungerSaved": "Записано. Приятного аппетита.",
+  "lazyHungerScaleLabel": "Насколько вы голодны: {percent} из 10",
+  "@lazyHungerScaleLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyHungerShareFrequent": "Это частый сценарий: эмоциональное питание лечится не запретами, а другими способами справляться со скукой и стрессом. Посмотрите раздел «Поддержка».",
+  "lazyHungerShareRare": "Вы в основном едите по голоду — отлично.",
+  "lazyHungerShareSummary": "За 14 дней {percent} % приёмов пищи были без сильного голода.",
+  "@lazyHungerShareSummary": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyHungerSubmit": "Отметить",
   "lazyMeasurementsCancelLabel": "Отмена",
   "lazyMeasurementsNotificationsDenied": "Уведомления запрещены. Разрешите их в настройках телефона.",
   "lazyMeasurementsReminderDaily": "Каждый день в {time}",

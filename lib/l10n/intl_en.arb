@@ -575,6 +575,43 @@
   "lazyHabitWalkWhy": "Blunts the post-meal blood sugar rise and adds steps.",
   "lazyHabitWeighTitle": "Weigh yourself in the morning",
   "lazyHabitWeighWhy": "Regular weigh-ins are the most common shared habit of people who kept weight off.",
+  "lazyHungerHintHigh": "Strong hunger. Eat without delay and slowly: strong hunger pushes you to overeat.",
+  "lazyHungerHintLow": "Your body doesn't seem hungry. Try waiting 10 minutes, drinking some water or doing something pleasant — if the urge stays, eat calmly.",
+  "lazyHungerHintMedium": "Moderate hunger is a good time to eat. Start with protein and vegetables.",
+  "lazyHungerPauseDone": "The pause is over. If you still want to eat, go ahead calmly: this is a deliberate choice, not a slip.",
+  "lazyHungerPauseHint": "While the timer runs: drink some water, walk around the room or message someone. The food isn't going anywhere.",
+  "lazyHungerPauseStart": "Pause for 10 minutes",
+  "lazyHungerPauseStop": "Stop",
+  "lazyHungerPauseTitle": "Pause",
+  "lazyHungerReasonBored": "Boredom",
+  "lazyHungerReasonCompany": "Company",
+  "lazyHungerReasonHungry": "Hunger",
+  "lazyHungerReasonScheduled": "Scheduled mealtime",
+  "lazyHungerReasonsTitle": "What is prompting you to eat?",
+  "lazyHungerReasonStress": "Stress",
+  "lazyHungerReasonTasty": "Looks tasty",
+  "lazyHungerReasonTired": "Tiredness",
+  "lazyHungerRecentTitle": "Recent check-ins",
+  "lazyHungerSaved": "Logged. Enjoy your meal.",
+  "lazyHungerScaleLabel": "How hungry are you: {percent} out of 10",
+  "@lazyHungerScaleLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyHungerShareFrequent": "This is a common pattern: emotional eating is not fixed by bans but by other ways to cope with boredom and stress. Take a look at the Support section.",
+  "lazyHungerShareRare": "You mostly eat when hungry — great.",
+  "lazyHungerShareSummary": "Over the last 14 days, {percent}% of meals were not driven by strong hunger.",
+  "@lazyHungerShareSummary": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyHungerSubmit": "Log it",
   "lazyMeasurementsCancelLabel": "Cancel",
   "lazyMeasurementsNotificationsDenied": "Notifications are blocked. Allow them in your phone settings.",
   "lazyMeasurementsReminderDaily": "Every day at {time}",

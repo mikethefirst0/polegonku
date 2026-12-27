@@ -2115,4 +2115,130 @@ void main() {
     expect(countOnDay(times, DateTime(2026, 12, 23, 12)), 2);
     expect(countOnDay(times, DateTime(2026, 12, 25)), 0);
   });
+
+  testWidgets('hunger check-in speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const HungerCheckInPage()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Am I hungry?'), findsOneWidget);
+    expect(find.text('How hungry are you: 5 out of 10'), findsOneWidget);
+    expect(
+      find.text(
+        'Moderate hunger is a good time to eat. Start with protein and '
+        'vegetables.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('What is prompting you to eat?'), findsOneWidget);
+    for (final label in [
+      'Hunger',
+      'Scheduled mealtime',
+      'Boredom',
+      'Stress',
+      'Tiredness',
+      'Company',
+      'Looks tasty',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('Log it'), findsOneWidget);
+    expect(find.text('Голод'), findsNothing);
+    expect(find.text('Отметить'), findsNothing);
+    expect(find.bySemanticsIdentifier('hunger-slider'), findsOneWidget);
+    expect(find.bySemanticsIdentifier('hunger-reason-hungry'), findsOneWidget);
+    expect(find.bySemanticsIdentifier('hunger-reason-tasty'), findsOneWidget);
+    expect(find.bySemanticsIdentifier('hunger-submit'), findsOneWidget);
+    final submit = tester.getSize(find.bySemanticsIdentifier('hunger-submit'));
+    expect(submit.height, greaterThanOrEqualTo(48));
+    expect(submit.width, greaterThanOrEqualTo(48));
+    final chip = tester.getSize(
+      find.bySemanticsIdentifier('hunger-reason-bored'),
+    );
+    expect(chip.height, greaterThanOrEqualTo(48));
+    expect(chip.width, greaterThanOrEqualTo(48));
+    final slider = tester.getSize(find.bySemanticsIdentifier('hunger-slider'));
+    expect(slider.height, greaterThanOrEqualTo(48));
+    // A chosen reason stays selected when the chips carry English labels.
+    await tester.tap(find.bySemanticsIdentifier('hunger-reason-bored'));
+    await tester.pump();
+    final bored = tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(2));
+    expect(bored.selected, isTrue);
+    // Low hunger offers the pause, in English.
+    await tester.drag(find.byType(Slider), const Offset(-600, 0));
+    await tester.pump();
+    expect(
+      find.textContaining('Your body doesn\'t seem hungry'),
+      findsOneWidget,
+    );
+    expect(find.text('Pause for 10 minutes'), findsOneWidget);
+    expect(find.bySemanticsIdentifier('hunger-pause-start'), findsOneWidget);
+    final pause = tester.getSize(
+      find.bySemanticsIdentifier('hunger-pause-start'),
+    );
+    expect(pause.height, greaterThanOrEqualTo(48));
+    await tester.tap(find.bySemanticsIdentifier('hunger-pause-start'));
+    await tester.pump();
+    expect(find.text('10:00'), findsOneWidget);
+    expect(find.text('Pause'), findsOneWidget);
+    expect(find.bySemanticsIdentifier('hunger-pause-stop'), findsOneWidget);
+    final stop = tester.getSize(
+      find.bySemanticsIdentifier('hunger-pause-stop'),
+    );
+    expect(stop.height, greaterThanOrEqualTo(48));
+    expect(stop.width, greaterThanOrEqualTo(48));
+    await tester.tap(find.bySemanticsIdentifier('hunger-pause-stop'));
+    await tester.pump();
+    expect(find.text('Pause for 10 minutes'), findsOneWidget);
+    expect(find.text('Пауза 10 минут'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hunger check-in keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const HungerCheckInPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Я голоден?'), findsOneWidget);
+    expect(find.text('Насколько вы голодны: 5 из 10'), findsOneWidget);
+    expect(
+      find.text(
+        'Умеренный голод — хорошее время поесть. Начните с белка и овощей.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Что подталкивает поесть?'), findsOneWidget);
+    expect(find.text('Голод'), findsOneWidget);
+    expect(find.text('Время по расписанию'), findsOneWidget);
+    expect(find.text('Вкусно выглядит'), findsOneWidget);
+    expect(find.text('Отметить'), findsOneWidget);
+    await tester.drag(find.byType(Slider), const Offset(-600, 0));
+    await tester.pump();
+    expect(find.text('Пауза 10 минут'), findsOneWidget);
+    expect(find.textContaining('Похоже, тело не голодно'), findsOneWidget);
+    expect(find.text('Am I hungry?'), findsNothing);
+    expect(find.text('Log it'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('hunger reasons are localized in both locales', () {
+    final ru = lookupS(const Locale('ru'));
+    final en = lookupS(const Locale('en'));
+    final cyrillic = RegExp(r'[А-Яа-яЁё]');
+    expect(checkInReasonIds, hasLength(7));
+    for (final id in checkInReasonIds) {
+      final ruLabel = checkInReasonLabel(ru, id);
+      final enLabel = checkInReasonLabel(en, id);
+      expect(ruLabel, isNotEmpty);
+      expect(enLabel, isNotEmpty);
+      expect(ruLabel, isNot(enLabel));
+      expect(cyrillic.hasMatch(enLabel), isFalse);
+      expect(checkInReasonLabel(ru, ruLabel), ruLabel);
+      expect(checkInReasonLabel(en, enLabel), isNot(id));
+    }
+  });
 }

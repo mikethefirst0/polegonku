@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Чек-ин голода перед едой: шкала 1–10 + причина. Помогает отличать
@@ -40,15 +41,54 @@ class CheckIn {
   }
 }
 
-const checkInReasons = [
-  'Голод',
-  'Время по расписанию',
-  'Скука',
-  'Стресс',
-  'Усталость',
-  'Компания',
-  'Вкусно выглядит',
+/// Локаль-независимые идентификаторы причин: новые отметки хранят их в поле `r`.
+const checkInReasonIds = [
+  'hungry',
+  'scheduled',
+  'bored',
+  'stress',
+  'tired',
+  'company',
+  'tasty',
 ];
+
+/// Прежние русские подписи, которые лежат в старых отметках и в импорте.
+const _legacyReasonIds = {
+  'Голод': 'hungry',
+  'Время по расписанию': 'scheduled',
+  'Скука': 'bored',
+  'Стресс': 'stress',
+  'Усталость': 'tired',
+  'Компания': 'company',
+  'Вкусно выглядит': 'tasty',
+};
+
+/// Канонический id причины (узнаёт и старые русские подписи) или null.
+String? checkInReasonId(String reason) {
+  if (checkInReasonIds.contains(reason)) return reason;
+  return _legacyReasonIds[reason];
+}
+
+/// Локализованная подпись причины; незнакомая строка показывается как есть.
+String checkInReasonLabel(S s, String reason) {
+  switch (checkInReasonId(reason)) {
+    case 'hungry':
+      return s.lazyHungerReasonHungry;
+    case 'scheduled':
+      return s.lazyHungerReasonScheduled;
+    case 'bored':
+      return s.lazyHungerReasonBored;
+    case 'stress':
+      return s.lazyHungerReasonStress;
+    case 'tired':
+      return s.lazyHungerReasonTired;
+    case 'company':
+      return s.lazyHungerReasonCompany;
+    case 'tasty':
+      return s.lazyHungerReasonTasty;
+  }
+  return reason;
+}
 
 class CheckInStore {
   static Future<File> _file() async {
@@ -91,11 +131,12 @@ double emotionalShare(List<CheckIn> items, {DateTime? now}) {
   final from = (now ?? DateTime.now()).subtract(const Duration(days: 14));
   final recent = items.where((c) => c.at.isAfter(from)).toList();
   if (recent.isEmpty) return 0;
-  final e = recent.where(
-    (c) =>
-        c.hunger <= 3 ||
-        (c.reason != 'Голод' && c.reason != 'Время по расписанию'),
-  );
+  bool physical(CheckIn c) {
+    final id = checkInReasonId(c.reason);
+    return id == 'hungry' || id == 'scheduled';
+  }
+
+  final e = recent.where((c) => c.hunger <= 3 || !physical(c));
   return e.length / recent.length;
 }
 
@@ -112,6 +153,7 @@ class _PauseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final t = Theme.of(context).textTheme;
     return Card(
       margin: EdgeInsets.zero,
@@ -120,7 +162,7 @@ class _PauseCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Пауза', style: t.labelLarge),
+            Text(s.lazyHungerPauseTitle, style: t.labelLarge),
             Text(
               formatCountdown(left),
               style: t.displaySmall?.copyWith(
@@ -128,15 +170,16 @@ class _PauseCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Пока идёт время: выпейте воды, пройдитесь по комнате или '
-              'напишите кому-нибудь. Еда никуда не денется.',
-            ),
+            Text(s.lazyHungerPauseHint),
             Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(
-                onPressed: onStop,
-                child: const Text('Остановить'),
+              child: Semantics(
+                identifier: 'hunger-pause-stop',
+                child: TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: onStop,
+                  child: Text(s.lazyHungerPauseStop),
+                ),
               ),
             ),
           ],
@@ -151,6 +194,7 @@ class _PauseDoneCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Card(
       margin: EdgeInsets.zero,
@@ -161,12 +205,7 @@ class _PauseDoneCard extends StatelessWidget {
           children: [
             Icon(Icons.check_circle_outline, color: scheme.primary),
             const SizedBox(width: 12),
-            const Expanded(
-              child: Text(
-                'Пауза закончилась. Если всё ещё хочется — ешьте спокойно: '
-                'это осознанный выбор, а не срыв.',
-              ),
-            ),
+            Expanded(child: Text(s.lazyHungerPauseDone)),
           ],
         ),
       ),
@@ -185,7 +224,7 @@ class HungerCheckInPage extends StatefulWidget {
 
 class _HungerCheckInPageState extends State<HungerCheckInPage> {
   double _hunger = 5;
-  String _reason = checkInReasons.first;
+  String _reason = checkInReasonIds.first;
   List<CheckIn> _items = [];
   Timer? _timer;
   DateTime? _pauseEnd;
@@ -241,48 +280,52 @@ class _HungerCheckInPageState extends State<HungerCheckInPage> {
     );
   }
 
-  String get _hint {
+  String _hint(S s) {
     final h = _hunger.round();
-    if (h <= 3)
-      return 'Похоже, тело не голодно. Попробуйте подождать 10 минут, выпить воды или сделать что-то приятное — если желание останется, ешьте спокойно.';
-    if (h <= 6)
-      return 'Умеренный голод — хорошее время поесть. Начните с белка и овощей.';
-    return 'Сильный голод. Ешьте не откладывая и медленно: сильный голод толкает к перееданию.';
+    if (h <= 3) return s.lazyHungerHintLow;
+    if (h <= 6) return s.lazyHungerHintMedium;
+    return s.lazyHungerHintHigh;
   }
 
   Future<void> _save() async {
+    final s = S.of(context);
     final c = CheckIn(DateTime.now(), _hunger.round(), _reason);
     await CheckInStore.add(c);
     if (!mounted) return;
     setState(() => _items = [..._items, c]);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Записано. Приятного аппетита.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(s.lazyHungerSaved)));
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final share = emotionalShare(_items);
     final recent = _items.reversed.take(10).toList();
+    final percent = '${(share * 100).round()}';
     return Scaffold(
-      appBar: AppBar(title: const Text('Я голоден?')),
+      appBar: AppBar(title: Text(s.lazyToolHungerTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Насколько вы голодны: ${_hunger.round()} из 10',
+            s.lazyHungerScaleLabel('${_hunger.round()}'),
             style: t.titleMedium,
           ),
-          Slider(
-            value: _hunger,
-            min: 1,
-            max: 10,
-            divisions: 9,
-            label: '${_hunger.round()}',
-            onChanged: (v) => setState(() => _hunger = v),
+          Semantics(
+            identifier: 'hunger-slider',
+            child: Slider(
+              value: _hunger,
+              min: 1,
+              max: 10,
+              divisions: 9,
+              label: '${_hunger.round()}',
+              onChanged: (v) => setState(() => _hunger = v),
+            ),
           ),
-          Text(_hint),
+          Text(_hint(s)),
           if (_pauseEnd != null) ...[
             const SizedBox(height: 12),
             _PauseCard(left: _left, onStop: _stopPause),
@@ -293,33 +336,46 @@ class _HungerCheckInPageState extends State<HungerCheckInPage> {
             const SizedBox(height: 8),
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton.icon(
-                onPressed: _startPause,
-                icon: const Icon(Icons.timer_outlined),
-                label: const Text('Пауза 10 минут'),
+              child: Semantics(
+                identifier: 'hunger-pause-start',
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: _startPause,
+                  icon: const Icon(Icons.timer_outlined),
+                  label: Text(s.lazyHungerPauseStart),
+                ),
               ),
             ),
           ],
           const SizedBox(height: 16),
-          Text('Что подталкивает поесть?', style: t.titleMedium),
+          Text(s.lazyHungerReasonsTitle, style: t.titleMedium),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final r in checkInReasons)
-                ChoiceChip(
-                  label: Text(r),
-                  selected: _reason == r,
-                  onSelected: (_) => setState(() => _reason = r),
+              for (final r in checkInReasonIds)
+                Semantics(
+                  identifier: 'hunger-reason-$r',
+                  child: ChoiceChip(
+                    label: Text(checkInReasonLabel(s, r)),
+                    selected: _reason == r,
+                    onSelected: (_) => setState(() => _reason = r),
+                  ),
                 ),
             ],
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _save,
-            icon: const Icon(Icons.check),
-            label: const Text('Отметить'),
+          Semantics(
+            identifier: 'hunger-submit',
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: _save,
+              icon: const Icon(Icons.check),
+              label: Text(s.lazyHungerSubmit),
+            ),
           ),
           if (_items.length >= 5) ...[
             const SizedBox(height: 24),
@@ -327,21 +383,21 @@ class _HungerCheckInPageState extends State<HungerCheckInPage> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'За 14 дней ${(share * 100).round()} % приёмов пищи были без сильного голода. '
-                  '${share > 0.4 ? 'Это частый сценарий: эмоциональное питание лечится не запретами, а другими способами справляться со скукой и стрессом. Посмотрите раздел «Поддержка».' : 'Вы в основном едите по голоду — отлично.'}',
+                  '${s.lazyHungerShareSummary(percent)} '
+                  '${share > 0.4 ? s.lazyHungerShareFrequent : s.lazyHungerShareRare}',
                 ),
               ),
             ),
           ],
           if (recent.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Text('Последние отметки', style: t.titleSmall),
+            Text(s.lazyHungerRecentTitle, style: t.titleSmall),
             for (final c in recent)
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: CircleAvatar(radius: 14, child: Text('${c.hunger}')),
-                title: Text(c.reason),
+                title: Text(checkInReasonLabel(s, c.reason)),
                 trailing: Text(DateFormat('d.MM HH:mm').format(c.at)),
               ),
           ],
