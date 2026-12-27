@@ -29,6 +29,12 @@
          Android now uses; iOS still reads body fat from HealthKit. -->
     <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
     <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED"/>
+    <!-- Fork deviation from the upstream decision above: Easedown reads daily
+         step totals for the Movement screen. This is acceptable only for the
+         fork's sideloaded APK builds distributed outside Google Play, where
+         that permissions policy does not apply; remove this line before any
+         Play build. Health Connect stays read-only. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS"/>
 
     <!-- Provide required visibility configuration for API level 30 and above -->
     <queries>
