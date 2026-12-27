@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Хранилище фотодневника: файлы `<documents>/photo_diary/<epochMs>.jpg`.
@@ -64,7 +65,7 @@ class PhotoDiary {
 class PhotoNote {
   final String text;
 
-  /// Сытость после еды, 1–5 по [fullnessLabels]; null — не отмечена.
+  /// Сытость после еды, 1–[fullnessCount]; null — не отмечена.
   final int? fullness;
   const PhotoNote({this.text = '', this.fullness});
 
@@ -81,19 +82,22 @@ class PhotoNote {
     final f = j['f'];
     final note = PhotoNote(
       text: t is String ? t : '',
-      fullness: f is int && f >= 1 && f <= fullnessLabels.length ? f : null,
+      fullness: f is int && f >= 1 && f <= fullnessCount ? f : null,
     );
     return note.isEmpty ? null : note;
   }
 }
 
 /// Шкала описывает ощущение, а не оценивает человека.
-const fullnessLabels = [
-  'Голодно',
-  'Маловато',
-  'В самый раз',
-  'Плотно',
-  'Слишком много',
+const fullnessCount = 5;
+
+/// Локализованные подписи шкалы сытости 1–[fullnessCount].
+List<String> fullnessLabels(S s) => [
+  s.lazyPhotoFullnessHungry,
+  s.lazyPhotoFullnessLight,
+  s.lazyPhotoFullnessRight,
+  s.lazyPhotoFullnessFull,
+  s.lazyPhotoFullnessTooMuch,
 ];
 
 /// Ключ заметки — имя файла фото без расширения (время съёмки в мс).

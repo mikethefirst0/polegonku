@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/features/lazy/photo_store.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 /// Фотодневник без подсчёта калорий: одно касание — одно фото приёма пищи.
 /// Хранение — в [PhotoDiary].
@@ -18,6 +19,8 @@ class PhotoDiaryPage extends StatefulWidget {
 class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
   List<File> _photos = [];
   Map<String, PhotoNote> _notes = {};
+  bool _loading = true;
+  bool _failed = false;
   Future<void> _saving = Future.value();
 
   @override
@@ -27,13 +30,31 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
   }
 
   Future<void> _load() async {
-    final files = await PhotoDiary.list();
-    final notes = await PhotoNotes.load();
-    if (!mounted) return;
+    try {
+      final files = await PhotoDiary.list();
+      final notes = await PhotoNotes.load();
+      if (!mounted) return;
+      setState(() {
+        _photos = files;
+        _notes = notes;
+        _loading = false;
+        _failed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
+    }
+  }
+
+  void _retry() {
     setState(() {
-      _photos = files;
-      _notes = notes;
+      _loading = true;
+      _failed = false;
     });
+    _load();
   }
 
   Future<void> _add(ImageSource source) async {
@@ -64,152 +85,211 @@ class _PhotoDiaryPageState extends State<PhotoDiaryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final byDay = <String, List<File>>{};
     final fmt = DateFormat.MMMMEEEEd();
     for (final f in _photos) {
       byDay.putIfAbsent(fmt.format(PhotoDiary.timeOf(f)!), () => []).add(f);
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Фотодневник еды')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _add(ImageSource.camera),
-        icon: const Icon(Icons.photo_camera),
-        label: const Text('Снять еду'),
+      appBar: AppBar(title: Text(s.lazyToolPhotoDiaryTitle)),
+      floatingActionButton: Semantics(
+        identifier: 'photo-diary-capture',
+        child: FloatingActionButton.extended(
+          onPressed: () => _add(ImageSource.camera),
+          icon: const Icon(Icons.photo_camera),
+          label: Text(s.lazyQuickPhotoButton),
+        ),
       ),
-      body: _photos.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Просто фотографируйте всё, что едите. Считать ничего не нужно: сама фиксация помогает замечать привычки.',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    TextButton.icon(
-                      onPressed: () => _add(ImageSource.gallery),
-                      icon: const Icon(Icons.photo_library),
-                      label: const Text('Выбрать из галереи'),
-                    ),
-                  ],
-                ),
+      body: _buildBody(context, s, byDay),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, S s, Map<String, List<File>> byDay) {
+    if (_loading) {
+      return Center(
+        child: Semantics(
+          label: s.lazyPhotoDiaryLoading,
+          child: const CircularProgressIndicator(),
+        ),
+      );
+    }
+    if (_failed) {
+      return _CenteredMessage(
+        icon: Icons.error_outline,
+        text: s.lazyPhotoDiaryLoadError,
+        action: Semantics(
+          identifier: 'photo-diary-retry',
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: _retry,
+            icon: const Icon(Icons.refresh),
+            label: Text(s.lazyMovementRetry),
+          ),
+        ),
+      );
+    }
+    if (_photos.isEmpty) {
+      return _CenteredMessage(
+        icon: Icons.photo_camera_outlined,
+        text: s.lazyPhotoDiaryEmptyHint,
+        action: Semantics(
+          identifier: 'photo-diary-gallery',
+          child: TextButton.icon(
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => _add(ImageSource.gallery),
+            icon: const Icon(Icons.photo_library),
+            label: Text(s.lazyPhotoDiaryGallery),
+          ),
+        ),
+      );
+    }
+    return Semantics(
+      identifier: 'photo-diary-list',
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+        children: [
+          for (final e in byDay.entries) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                s.lazyPhotoDiaryDayCount(e.key, e.value.length),
+                style: Theme.of(context).textTheme.titleSmall,
               ),
-            )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+            ),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 6,
+              crossAxisSpacing: 6,
               children: [
-                for (final e in byDay.entries) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      '${e.key} · ${e.value.length} фото',
-                      style: Theme.of(context).textTheme.titleSmall,
+                for (final f in e.value)
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => PhotoViewPage(
+                          file: f,
+                          note: _notes[photoKey(f)],
+                          onChanged: (note) => _setNote(f, note),
+                        ),
+                      ),
                     ),
-                  ),
-                  GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 6,
-                    crossAxisSpacing: 6,
-                    children: [
-                      for (final f in e.value)
-                        GestureDetector(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => PhotoViewPage(
-                                file: f,
-                                note: _notes[photoKey(f)],
-                                onChanged: (note) => _setNote(f, note),
+                    onLongPress: () => _confirmDelete(f),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.file(
+                            f,
+                            fit: BoxFit.cover,
+                            cacheWidth: 400,
+                            errorBuilder: (_, _, _) => const ColoredBox(
+                              color: Colors.black12,
+                              child: Icon(Icons.broken_image_outlined),
+                            ),
+                          ),
+                        ),
+                        if (_notes.containsKey(photoKey(f)))
+                          const Positioned(
+                            right: 4,
+                            top: 4,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Padding(
+                                padding: EdgeInsets.all(3),
+                                child: Icon(
+                                  Icons.edit_note,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
-                          onLongPress: () => _confirmDelete(f),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.file(
-                                  f,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 400,
-                                  errorBuilder: (_, _, _) => const ColoredBox(
-                                    color: Colors.black12,
-                                    child: Icon(Icons.broken_image_outlined),
-                                  ),
-                                ),
+                        Positioned(
+                          left: 4,
+                          bottom: 4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 1,
+                            ),
+                            color: Colors.black54,
+                            child: Text(
+                              DateFormat.Hm().format(PhotoDiary.timeOf(f)!),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
                               ),
-                              if (_notes.containsKey(photoKey(f)))
-                                const Positioned(
-                                  right: 4,
-                                  top: 4,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: Colors.black54,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Padding(
-                                      padding: EdgeInsets.all(3),
-                                      child: Icon(
-                                        Icons.edit_note,
-                                        size: 14,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              Positioned(
-                                left: 4,
-                                bottom: 4,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 1,
-                                  ),
-                                  color: Colors.black54,
-                                  child: Text(
-                                    DateFormat.Hm().format(
-                                      PhotoDiary.timeOf(f)!,
-                                    ),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
-                ],
               ],
             ),
+          ],
+        ],
+      ),
     );
   }
 
   Future<void> _confirmDelete(File f) async {
+    final s = S.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Удалить фото?'),
+        title: Text(s.lazyPhotoDiaryDeleteTitle),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Отмена'),
+            child: Text(s.lazyMeasurementsCancelLabel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Удалить'),
+            child: Text(s.lazyPhotoDiaryDeleteAction),
           ),
         ],
       ),
     );
     if (ok == true) await _delete(f);
+  }
+}
+
+/// Сообщение по центру экрана: иконка, пояснение и кнопка действия.
+/// Прокручивается, чтобы крупный шрифт не вытеснял кнопку за край.
+class _CenteredMessage extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final Widget action;
+  const _CenteredMessage({
+    required this.icon,
+    required this.text,
+    required this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48),
+            const SizedBox(height: 12),
+            Text(text, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            action,
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -248,6 +328,8 @@ class _PhotoViewPageState extends State<PhotoViewPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
+    final labels = fullnessLabels(s);
     final at = PhotoDiary.timeOf(widget.file);
     // Экран всегда тёмный: так фото не теряется на светлом фоне.
     final dark = ThemeData(
@@ -293,7 +375,7 @@ class _PhotoViewPageState extends State<PhotoViewPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Как было после еды?',
+                          s.lazyPhotoViewFullnessQuestion,
                           style: dark.textTheme.labelLarge,
                         ),
                         const SizedBox(height: 6),
@@ -301,30 +383,38 @@ class _PhotoViewPageState extends State<PhotoViewPage> {
                           spacing: 8,
                           runSpacing: 4,
                           children: [
-                            for (var i = 0; i < fullnessLabels.length; i++)
-                              ChoiceChip(
-                                label: Text(fullnessLabels[i]),
-                                selected: _fullness == i + 1,
-                                onSelected: (on) {
-                                  setState(() => _fullness = on ? i + 1 : null);
-                                  _emit();
-                                },
+                            for (var i = 0; i < labels.length; i++)
+                              Semantics(
+                                identifier: 'photo-view-fullness-${i + 1}',
+                                child: ChoiceChip(
+                                  label: Text(labels[i]),
+                                  selected: _fullness == i + 1,
+                                  onSelected: (on) {
+                                    setState(
+                                      () => _fullness = on ? i + 1 : null,
+                                    );
+                                    _emit();
+                                  },
+                                ),
                               ),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        TextField(
-                          controller: _text,
-                          maxLength: 200,
-                          minLines: 1,
-                          maxLines: 3,
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: const InputDecoration(
-                            hintText: 'Заметка: что это и где',
-                            counterText: '',
-                            isDense: true,
+                        Semantics(
+                          identifier: 'photo-view-note',
+                          child: TextField(
+                            controller: _text,
+                            maxLength: 200,
+                            minLines: 1,
+                            maxLines: 3,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(
+                              hintText: s.lazyPhotoViewNoteHint,
+                              counterText: '',
+                              isDense: true,
+                            ),
+                            onChanged: (_) => _emit(),
                           ),
-                          onChanged: (_) => _emit(),
                         ),
                       ],
                     ),

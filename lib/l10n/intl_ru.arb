@@ -613,6 +613,30 @@
   "lazyMythSweetsTitle": "Сладкое нужно полностью запретить",
   "lazyMythUltraProcessedEvidence": "В контролируемом эксперименте (Hall, Cell Metabolism 2019) на такой еде люди съедали около 500 ккал в день больше. Вывод не «запретить», а делать основой рациона минимально обработанные продукты, а остальное — осознанно и реже.",
   "lazyMythUltraProcessedTitle": "Ультрапереработанную еду есть нельзя совсем",
+  "lazyPhotoDiaryDayCount": "{date} · {count} фото",
+  "@lazyPhotoDiaryDayCount": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyPhotoDiaryDeleteAction": "Удалить",
+  "lazyPhotoDiaryDeleteTitle": "Удалить фото?",
+  "lazyPhotoDiaryEmptyHint": "Просто фотографируйте всё, что едите. Считать ничего не нужно: сама фиксация помогает замечать привычки.",
+  "lazyPhotoDiaryGallery": "Выбрать из галереи",
+  "lazyPhotoDiaryLoadError": "Не удалось загрузить фото.",
+  "lazyPhotoDiaryLoading": "Загружаем фото…",
+  "lazyPhotoFullnessFull": "Плотно",
+  "lazyPhotoFullnessHungry": "Голодно",
+  "lazyPhotoFullnessLight": "Маловато",
+  "lazyPhotoFullnessRight": "В самый раз",
+  "lazyPhotoFullnessTooMuch": "Слишком много",
+  "lazyPhotoViewFullnessQuestion": "Как было после еды?",
+  "lazyPhotoViewNoteHint": "Заметка: что это и где",
   "lazyPlansAdd": "Взять в мои планы",
   "lazyPlansBoredAction": "выпью стакан воды и на пять минут займусь чем-то другим",
   "lazyPlansBoredSituation": "Хочется есть от скуки",

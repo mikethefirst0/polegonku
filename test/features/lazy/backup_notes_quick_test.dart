@@ -10,6 +10,8 @@ import 'package:opennutritracker/features/lazy/photo_diary_page.dart';
 import 'package:opennutritracker/features/lazy/photo_store.dart';
 import 'package:opennutritracker/features/lazy/quick_flows.dart';
 
+import 'l10n_harness.dart';
+
 Directory _temp() {
   final dir = Directory.systemTemp.createTempSync('lazy_backup_test');
   addTearDown(() {
@@ -299,7 +301,7 @@ void main() {
     }) async {
       final changes = <PhotoNote?>[];
       await tester.pumpWidget(
-        MaterialApp(
+        lazyApp(
           home: PhotoViewPage(
             file: File('missing/1766480000000.jpg'),
             note: note,
@@ -347,7 +349,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
-          MaterialApp(
+          lazyApp(
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(
                 context,

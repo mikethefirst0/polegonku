@@ -1,7 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
+import 'package:opennutritracker/features/lazy/photo_diary_page.dart';
 import 'package:opennutritracker/features/lazy/first_steps.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/if_then_plans.dart';
@@ -2240,5 +2245,207 @@ void main() {
       expect(checkInReasonLabel(ru, ruLabel), ruLabel);
       expect(checkInReasonLabel(en, enLabel), isNot(id));
     }
+  });
+
+  test('fullness labels are localized in both locales', () {
+    final ru = lookupS(const Locale('ru'));
+    final en = lookupS(const Locale('en'));
+    final ruLabels = fullnessLabels(ru);
+    final enLabels = fullnessLabels(en);
+    expect(fullnessCount, 5);
+    expect(ruLabels, hasLength(fullnessCount));
+    expect(enLabels, hasLength(fullnessCount));
+    final cyrillic = RegExp(r'[А-Яа-яЁё]');
+    for (var i = 0; i < fullnessCount; i++) {
+      expect(ruLabels[i], isNotEmpty);
+      expect(enLabels[i], isNotEmpty);
+      expect(ruLabels[i], isNot(enLabels[i]));
+      expect(cyrillic.hasMatch(enLabels[i]), isFalse);
+    }
+  });
+
+  testWidgets('photo view speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final file = File(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}1734931200000.jpg',
+    );
+    await tester.pumpWidget(
+      lazyApp(
+        locale: const Locale('en'),
+        home: PhotoViewPage(file: file, note: null, onChanged: (_) {}),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('How did it feel after eating?'), findsOneWidget);
+    for (final label in [
+      'Hungry',
+      'A bit light',
+      'Just right',
+      'Full',
+      'Too much',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('Note: what it was and where'), findsOneWidget);
+    expect(find.text('В самый раз'), findsNothing);
+    for (var i = 1; i <= fullnessCount; i++) {
+      expect(
+        find.bySemanticsIdentifier('photo-view-fullness-$i'),
+        findsOneWidget,
+      );
+    }
+    expect(find.bySemanticsIdentifier('photo-view-note'), findsOneWidget);
+    final chip = tester.getSize(
+      find.bySemanticsIdentifier('photo-view-fullness-1'),
+    );
+    expect(chip.height, greaterThanOrEqualTo(48));
+    expect(chip.width, greaterThanOrEqualTo(48));
+    await tester.tap(find.bySemanticsIdentifier('photo-view-fullness-3'));
+    await tester.pump();
+    final justRight = tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(2));
+    expect(justRight.selected, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('photo diary shows a localized error with retry', (tester) async {
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const PhotoDiaryPage()),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    expect(find.text('Photo diary'), findsOneWidget);
+    expect(find.text('Take a food photo'), findsOneWidget);
+    expect(find.text('Could not load the photos.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Фотодневник'), findsNothing);
+    expect(find.text('Повторить'), findsNothing);
+    expect(find.bySemanticsIdentifier('photo-diary-capture'), findsOneWidget);
+    expect(find.bySemanticsIdentifier('photo-diary-retry'), findsOneWidget);
+    final retry = tester.getSize(
+      find.bySemanticsIdentifier('photo-diary-retry'),
+    );
+    expect(retry.height, greaterThanOrEqualTo(48));
+    expect(retry.width, greaterThanOrEqualTo(48));
+    // Повторная попытка снова показывает загрузку, затем снова ошибку.
+    await tester.tap(find.bySemanticsIdentifier('photo-diary-retry'));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Could not load the photos.'), findsNothing);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    expect(find.text('Could not load the photos.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('photo diary shows a localized error in Russian', (tester) async {
+    await tester.pumpWidget(lazyApp(home: const PhotoDiaryPage()));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    expect(find.text('Фотодневник'), findsOneWidget);
+    expect(find.text('Снять еду'), findsOneWidget);
+    expect(find.text('Не удалось загрузить фото.'), findsOneWidget);
+    expect(find.text('Повторить'), findsOneWidget);
+    expect(find.text('Could not load the photos.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('photo diary lists photos grouped by day', (tester) async {
+    tester.view.physicalSize = const Size(411, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final docs = Directory.systemTemp.createTempSync('photo_diary_test');
+    addTearDown(() => docs.deleteSync(recursive: true));
+    final photos = Directory(
+      '${docs.path}${Platform.pathSeparator}${LazyData.photoDirName}',
+    )..createSync();
+    // Прозрачный PNG 1x1 — чтобы Image.file декодировался в тесте.
+    const png1x1 = <int>[
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, //
+      0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, //
+      0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, //
+      0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, //
+      0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, //
+      0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, //
+      0x0D, 0x0A, 0x2D, 0xB4, //
+      0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+    ];
+    final morning = DateTime(2026, 12, 23, 9);
+    final noon = DateTime(2026, 12, 23, 13);
+    final yesterday = DateTime(2026, 12, 22, 19);
+    for (final t in [morning, noon, yesterday]) {
+      File(
+        '${photos.path}${Platform.pathSeparator}${t.millisecondsSinceEpoch}.jpg',
+      ).writeAsBytesSync(png1x1);
+    }
+    File(
+      '${docs.path}${Platform.pathSeparator}${LazyData.photoNotesFile}',
+    ).writeAsStringSync(
+      '{"${morning.millisecondsSinceEpoch}":{"t":"Soup","f":3}}',
+    );
+    final channel = const MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async =>
+          call.method == 'getApplicationDocumentsDirectory' ? docs.path : null,
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const PhotoDiaryPage()),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump();
+    // Загрузка чередует реальный дисковый ввод-вывод и микрозадачи,
+    // поэтому ждём несколько циклов «реальное время + кадр».
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(find.text('Photo diary'), findsOneWidget);
+    expect(find.bySemanticsIdentifier('photo-diary-list'), findsOneWidget);
+    expect(find.bySemanticsIdentifier('photo-diary-gallery'), findsNothing);
+    expect(find.textContaining('· 2 photos'), findsOneWidget);
+    expect(find.textContaining('· 1 photo'), findsOneWidget);
+    expect(find.textContaining('фото'), findsNothing);
+    expect(find.byIcon(Icons.edit_note), findsOneWidget);
+
+    // Фото с заметкой открывается с выбранной сытостью и текстом.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
+    await tester.tap(find.byType(Image).at(1));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsIdentifier('photo-view-note'), findsOneWidget);
+    expect(find.text('Soup'), findsOneWidget);
+    final chip = tester.widget<ChoiceChip>(find.byType(ChoiceChip).at(2));
+    expect(chip.selected, isTrue);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Долгое нажатие открывает диалог удаления на английском.
+    await tester.longPress(find.byType(Image).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete photo?'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete photo?'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

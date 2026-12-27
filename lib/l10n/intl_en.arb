@@ -772,6 +772,30 @@
   "lazyMythSweetsTitle": "Sweets must be banned completely",
   "lazyMythUltraProcessedEvidence": "In a controlled trial (Hall, Cell Metabolism 2019), people ate about 500 kcal more per day on such a diet. The takeaway is not to ban it, but to make minimally processed foods the base of your diet and keep the rest deliberate and less frequent.",
   "lazyMythUltraProcessedTitle": "Ultra-processed food must be avoided completely",
+  "lazyPhotoDiaryDayCount": "{date} · {count, plural, one{{count} photo} other{{count} photos}}",
+  "@lazyPhotoDiaryDayCount": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyPhotoDiaryDeleteAction": "Delete",
+  "lazyPhotoDiaryDeleteTitle": "Delete photo?",
+  "lazyPhotoDiaryEmptyHint": "Just photograph everything you eat. Nothing to count: the act of noting it helps you notice your habits.",
+  "lazyPhotoDiaryGallery": "Choose from gallery",
+  "lazyPhotoDiaryLoadError": "Could not load the photos.",
+  "lazyPhotoDiaryLoading": "Loading photos…",
+  "lazyPhotoFullnessFull": "Full",
+  "lazyPhotoFullnessHungry": "Hungry",
+  "lazyPhotoFullnessLight": "A bit light",
+  "lazyPhotoFullnessRight": "Just right",
+  "lazyPhotoFullnessTooMuch": "Too much",
+  "lazyPhotoViewFullnessQuestion": "How did it feel after eating?",
+  "lazyPhotoViewNoteHint": "Note: what it was and where",
   "lazyPlansAdd": "Add to my plans",
   "lazyPlansBoredAction": "drink a glass of water and do something else for five minutes",
   "lazyPlansBoredSituation": "You want to eat out of boredom",
