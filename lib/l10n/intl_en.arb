@@ -433,6 +433,46 @@
   "lazyFirstStepsWeighSubtitle": "A starting point for the trend",
   "lazyFirstStepsWeighTitle": "Log your first weight",
   "lazyFoodMythsTitle": "Food is not the enemy",
+  "lazyGoalAtPace": "At the current pace that is {span} — {when}.",
+  "@lazyGoalAtPace": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalNoForecast": "A forecast will appear once the trend heads toward the goal.",
+  "lazyGoalReached": "The goal of {goal} kg is reached by the trend. Now the task is to hold it: keep weighing yourself and eat at your maintenance level.",
+  "@lazyGoalReached": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalRemaining": "{left} kg left to reach the goal of {goal} kg.",
+  "@lazyGoalRemaining": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalSpan": "{count, plural, one{about {count} week} other{about {count} weeks}}",
+  "@lazyGoalSpan": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyGoalTooFast": "A pace above 1% of body weight a week is faster than usually advised. You can eat a little more: the result will be easier to keep.",
   "lazyHabitCardTitle": "Habit of the week",
   "lazyHabitChangeButton": "Change",
   "lazyHabitDayDone": "done",
@@ -612,6 +652,39 @@
   "lazySupportQuestion4": "Do you believe you are fat when others say you are too thin?",
   "lazySupportQuestion5": "Would you say that food dominates your life?",
   "lazySupportWarning": "Two or more 'yes' answers may be a sign of a possible eating disorder. Please do not cut calories on your own: contact a psychotherapist or psychiatrist who works with eating disorders, and visit one of the groups above. Counting calories in this situation can be harmful.",
+  "lazySwapsItem": "{name} — {kcal} kcal/week",
+  "@lazySwapsItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "lazySwapsPortionTip": "A 20% smaller portion saves about {kcal} kcal a week without giving the food up.",
+  "@lazySwapsPortionTip": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "lazySwapsSubtitle": "Top 3 calorie sources over 7 days. No bans, only swaps.",
+  "lazySwapsTipAlcohol": "Alcohol is empty calories and more appetite. Alternate with water or choose the alcohol-free version.",
+  "lazySwapsTipBread": "Whole-grain bread or crispbreads and more vegetables on the plate: more filling for fewer calories.",
+  "lazySwapsTipCheese": "15–17% cheese or grained cottage cheese: the same protein, less fat.",
+  "lazySwapsTipChips": "Popcorn without butter or nori chips: the same crunch, a third of the calories.",
+  "lazySwapsTipJuice": "A whole fruit instead of juice: the same sweetness, fewer calories and more fullness.",
+  "lazySwapsTipMayo": "Greek yogurt with garlic or a zero sauce instead of mayonnaise: 5–10 times fewer calories.",
+  "lazySwapsTipNuts": "Nuts are healthy but calorie-dense: pour out a 20–30 g portion instead of eating from the bag.",
+  "lazySwapsTipOil": "Measure oil with a spoon or a spray: it is easy to add 200+ kcal by eye.",
+  "lazySwapsTipSausage": "Chicken or turkey ham, or baked fillet instead of sausage.",
+  "lazySwapsTipSoda": "The zero version: the same taste, almost no calories.",
+  "lazySwapsTipSugar": "A sweetener (erythritol, stevia, sucralose) in tea and coffee is safe in normal amounts.",
+  "lazySwapsTipSweets": "Keep the sweets, but in a smaller portion or swap them for marshmallow, pastila or a protein pudding.",
+  "lazySwapsTitle": "Where it's easiest to save",
   "lazyToolHungerSubtitle": "Hunger or emotions",
   "lazyToolHungerTitle": "Am I hungry?",
   "lazyToolMeasurementsSubtitle": "Waist and reminder",
@@ -625,6 +698,68 @@
   "lazyToolPortionSubtitle": "Portions without counting",
   "lazyToolPortionTitle": "Plate and hand",
   "lazyToolsSectionTitle": "Tools",
+  "lazyTrendDown": "The trend is going down: {weight} kg a week. Keep it up.",
+  "@lazyTrendDown": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendEditToday": "Change today's weight",
+  "lazyTrendEmptyHint": "Weigh yourself in the morning after the toilet, 3–7 times a week. Your smoothed trend will appear here after the first entry.",
+  "lazyTrendEtaApr": "in April",
+  "lazyTrendEtaAug": "in August",
+  "lazyTrendEtaDec": "in December",
+  "lazyTrendEtaFeb": "in February",
+  "lazyTrendEtaJan": "in January",
+  "lazyTrendEtaJul": "in July",
+  "lazyTrendEtaJun": "in June",
+  "lazyTrendEtaMar": "in March",
+  "lazyTrendEtaMay": "in May",
+  "lazyTrendEtaNov": "in November",
+  "lazyTrendEtaOct": "in October",
+  "lazyTrendEtaSep": "in September",
+  "lazyTrendEtaWithYear": "{month} {year}",
+  "@lazyTrendEtaWithYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyTrendFlat": "The trend is stable. Cutting 200–300 kcal a day or adding +2000 steps is enough to start losing.",
+  "lazyTrendKg": "{weight} kg",
+  "@lazyTrendKg": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendLastWeigh": "Last weigh-in: {weight} kg",
+  "@lazyTrendLastWeigh": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendLogWeight": "Log weight",
+  "lazyTrendNeedMore": "A few more weigh-ins are needed to see a trend.",
+  "lazyTrendScaleNoise": "Jumps on the scale are water and salt; follow the trend.",
+  "lazyTrendTitle": "Weight trend",
+  "lazyTrendUp": "The trend is going up: {weight} kg a week. Don't panic — look at liquid calories and steps.",
+  "@lazyTrendUp": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
   "lazyWaistAdd": "Log waist",
   "lazyWaistCardTitle": "Waist circumference",
   "lazyWaistDelta": "{value} cm since the first measurement",

@@ -274,6 +274,46 @@
   "lazyFirstStepsWeighSubtitle": "Точка отсчёта для тренда",
   "lazyFirstStepsWeighTitle": "Записать первый вес",
   "lazyFoodMythsTitle": "Еда не враг",
+  "lazyGoalAtPace": "При текущем темпе это {span} — {when}.",
+  "@lazyGoalAtPace": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalNoForecast": "Прогноз появится, когда тренд пойдёт к цели.",
+  "lazyGoalReached": "Цель {goal} кг достигнута по тренду. Дальше задача — удержать: продолжайте взвешиваться и ешьте на уровне своего расхода.",
+  "@lazyGoalReached": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalRemaining": "До цели {goal} кг осталось {left} кг.",
+  "@lazyGoalRemaining": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalSpan": "{count, plural, one{примерно {count} неделя} few{примерно {count} недели} many{примерно {count} недель} other{примерно {count} недели}}",
+  "@lazyGoalSpan": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyGoalTooFast": "Темп выше 1 % массы тела в неделю — быстрее, чем обычно советуют. Можно есть немного больше: результат будет устойчивее.",
   "lazyHabitCardTitle": "Привычка недели",
   "lazyHabitChangeButton": "Сменить",
   "lazyHabitDayDone": "сделано",
@@ -453,6 +493,39 @@
   "lazySupportQuestion4": "Считаете ли вы себя полным, когда другие говорят, что вы слишком худой?",
   "lazySupportQuestion5": "Можно ли сказать, что еда доминирует в вашей жизни?",
   "lazySupportWarning": "Два и более ответа «да» — признак возможного расстройства пищевого поведения. Пожалуйста, не урезайте калории самостоятельно: обратитесь к психотерапевту или психиатру, работающему с РПП, и посетите одну из групп выше. Подсчёт калорий в такой ситуации может навредить.",
+  "lazySwapsItem": "{name} — {kcal} ккал/нед",
+  "@lazySwapsItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "lazySwapsPortionTip": "Порция на 20 % меньше сэкономит около {kcal} ккал в неделю без отказа от продукта.",
+  "@lazySwapsPortionTip": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "lazySwapsSubtitle": "Топ-3 источника калорий за 7 дней. Без запретов, только замены.",
+  "lazySwapsTipAlcohol": "Алкоголь — пустые калории и аппетит. Чередуйте с водой или выбирайте безалкогольное.",
+  "lazySwapsTipBread": "Цельнозерновой хлеб или хлебцы и больше овощей на тарелке — сытнее при меньших калориях.",
+  "lazySwapsTipCheese": "Сыр 15–17 % или зернёный творог: белка столько же, жира меньше.",
+  "lazySwapsTipChips": "Попкорн без масла или чипсы нори: тот же хруст, втрое меньше калорий.",
+  "lazySwapsTipJuice": "Целый фрукт вместо сока: та же сладость, меньше калорий и больше сытости.",
+  "lazySwapsTipMayo": "Греческий йогурт с чесноком или соус zero вместо майонеза: в 5–10 раз меньше калорий.",
+  "lazySwapsTipNuts": "Орехи полезны, но плотные: отсыпайте порцию 20–30 г, а не едите из пачки.",
+  "lazySwapsTipOil": "Масло отмеряйте ложкой или распылителем: «на глаз» легко добавить 200+ ккал.",
+  "lazySwapsTipSausage": "Куриная или индейка-ветчина, запечённое филе вместо колбасы.",
+  "lazySwapsTipSoda": "Версия zero — вкус тот же, калорий почти нет.",
+  "lazySwapsTipSugar": "Подсластитель (эритрит, стевия, сукралоза) в чай и кофе — безопасен в обычных количествах.",
+  "lazySwapsTipSweets": "Оставьте сладкое, но в меньшей порции или замените на зефир, пастилу, протеиновый пудинг.",
+  "lazySwapsTitle": "Где проще всего сэкономить",
   "lazyToolHungerSubtitle": "Голод или эмоции",
   "lazyToolHungerTitle": "Я голоден?",
   "lazyToolMeasurementsSubtitle": "Талия и напоминание",
@@ -466,6 +539,68 @@
   "lazyToolPortionSubtitle": "Порции без подсчёта",
   "lazyToolPortionTitle": "Тарелка и ладонь",
   "lazyToolsSectionTitle": "Инструменты",
+  "lazyTrendDown": "Тренд снижается: на {weight} кг в неделю. Так держать.",
+  "@lazyTrendDown": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendEditToday": "Изменить вес за сегодня",
+  "lazyTrendEmptyHint": "Взвешивайтесь утром после туалета, 3–7 раз в неделю. После первой записи здесь появится сглаженный тренд.",
+  "lazyTrendEtaApr": "в апреле",
+  "lazyTrendEtaAug": "в августе",
+  "lazyTrendEtaDec": "в декабре",
+  "lazyTrendEtaFeb": "в феврале",
+  "lazyTrendEtaJan": "в январе",
+  "lazyTrendEtaJul": "в июле",
+  "lazyTrendEtaJun": "в июне",
+  "lazyTrendEtaMar": "в марте",
+  "lazyTrendEtaMay": "в мае",
+  "lazyTrendEtaNov": "в ноябре",
+  "lazyTrendEtaOct": "в октябре",
+  "lazyTrendEtaSep": "в сентябре",
+  "lazyTrendEtaWithYear": "{month} {year}",
+  "@lazyTrendEtaWithYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyTrendFlat": "Тренд стабилен. Для снижения хватит минус 200–300 ккал в день или +2000 шагов.",
+  "lazyTrendKg": "{weight} кг",
+  "@lazyTrendKg": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendLastWeigh": "Последнее взвешивание: {weight} кг",
+  "@lazyTrendLastWeigh": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendLogWeight": "Записать вес",
+  "lazyTrendNeedMore": "Нужно ещё несколько взвешиваний, чтобы увидеть тренд.",
+  "lazyTrendScaleNoise": "Скачки на весах — это вода и соль; ориентируйтесь на тренд.",
+  "lazyTrendTitle": "Тренд веса",
+  "lazyTrendUp": "Тренд растёт: на {weight} кг в неделю. Без паники — посмотрите на жидкие калории и шаги.",
+  "@lazyTrendUp": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
   "lazyWaistAdd": "Записать талию",
   "lazyWaistCardTitle": "Обхват талии",
   "lazyWaistDelta": "{value} см с первого замера",

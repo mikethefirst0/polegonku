@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/generated/l10n.dart';
+import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
@@ -196,9 +197,12 @@ class _LazyPageState extends State<LazyPage> {
   }
 }
 
-/// Число с запятой в качестве десятичного разделителя.
-String _ru(double value, int digits) =>
-    value.toStringAsFixed(digits).replaceAll('.', ',');
+/// Число в формате текущей локали: запятая или точка, свои разделители.
+String _num(String locale, double value, int digits) =>
+    NumberFormat.decimalPatternDigits(
+      locale: locale,
+      decimalDigits: digits,
+    ).format(value);
 
 class _Tool {
   final IconData icon;
@@ -519,7 +523,7 @@ class _WeightTrendCard extends StatelessWidget {
     this.onLogWeight,
   });
 
-  Widget? _logButton() {
+  Widget? _logButton(S s) {
     if (onLogWeight == null) return null;
     return SizedBox(
       width: double.infinity,
@@ -528,12 +532,12 @@ class _WeightTrendCard extends StatelessWidget {
           ? TextButton.icon(
               onPressed: onLogWeight,
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('Изменить вес за сегодня'),
+              label: Text(s.lazyTrendEditToday),
             )
           : OutlinedButton.icon(
               onPressed: onLogWeight,
               icon: const Icon(Icons.monitor_weight_outlined),
-              label: const Text('Записать вес'),
+              label: Text(s.lazyTrendLogWeight),
             ),
     );
   }
@@ -541,7 +545,8 @@ class _WeightTrendCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final button = _logButton();
+    final s = S.of(context);
+    final button = _logButton(s);
     if (trend.isEmpty) {
       return Card(
         child: Padding(
@@ -549,33 +554,27 @@ class _WeightTrendCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Тренд веса', style: t.titleMedium),
+              Text(s.lazyTrendTitle, style: t.titleMedium),
               const SizedBox(height: 8),
-              const Text(
-                'Взвешивайтесь утром после туалета, 3–7 раз в неделю. '
-                'После первой записи здесь появится сглаженный тренд.',
-              ),
+              Text(s.lazyTrendEmptyHint),
               if (button != null) ...[const SizedBox(height: 12), button],
             ],
           ),
         ),
       );
     }
+    final locale = s.localeName;
     final last = trend.last;
     final weekly = weeklyTrendChange(trend);
     final String verdict;
     if (weekly == null) {
-      verdict = 'Нужно ещё несколько взвешиваний, чтобы увидеть тренд.';
+      verdict = s.lazyTrendNeedMore;
     } else if (weekly < -0.05) {
-      verdict =
-          'Тренд снижается: на ${_ru(weekly.abs(), 2)} кг в неделю. Так держать.';
+      verdict = s.lazyTrendDown(_num(locale, weekly.abs(), 2));
     } else if (weekly > 0.05) {
-      verdict =
-          'Тренд растёт: на ${_ru(weekly, 2)} кг в неделю. Без паники — '
-          'посмотрите на жидкие калории и шаги.';
+      verdict = s.lazyTrendUp(_num(locale, weekly, 2));
     } else {
-      verdict =
-          'Тренд стабилен. Для снижения хватит минус 200–300 ккал в день или +2000 шагов.';
+      verdict = s.lazyTrendFlat;
     }
     final forecast = goalForecast(trend, targetKg);
     return Card(
@@ -584,10 +583,13 @@ class _WeightTrendCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Тренд веса', style: t.titleMedium),
+            Text(s.lazyTrendTitle, style: t.titleMedium),
             const SizedBox(height: 8),
-            Text('${_ru(last.trendKg, 1)} кг', style: t.headlineMedium),
-            Text('Последнее взвешивание: ${_ru(last.weightKg, 1)} кг'),
+            Text(
+              s.lazyTrendKg(_num(locale, last.trendKg, 1)),
+              style: t.headlineMedium,
+            ),
+            Text(s.lazyTrendLastWeigh(_num(locale, last.weightKg, 1))),
             if (trend.length >= 3) ...[
               const SizedBox(height: 12),
               TrendChart(points: trend),
@@ -599,10 +601,7 @@ class _WeightTrendCard extends StatelessWidget {
               _GoalLine(forecast: forecast, targetKg: targetKg!, now: now),
             ],
             const SizedBox(height: 4),
-            Text(
-              'Скачки на весах — это вода и соль; ориентируйтесь на тренд.',
-              style: t.bodySmall,
-            ),
+            Text(s.lazyTrendScaleNoise, style: t.bodySmall),
             if (button != null) ...[const SizedBox(height: 12), button],
           ],
         ),
@@ -625,24 +624,24 @@ class _GoalLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final goal = _ru(targetKg, 1);
+    final s = S.of(context);
+    final locale = s.localeName;
+    final goal = _num(locale, targetKg, 1);
     final String text;
     if (forecast.reached) {
-      text =
-          'Цель $goal кг достигнута по тренду. Дальше задача — удержать: '
-          'продолжайте взвешиваться и ешьте на уровне своего расхода.';
+      text = s.lazyGoalReached(goal);
     } else {
-      final left =
-          'До цели $goal кг осталось ${_ru(forecast.remainingKg, 1)} кг.';
+      final left = s.lazyGoalRemaining(
+        goal,
+        _num(locale, forecast.remainingKg, 1),
+      );
       final weeks = forecast.weeks;
       if (weeks == null) {
-        text = '$left Прогноз появится, когда тренд пойдёт к цели.';
+        text = '$left ${s.lazyGoalNoForecast}';
       } else {
-        final span =
-            'примерно $weeks ${ruPlural(weeks, 'неделя', 'недели', 'недель')}';
+        final span = s.lazyGoalSpan(weeks);
         text =
-            '$left При текущем темпе это $span — '
-            '${etaLabel(forecast.eta!, now)}.';
+            '$left ${s.lazyGoalAtPace(span, etaLabel(s, forecast.eta!, now))}';
       }
     }
     return Column(
@@ -662,11 +661,7 @@ class _GoalLine extends StatelessWidget {
         ),
         if (forecast.tooFast) ...[
           const SizedBox(height: 6),
-          Text(
-            'Темп выше 1 % массы тела в неделю — быстрее, чем обычно советуют. '
-            'Можно есть немного больше: результат будет устойчивее.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          Text(s.lazyGoalTooFast, style: Theme.of(context).textTheme.bodySmall),
         ],
       ],
     );
@@ -770,22 +765,21 @@ class _SwapsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final s = S.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Где проще всего сэкономить', style: t.titleMedium),
-            const Text(
-              'Топ-3 источника калорий за 7 дней. Без запретов, только замены.',
-            ),
-            for (final s in sources)
+            Text(s.lazySwapsTitle, style: t.titleMedium),
+            Text(s.lazySwapsSubtitle),
+            for (final src in sources)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.swap_horiz),
-                title: Text('${s.name} — ${s.weeklyKcal.round()} ккал/нед'),
-                subtitle: Text(s.tip),
+                title: Text(s.lazySwapsItem(src.name, src.weeklyKcal.round())),
+                subtitle: Text(swapTip(s, src.name, src.weeklyKcal)),
               ),
           ],
         ),

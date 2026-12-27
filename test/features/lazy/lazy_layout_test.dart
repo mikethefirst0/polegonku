@@ -44,13 +44,9 @@ Widget _lazyView({
     trend: full ? _trend : const [],
     sources: full
         ? const [
-            CalorieSource('Апельсиновый сок', 1400, 'Целый фрукт вместо сока.'),
-            CalorieSource(
-              'Сыр российский 50 %',
-              1250,
-              'Сыр 15–17 % или зернёный творог.',
-            ),
-            CalorieSource('Шоколад молочный с орехами', 990, 'Меньшая порция.'),
+            CalorieSource('Апельсиновый сок', 1400),
+            CalorieSource('Сыр российский 50 %', 1250),
+            CalorieSource('Шоколад молочный с орехами', 990),
           ]
         : const [],
     targetKg: full ? 82 : null,
@@ -553,6 +549,94 @@ void main() {
     );
     await tester.tap(find.text('Записать вес'));
     expect(taps, 1);
+  });
+
+  testWidgets('trend and swaps blocks keep Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView()));
+    await tester.pumpAndSettle();
+    expect(find.text('Тренд веса'), findsOneWidget);
+    expect(find.textContaining('Последнее взвешивание: '), findsOneWidget);
+    expect(
+      find.text('Скачки на весах — это вода и соль; ориентируйтесь на тренд.'),
+      findsOneWidget,
+    );
+    expect(find.text('Где проще всего сэкономить'), findsOneWidget);
+    expect(
+      find.text(
+        'Топ-3 источника калорий за 7 дней. Без запретов, только замены.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Апельсиновый сок — 1400 ккал/нед'), findsOneWidget);
+    expect(
+      find.text(
+        'Целый фрукт вместо сока: та же сладость, меньше калорий и больше '
+        'сытости.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Weight trend'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('trend and swaps blocks speak English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Weight trend'), findsOneWidget);
+    expect(find.textContaining('Последнее взвешивание'), findsNothing);
+    expect(
+      find.textContaining('kg left to reach the goal of 82.0 kg.'),
+      findsOneWidget,
+    );
+    expect(find.text('Log weight'), findsOneWidget);
+    expect(
+      find.text('Jumps on the scale are water and salt; follow the trend.'),
+      findsOneWidget,
+    );
+    expect(find.text("Where it's easiest to save"), findsOneWidget);
+    expect(
+      find.text('Top 3 calorie sources over 7 days. No bans, only swaps.'),
+      findsOneWidget,
+    );
+    expect(find.text('Апельсиновый сок — 1400 kcal/week'), findsOneWidget);
+    expect(
+      find.text(
+        'A whole fruit instead of juice: the same sweetness, fewer calories '
+        'and more fullness.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Где проще всего сэкономить'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('empty trend block speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Weight trend'), findsOneWidget);
+    expect(
+      find.text(
+        'Weigh yourself in the morning after the toilet, 3–7 times a week. '
+        'Your smoothed trend will appear here after the first entry.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Log weight'), findsOneWidget);
+    expect(find.text('Тренд веса'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a good week offers the next habit', (tester) async {
