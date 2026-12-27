@@ -191,41 +191,41 @@ class _Tool {
   const _Tool(this.icon, this.title, this.subtitle, this.page);
 }
 
-final _tools = <_Tool>[
+List<_Tool> _tools(S s) => <_Tool>[
   _Tool(
     Icons.photo_camera_outlined,
-    'Фотодневник',
-    'Фото еды без подсчёта',
+    s.lazyToolPhotoDiaryTitle,
+    s.lazyToolPhotoDiarySubtitle,
     () => const PhotoDiaryPage(),
   ),
   _Tool(
     Icons.psychology_alt_outlined,
-    'Я голоден?',
-    'Голод или эмоции',
+    s.lazyToolHungerTitle,
+    s.lazyToolHungerSubtitle,
     () => const HungerCheckInPage(),
   ),
   _Tool(
     Icons.straighten,
-    'Замеры',
-    'Талия и напоминание',
+    s.lazyToolMeasurementsTitle,
+    s.lazyToolMeasurementsSubtitle,
     () => const MeasurementsPage(),
   ),
   _Tool(
     Icons.directions_walk,
-    'Движение',
-    'Идеи и напоминания',
+    s.lazyToolMovementTitle,
+    s.lazyToolMovementSubtitle,
     () => const MicroActivitiesPage(),
   ),
   _Tool(
     Icons.pie_chart_outline,
-    'Тарелка и ладонь',
-    'Порции без подсчёта',
+    s.lazyToolPortionTitle,
+    s.lazyToolPortionSubtitle,
     () => const PortionGuidePage(),
   ),
   _Tool(
     Icons.alt_route,
-    'Трудные моменты',
-    'Планы «если — то»',
+    s.lazyToolPlansTitle,
+    s.lazyToolPlansSubtitle,
     () => const IfThenPlansPage(),
   ),
 ];
@@ -353,9 +353,9 @@ class LazyView extends StatelessWidget {
               _SwapsCard(sources: sources),
             ],
             const SizedBox(height: 20),
-            Text('Инструменты', style: t.titleMedium),
+            Text(s.lazyToolsSectionTitle, style: t.titleMedium),
             const SizedBox(height: 8),
-            _ToolGrid(tools: _tools),
+            _ToolGrid(tools: _tools(s)),
             const SizedBox(height: 12),
             Text(s.lazyReferenceSectionTitle, style: t.titleMedium),
             const SizedBox(height: 8),

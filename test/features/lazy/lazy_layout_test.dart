@@ -402,6 +402,64 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('tools block speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tools'), findsOneWidget);
+    expect(find.text('Photo diary'), findsOneWidget);
+    expect(find.text('Meal photos without counting'), findsOneWidget);
+    expect(find.text('Am I hungry?'), findsOneWidget);
+    expect(find.text('Hunger or emotions'), findsOneWidget);
+    expect(find.text('Measurements'), findsOneWidget);
+    expect(find.text('Waist and reminder'), findsOneWidget);
+    expect(find.text('Movement'), findsOneWidget);
+    expect(find.text('Ideas and reminders'), findsOneWidget);
+    expect(find.text('Plate and hand'), findsOneWidget);
+    expect(find.text('Portions without counting'), findsOneWidget);
+    expect(find.text('Tricky moments'), findsOneWidget);
+    expect(find.text('If-then plans'), findsOneWidget);
+    expect(find.text('Инструменты'), findsNothing);
+    expect(find.text('Фотодневник'), findsNothing);
+    expect(find.text('Я голоден?'), findsNothing);
+    expect(find.text('Замеры'), findsNothing);
+    expect(find.text('Движение'), findsNothing);
+    expect(find.text('Тарелка и ладонь'), findsNothing);
+    expect(find.text('Трудные моменты'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tools block keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
+    await tester.pumpAndSettle();
+    expect(find.text('Инструменты'), findsOneWidget);
+    expect(find.text('Фотодневник'), findsOneWidget);
+    expect(find.text('Фото еды без подсчёта'), findsOneWidget);
+    expect(find.text('Я голоден?'), findsOneWidget);
+    expect(find.text('Голод или эмоции'), findsOneWidget);
+    expect(find.text('Замеры'), findsOneWidget);
+    expect(find.text('Талия и напоминание'), findsOneWidget);
+    expect(find.text('Движение'), findsOneWidget);
+    expect(find.text('Идеи и напоминания'), findsOneWidget);
+    expect(find.text('Тарелка и ладонь'), findsOneWidget);
+    expect(find.text('Порции без подсчёта'), findsOneWidget);
+    expect(find.text('Трудные моменты'), findsOneWidget);
+    expect(find.text('Планы «если — то»'), findsOneWidget);
+    expect(find.text('Tools'), findsNothing);
+    expect(find.text('Photo diary'), findsNothing);
+    expect(find.text('Am I hungry?'), findsNothing);
+    expect(find.text('Movement'), findsNothing);
+    expect(find.text('Tricky moments'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('support page speaks English', (tester) async {
     tester.view.physicalSize = const Size(411, 3200);
     tester.view.devicePixelRatio = 1;
