@@ -779,6 +779,7 @@ class _QuickPhotoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final s = S.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -788,13 +789,13 @@ class _QuickPhotoCard extends StatelessWidget {
             FilledButton.icon(
               onPressed: onTap,
               icon: const Icon(Icons.photo_camera),
-              label: const Text('Снять еду'),
+              label: Text(s.lazyQuickPhotoButton),
             ),
             const SizedBox(height: 8),
             Text(
               count == 0
-                  ? 'Одно фото на приём пищи. Считать ничего не нужно.'
-                  : 'Сегодня в фотодневнике: $count',
+                  ? s.lazyQuickPhotoEmptyHint
+                  : s.lazyQuickPhotoCount(count),
               textAlign: TextAlign.center,
               style: t.bodySmall,
             ),

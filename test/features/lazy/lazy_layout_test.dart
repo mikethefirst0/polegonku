@@ -202,6 +202,53 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('quick photo block speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Take a food photo'), findsOneWidget);
+    expect(find.text('In the photo diary today: 2'), findsOneWidget);
+    expect(find.text('Снять еду'), findsNothing);
+    expect(find.text('Сегодня в фотодневнике: 2'), findsNothing);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('One photo per meal. No counting needed.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Одно фото на приём пищи. Считать ничего не нужно.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('quick photo block keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView()));
+    await tester.pumpAndSettle();
+    expect(find.text('Снять еду'), findsOneWidget);
+    expect(find.text('Сегодня в фотодневнике: 2'), findsOneWidget);
+    expect(find.text('Take a food photo'), findsNothing);
+    expect(find.text('In the photo diary today: 2'), findsNothing);
+    await tester.pumpWidget(lazyApp(home: _lazyView(full: false)));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Одно фото на приём пищи. Считать ничего не нужно.'),
+      findsOneWidget,
+    );
+    expect(find.text('One photo per meal. No counting needed.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('weight can be logged from the trend card', (tester) async {
     tester.view.physicalSize = const Size(411, 3200);
     tester.view.devicePixelRatio = 1;

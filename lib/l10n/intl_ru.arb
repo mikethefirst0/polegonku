@@ -332,6 +332,16 @@
   "lazyMythSweetsTitle": "Сладкое нужно полностью запретить",
   "lazyMythUltraProcessedEvidence": "В контролируемом эксперименте (Hall, Cell Metabolism 2019) на такой еде люди съедали около 500 ккал в день больше. Вывод не «запретить», а делать основой рациона минимально обработанные продукты, а остальное — осознанно и реже.",
   "lazyMythUltraProcessedTitle": "Ультрапереработанную еду есть нельзя совсем",
+  "lazyQuickPhotoButton": "Снять еду",
+  "lazyQuickPhotoCount": "Сегодня в фотодневнике: {count}",
+  "@lazyQuickPhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyQuickPhotoEmptyHint": "Одно фото на приём пищи. Считать ничего не нужно.",
   "lazyReferenceEvidenceSubtitle": "Доказательная диетология без мифов",
   "lazyReferenceEvidenceTitle": "Как это устроено",
   "lazyReferenceProductsSubtitle": "Готовые наборы продуктов из магазинов",
