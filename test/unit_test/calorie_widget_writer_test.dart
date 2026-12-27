@@ -153,6 +153,50 @@ void main() {
     });
   });
 
+  test('a snapshot with water keeps the water keys and relabels them', () async {
+    final store = HomeWidgetCalorieStore();
+    final withWater = CalorieWidgetSnapshot.fromHome(
+      consumedKcal: 180,
+      goalKcal: 2000,
+      offsetMinutes: 0,
+      waterMl: 750,
+      waterGoalMl: 2000,
+      now: DateTime(2026, 9, 23, 13, 0),
+    );
+    final labels = CalorieWidgetLabels.of(
+      lookupS(const Locale('de')),
+      withWater,
+    );
+
+    await store.write(withWater, labels);
+
+    expect(jsonDecode(stored[snapshotKey]! as String), {
+      'hasData': true,
+      'day': '2026-09-23',
+      'offsetMinutes': 0,
+      'consumed': 180,
+      'goal': 2000,
+      'water': 750,
+      'waterGoal': 2000,
+      'labels': labels.figureJson(),
+    });
+    expect(jsonDecode(stored[labelsKey]! as String)['water'], isNotEmpty);
+
+    // A language change rewrites the water line around the same figures, so
+    // the row does not fall back to German numbers in an English widget.
+    await store.relabel(lookupS(const Locale('en')));
+    final relabeled =
+        jsonDecode(stored[snapshotKey]! as String) as Map<String, Object?>;
+    expect(relabeled['water'], 750);
+    expect(relabeled['waterGoal'], 2000);
+    expect(relabeled['labels'], {
+      'goal': 'of 2000',
+      'accessibility':
+          '180 of 2000 kilocalories, water 750 of 2000 millilitres',
+      'water': '750 / 2000 ml',
+    });
+  });
+
   test('a write tells the Android provider to re-read as well', () async {
     final store = HomeWidgetCalorieStore();
 
@@ -306,6 +350,41 @@ void main() {
         snapshotKey: snapshot.encode(german),
       });
       expect(calls.last, 'updateWidget');
+    });
+
+    test('relabel keeps a legacy snapshot without a water line', () async {
+      // A snapshot written before water existed has no water keys.
+      // Relabelling it must not invent a water line, and must keep the
+      // calorie-only accessibility phrase.
+      final store = HomeWidgetCalorieStore();
+      stored[snapshotKey] = jsonEncode({
+        'hasData': true,
+        'day': '2026-09-23',
+        'offsetMinutes': 0,
+        'consumed': 180,
+        'goal': 2000,
+        'labels': {
+          'goal': 'of 2000',
+          'accessibility': '180 of 2000 kilocalories',
+        },
+      });
+      stored[labelsKey] = english.encodeLanguage();
+      final de = lookupS(const Locale('de'));
+
+      await store.relabel(de);
+
+      final relabeled =
+          jsonDecode(stored[snapshotKey]! as String) as Map<String, Object?>;
+      expect(relabeled.containsKey('water'), isFalse);
+      expect(relabeled.containsKey('waterGoal'), isFalse);
+      expect(relabeled['labels'], {
+        'goal': de.calorieWidgetGoalLabel('2000'),
+        'accessibility': de.calorieWidgetAccessibilityLabel('180', '2000'),
+      });
+      expect(
+        jsonDecode(stored[labelsKey]! as String)['water'],
+        de.trendsWaterLabel,
+      );
     });
 
     test('relabel after a wipe writes no figure labels', () async {

@@ -78,6 +78,88 @@ void main() {
       expect(snapshot.macros, isNull);
     });
 
+    test('water is stored as its own keys when a water goal exists', () {
+      final snapshot = CalorieWidgetSnapshot.fromHome(
+        consumedKcal: 180,
+        goalKcal: 2000,
+        offsetMinutes: 0,
+        waterMl: 750,
+        waterGoalMl: 2000,
+        now: DateTime(2026, 9, 23, 13, 0),
+      );
+
+      expect(snapshot.waterMl, 750);
+      expect(snapshot.waterGoalMl, 2000);
+      expect(snapshot.toJson(), {
+        'hasData': true,
+        'day': '2026-09-23',
+        'offsetMinutes': 0,
+        'consumed': 180,
+        'goal': 2000,
+        'water': 750,
+        'waterGoal': 2000,
+      });
+    });
+
+    test(
+      'no water goal leaves the water keys out, so readers hide the row',
+      () {
+        final snapshot = CalorieWidgetSnapshot.fromHome(
+          consumedKcal: 180,
+          goalKcal: 2000,
+          offsetMinutes: 0,
+          waterMl: 750,
+          now: DateTime(2026, 9, 23, 13, 0),
+        );
+
+        expect(snapshot.waterMl, 0);
+        expect(snapshot.waterGoalMl, 0);
+        expect(snapshot.toJson().containsKey('water'), isFalse);
+        expect(snapshot.toJson().containsKey('waterGoal'), isFalse);
+      },
+    );
+
+    test('negative water figures never reach the widget', () {
+      final negativeIntake = CalorieWidgetSnapshot.fromHome(
+        consumedKcal: 180,
+        goalKcal: 2000,
+        offsetMinutes: 0,
+        waterMl: -30,
+        waterGoalMl: 2000,
+        now: DateTime(2026, 9, 23, 13, 0),
+      );
+      final negativeGoal = CalorieWidgetSnapshot.fromHome(
+        consumedKcal: 180,
+        goalKcal: 2000,
+        offsetMinutes: 0,
+        waterMl: 750,
+        waterGoalMl: -2000,
+        now: DateTime(2026, 9, 23, 13, 0),
+      );
+
+      expect(negativeIntake.waterMl, 0);
+      expect(negativeIntake.toJson()['water'], 0);
+      expect(negativeIntake.toJson()['waterGoal'], 2000);
+      expect(negativeGoal.waterMl, 0);
+      expect(negativeGoal.waterGoalMl, 0);
+      expect(negativeGoal.toJson().containsKey('waterGoal'), isFalse);
+    });
+
+    test('a placeholder snapshot carries no water', () {
+      final snapshot = CalorieWidgetSnapshot.fromHome(
+        consumedKcal: 40,
+        goalKcal: 0,
+        offsetMinutes: 0,
+        waterMl: 500,
+        waterGoalMl: 2000,
+        now: DateTime(2026, 9, 23, 8, 0),
+      );
+
+      expect(snapshot.waterMl, 0);
+      expect(snapshot.waterGoalMl, 0);
+      expect(snapshot.toJson().containsKey('water'), isFalse);
+    });
+
     test('a zero goal is a placeholder, not a progress ring', () {
       final snapshot = CalorieWidgetSnapshot.fromHome(
         consumedKcal: 40,

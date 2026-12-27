@@ -307,7 +307,25 @@
       }
     }
   },
-  "calorieWidgetDescription": "Today's calories eaten and your goal.",
+  "calorieWidgetAccessibilityWithWaterLabel": "{consumed} of {goal} kilocalories, water {water} of {waterGoal} millilitres",
+  "@calorieWidgetAccessibilityWithWaterLabel": {
+    "description": "Spoken for the home-screen widget when it also shows the water row.",
+    "placeholders": {
+      "consumed": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      },
+      "water": {
+        "type": "String"
+      },
+      "waterGoal": {
+        "type": "String"
+      }
+    }
+  },
+  "calorieWidgetDescription": "Today's calories, macros and water.",
   "@calorieWidgetDescription": {
     "description": "Subtitle of the calorie widget in the iOS widget gallery."
   },

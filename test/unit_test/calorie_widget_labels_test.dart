@@ -26,18 +26,68 @@ void main() {
       'title': 'Calories',
       'unit': 'kcal',
       'openApp': 'Open the app',
-      'description': "Today's calories eaten and your goal.",
+      'description': "Today's calories, macros and water.",
       // The macro-row names and the gram unit, for an Android widget that
       // composes its rows without any Swift-side or Kotlin-side strings.
       'protein': 'protein',
       'carbs': 'carbs',
       'fat': 'fat',
       'gram': 'g',
+      // The water line's name. The figures that go beside it travel in the
+      // snapshot, so a snapshot without a water goal carries no water line.
+      'water': 'Water',
     });
     expect(labels.figureJson(), {
       'goal': 'of 2001',
       'accessibility': '180 of 2001 kilocalories',
     });
+    expect(labels.waterFigures, isEmpty);
+  });
+
+  test('a snapshot with a water goal adds the water figures and line', () {
+    final withWater = CalorieWidgetSnapshot.fromHome(
+      consumedKcal: 180.4,
+      goalKcal: 2000.6,
+      offsetMinutes: 0,
+      waterMl: 750,
+      waterGoalMl: 2000,
+      now: DateTime(2026, 9, 23, 13, 0),
+    );
+
+    final labels = CalorieWidgetLabels.of(
+      lookupS(const Locale('en')),
+      withWater,
+    );
+
+    expect(labels.figureJson(), {
+      'goal': 'of 2001',
+      'accessibility':
+          '180 of 2001 kilocalories, water 750 of 2000 millilitres',
+      'water': '750 / 2000 ml',
+    });
+  });
+
+  test('the water line is translated like the rest of the widget', () {
+    final withWater = CalorieWidgetSnapshot.fromHome(
+      consumedKcal: 180,
+      goalKcal: 2000,
+      offsetMinutes: 0,
+      waterMl: 750,
+      waterGoalMl: 2000,
+      now: DateTime(2026, 9, 23, 13, 0),
+    );
+
+    final labels = CalorieWidgetLabels.of(
+      lookupS(const Locale('ru')),
+      withWater,
+    );
+
+    expect(labels.water, lookupS(const Locale('ru')).trendsWaterLabel);
+    expect(labels.figureJson()['water'], '750 / 2000 мл');
+    expect(
+      labels.figureJson()['accessibility'],
+      '180 из 2000 килокалорий, вода 750 из 2000 миллилитров',
+    );
   });
 
   test('reuses the app\'s existing Calories string, so it is translated', () {

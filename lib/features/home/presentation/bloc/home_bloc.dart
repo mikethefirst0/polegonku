@@ -175,6 +175,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           .fold<int>(0, (sum, ml) => sum + ml);
 
       final user = await _getUserUsecase.getUserData();
+      final totalWaterGoalMl = configData.effectiveDailyWaterGoalMl(
+        user.gender,
+        caloriesProfile: user.caloriesProfile,
+      );
       final totalKcalGoal = await _getKcalGoalUsecase.getKcalGoal(
         userEntity: user,
       );
@@ -249,10 +253,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           userGender: user.gender,
           userCaloriesProfile: user.caloriesProfile,
           waterMlToday: totalWaterMl,
-          waterGoalMl: configData.effectiveDailyWaterGoalMl(
-            user.gender,
-            caloriesProfile: user.caloriesProfile,
-          ),
+          waterGoalMl: totalWaterGoalMl,
           waterIntakes: waterIntakes,
         ),
       );
@@ -266,6 +267,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         offsetMinutes: configData.dayStartOffsetTotalMinutes,
         logicalDay: loadDay,
         generation: widgetGeneration,
+        waterMl: totalWaterMl,
+        waterGoalMl: totalWaterGoalMl,
         macros: CalorieWidgetMacros(
           proteinIntakeG: totalProteinsIntake.round(),
           proteinGoalG: totalProteinsGoal.round(),
@@ -285,6 +288,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     required DateTime logicalDay,
     required int generation,
     CalorieWidgetMacros? macros,
+    int waterMl = 0,
+    int waterGoalMl = 0,
   }) async {
     final snapshot = CalorieWidgetSnapshot.fromHome(
       consumedKcal: consumedKcal,
@@ -292,6 +297,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       offsetMinutes: offsetMinutes,
       logicalDay: logicalDay,
       macros: macros,
+      waterMl: waterMl,
+      waterGoalMl: waterGoalMl,
     );
     try {
       await _calorieWidgetStore.write(

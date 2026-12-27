@@ -6,6 +6,7 @@ import 'package:hive_ce/hive.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
+import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_activity_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
@@ -79,11 +80,15 @@ class _NoActivities extends Fake implements GetUserActivityUsecase {
   }) async => [];
 }
 
-class _NoWater extends Fake implements GetWaterIntakeUsecase {
+class _Water extends Fake implements GetWaterIntakeUsecase {
+  final List<WaterIntakeEntity> entries;
+
+  _Water(this.entries);
+
   @override
   Future<List<WaterIntakeEntity>> getTodayEntries({
     required int dayStartOffsetTotalMinutes,
-  }) async => [];
+  }) async => entries;
 }
 
 class _User extends Fake implements GetUserUsecase {
@@ -147,6 +152,8 @@ void main() {
   Future<HomeBloc> home(
     CalorieWidgetStore store, {
     void Function()? duringLoad,
+    List<WaterIntakeEntity> water = const [],
+    int? dailyWaterGoalMl,
   }) async {
     final db = FakeHiveDBProvider(
       configBox: await Hive.openBox<ConfigDBO>(
@@ -157,6 +164,9 @@ void main() {
     final configs = ConfigDataSource(db);
     await configs.initializeConfig();
     await configs.setConfigDayStartOffsetHours(4);
+    if (dailyWaterGoalMl != null) {
+      await configs.setConfigDailyWaterGoalMl(dailyWaterGoalMl);
+    }
     final configRepository = ConfigRepository(configs);
 
     final bloc = HomeBloc(
@@ -172,7 +182,7 @@ void main() {
       _MacroGoal(),
       _UnusedUpdateUserActivityUsecase(),
       _User(),
-      _NoWater(),
+      _Water(water),
       _UnusedAddWaterIntakeUsecase(),
       _UnusedDeleteWaterIntakeUsecase(),
       calorieWidgetStore: store,
@@ -230,18 +240,92 @@ void main() {
     await load(bloc);
     expect(store.written, hasLength(1), reason: 'the next load still writes');
   });
+
+  test(
+    'a load publishes today\'s water and its daily goal to the widget',
+    () async {
+      final store = _RecordingStore();
+      final bloc = await home(
+        store,
+        water: [
+          WaterIntakeEntity(
+            id: 'water-1',
+            dateTime: DateTime(2026, 10, 5, 9, 0),
+            amountMl: 250,
+          ),
+          WaterIntakeEntity(
+            id: 'water-2',
+            dateTime: DateTime(2026, 10, 5, 11, 0),
+            amountMl: 500,
+          ),
+        ],
+      );
+
+      await load(bloc);
+
+      final snapshot = store.written.single;
+      expect(snapshot.waterMl, 750);
+      expect(snapshot.waterGoalMl, ConfigEntity.waterGoalMaleMl);
+      expect(snapshot.toJson()['water'], 750);
+      expect(snapshot.toJson()['waterGoal'], ConfigEntity.waterGoalMaleMl);
+    },
+  );
+
+  test(
+    'no water logged still publishes the goal, so the row reads 0',
+    () async {
+      final store = _RecordingStore();
+      final bloc = await home(store);
+
+      await load(bloc);
+
+      final snapshot = store.written.single;
+      expect(snapshot.waterMl, 0);
+      expect(snapshot.waterGoalMl, ConfigEntity.waterGoalMaleMl);
+    },
+  );
+
+  test(
+    'a custom water goal reaches the widget instead of the seed default',
+    () async {
+      final store = _RecordingStore();
+      final bloc = await home(
+        store,
+        water: [
+          WaterIntakeEntity(
+            id: 'water-1',
+            dateTime: DateTime(2026, 10, 5, 9, 0),
+            amountMl: 250,
+          ),
+        ],
+        dailyWaterGoalMl: 2500,
+      );
+
+      await load(bloc);
+
+      final snapshot = store.written.single;
+      expect(snapshot.waterMl, 250);
+      expect(snapshot.waterGoalMl, 2500);
+      expect(snapshot.toJson()['waterGoal'], 2500);
+    },
+  );
 }
 
 class _UnusedDeleteIntakeUsecase extends Fake implements DeleteIntakeUsecase {}
 
 class _UnusedUpdateIntakeUsecase extends Fake implements UpdateIntakeUsecase {}
 
-class _UnusedDeleteUserActivityUsecase extends Fake implements DeleteUserActivityUsecase {}
+class _UnusedDeleteUserActivityUsecase extends Fake
+    implements DeleteUserActivityUsecase {}
 
-class _UnusedAddTrackedDayUsecase extends Fake implements AddTrackedDayUsecase {}
+class _UnusedAddTrackedDayUsecase extends Fake
+    implements AddTrackedDayUsecase {}
 
-class _UnusedUpdateUserActivityUsecase extends Fake implements UpdateUserActivityUsecase {}
+class _UnusedUpdateUserActivityUsecase extends Fake
+    implements UpdateUserActivityUsecase {}
 
-class _UnusedAddWaterIntakeUsecase extends Fake implements AddWaterIntakeUsecase {}
+class _UnusedAddWaterIntakeUsecase extends Fake
+    implements AddWaterIntakeUsecase {}
 
-class _UnusedDeleteWaterIntakeUsecase extends Fake implements DeleteWaterIntakeUsecase {}
+class _UnusedDeleteWaterIntakeUsecase extends Fake
+    implements DeleteWaterIntakeUsecase {}

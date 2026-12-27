@@ -1581,7 +1581,25 @@
       }
     }
   },
-  "calorieWidgetDescription": "Съеденные сегодня килокалории и Ваша цель.",
+  "calorieWidgetAccessibilityWithWaterLabel": "{consumed} из {goal} килокалорий, вода {water} из {waterGoal} миллилитров",
+  "@calorieWidgetAccessibilityWithWaterLabel": {
+    "description": "Spoken for the home-screen widget when it also shows the water row.",
+    "placeholders": {
+      "consumed": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      },
+      "water": {
+        "type": "String"
+      },
+      "waterGoal": {
+        "type": "String"
+      }
+    }
+  },
+  "calorieWidgetDescription": "Съеденные сегодня калории, БЖУ и вода.",
   "@calorieWidgetDescription": {
     "description": "Subtitle of the calorie widget in the iOS widget gallery."
   },
