@@ -182,6 +182,125 @@ void main() {
     expect(find.text('Выберите привычку недели'), findsOneWidget);
   });
 
+  testWidgets('habit block speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Habit of the week'), findsOneWidget);
+    expect(find.text('10-minute walk after a meal'), findsOneWidget);
+    expect(
+      find.text('Blunts the post-meal blood sugar rise and adds steps.'),
+      findsOneWidget,
+    );
+    expect(find.text('Change'), findsOneWidget);
+    expect(find.text('Mark today'), findsOneWidget);
+    for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
+      expect(find.text(day), findsOneWidget);
+    }
+    expect(find.text('Привычка недели'), findsNothing);
+    expect(find.text('10 минут ходьбы после еды'), findsNothing);
+    expect(find.text('Сменить'), findsNothing);
+    await tester.tap(find.text('Change'));
+    await tester.pumpAndSettle();
+    expect(find.text('Habit for this week'), findsOneWidget);
+    expect(find.text('Weigh yourself in the morning'), findsOneWidget);
+    expect(find.text('Привычка на эту неделю'), findsNothing);
+    await tester.tap(find.text('Weigh yourself in the morning'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      lazyApp(
+        locale: const Locale('en'),
+        home: _lazyView(
+          habit: const HabitState(habitId: 'photo', lastWeekDone: 5),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Photograph every meal'), findsOneWidget);
+    expect(
+      find.text(
+        'Last week you managed 5 days out of 7. '
+        'You can keep this habit or take the next one.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Next: protein at every meal'), findsOneWidget);
+    expect(find.text('Дальше: белок в каждом приёме пищи'), findsNothing);
+
+    await tester.pumpWidget(
+      lazyApp(
+        locale: const Locale('en'),
+        home: _lazyView(
+          habit: const HabitState(habitId: 'walk', doneDays: {'2026-12-23'}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Done today'), findsOneWidget);
+    expect(find.text('Сегодня сделано'), findsNothing);
+
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: _lazyView(full: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Pick a habit for the week'), findsOneWidget);
+    expect(find.text('Выберите привычку недели'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('habit block keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: _lazyView()));
+    await tester.pumpAndSettle();
+    expect(find.text('Привычка недели'), findsOneWidget);
+    expect(find.text('10 минут ходьбы после еды'), findsOneWidget);
+    expect(
+      find.text('Смягчает подъём сахара после еды и добавляет шаги.'),
+      findsOneWidget,
+    );
+    expect(find.text('Сменить'), findsOneWidget);
+    expect(find.text('Отметить сегодня'), findsOneWidget);
+    for (final day in ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']) {
+      expect(find.text(day), findsOneWidget);
+    }
+    expect(find.text('Habit of the week'), findsNothing);
+    expect(find.text('10-minute walk after a meal'), findsNothing);
+    await tester.tap(find.text('Сменить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Привычка на эту неделю'), findsOneWidget);
+    expect(find.text('Взвешиваться утром'), findsOneWidget);
+    expect(find.text('Habit for this week'), findsNothing);
+    await tester.tap(find.text('Взвешиваться утром'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      lazyApp(
+        home: _lazyView(
+          habit: const HabitState(habitId: 'photo', lastWeekDone: 5),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Фотографировать каждую еду'), findsOneWidget);
+    expect(
+      find.text(
+        'На прошлой неделе получилось 5 дней из 7. '
+        'Можно оставить эту привычку или взять следующую.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Дальше: белок в каждом приёме пищи'), findsOneWidget);
+    expect(find.text('Next: protein at every meal'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('tool tile opens its screen', (tester) async {
     tester.view.physicalSize = const Size(411, 2400);
     tester.view.devicePixelRatio = 1;

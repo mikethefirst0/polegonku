@@ -415,6 +415,58 @@
   "lazyFirstStepsWeighSubtitle": "A starting point for the trend",
   "lazyFirstStepsWeighTitle": "Log your first weight",
   "lazyFoodMythsTitle": "Food is not the enemy",
+  "lazyHabitCardTitle": "Habit of the week",
+  "lazyHabitChangeButton": "Change",
+  "lazyHabitDayDone": "done",
+  "lazyHabitDayFri": "Fri",
+  "lazyHabitDayMon": "Mon",
+  "lazyHabitDayNotDone": "not marked",
+  "lazyHabitDaySat": "Sat",
+  "lazyHabitDaySun": "Sun",
+  "lazyHabitDayThu": "Thu",
+  "lazyHabitDayTue": "Tue",
+  "lazyHabitDayWed": "Wed",
+  "lazyHabitDoneToday": "Done today",
+  "lazyHabitDrinksTitle": "Calorie-free drinks",
+  "lazyHabitDrinksWhy": "Liquid calories hardly fill you up, so they are the easiest to cut.",
+  "lazyHabitEmptySubtitle": "One small habit at a time works better than everything at once",
+  "lazyHabitEmptyTitle": "Pick a habit for the week",
+  "lazyHabitHungerTitle": "Note hunger before eating",
+  "lazyHabitHungerWhy": "Helps tell physical hunger from boredom and stress.",
+  "lazyHabitLastWeek": "{count, plural, one{Last week you managed 1 day out of 7. You can keep this habit or take the next one.} other{Last week you managed {count} days out of 7. You can keep this habit or take the next one.}}",
+  "@lazyHabitLastWeek": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyHabitMarkToday": "Mark today",
+  "lazyHabitNextButton": "Next: {title}",
+  "@lazyHabitNextButton": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyHabitPhotoTitle": "Photograph every meal",
+  "lazyHabitPhotoWhy": "Noting food without counting already reduces unnoticed snacking.",
+  "lazyHabitPickerTitle": "Habit for this week",
+  "lazyHabitProteinTitle": "Protein at every meal",
+  "lazyHabitProteinWhy": "Protein keeps you full best and preserves muscle while in a deficit.",
+  "lazyHabitSleepTitle": "Go to bed 30 minutes earlier",
+  "lazyHabitSleepWhy": "Lack of sleep boosts appetite and cravings for calorie-dense food.",
+  "lazyHabitSlowTitle": "Eat without your phone at least once a day",
+  "lazyHabitSlowWhy": "Paying attention to food helps you notice fullness in time.",
+  "lazyHabitStandupTitle": "Stand up every hour",
+  "lazyHabitStandupWhy": "Short breaks from sitting increase everyday activity.",
+  "lazyHabitVegTitle": "Vegetables at two meals",
+  "lazyHabitVegWhy": "Volume and fiber: fullness with few calories.",
+  "lazyHabitWalkTitle": "10-minute walk after a meal",
+  "lazyHabitWalkWhy": "Blunts the post-meal blood sugar rise and adds steps.",
+  "lazyHabitWeighTitle": "Weigh yourself in the morning",
+  "lazyHabitWeighWhy": "Regular weigh-ins are the most common shared habit of people who kept weight off.",
   "lazyMeasurementsCancelLabel": "Cancel",
   "lazyMeasurementsNotificationsDenied": "Notifications are blocked. Allow them in your phone settings.",
   "lazyMeasurementsReminderDaily": "Every day at {time}",
