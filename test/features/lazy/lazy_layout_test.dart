@@ -999,6 +999,232 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('portion guide speaks English', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      lazyApp(locale: const Locale('en'), home: const PortionGuidePage()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Plate and hand'), findsOneWidget);
+    expect(
+      find.text(
+        'A way to build a portion without scales or counting: '
+        'divide a plate about 23 cm across into three parts.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.label ==
+                'Plate diagram: half vegetables, a quarter protein, '
+                    'a quarter side dish',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Vegetables — half'), findsOneWidget);
+    expect(find.text('Protein — quarter'), findsOneWidget);
+    expect(find.text('Side dish — quarter'), findsOneWidget);
+    expect(
+      find.text(
+        'Cucumbers, tomatoes, cabbage, carrots, zucchini, greens, mushrooms. '
+        'Fresh, stewed, pickled, or frozen — any kind.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Chicken, fish, eggs, cottage cheese, lean meat, tofu. '
+        'A portion about the size of your palm without the fingers.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Buckwheat, rice, pasta, potatoes, legumes, bread, fruit. '
+        'A portion about the size of your fist.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Hand measures'), findsOneWidget);
+    expect(
+      find.text(
+        'When there is no plate: at a party, in a cafeteria, '
+        'or with a food container.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Palm'), findsOneWidget);
+    expect(find.text('meat, fish, poultry'), findsOneWidget);
+    expect(find.text('Fist'), findsOneWidget);
+    expect(find.text('grains, pasta, potatoes'), findsOneWidget);
+    expect(find.text('Two handfuls'), findsOneWidget);
+    expect(find.text('vegetables and greens'), findsOneWidget);
+    expect(find.text('Thumb'), findsOneWidget);
+    expect(find.text('oil, nuts, cheese'), findsOneWidget);
+    expect(find.text('What it looks like'), findsOneWidget);
+    expect(find.text('A regular dinner'), findsOneWidget);
+    expect(
+      find.text(
+        'A fist-sized portion of buckwheat, a skinless chicken thigh, '
+        'and half a plate of cabbage salad.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('When you don\'t feel like cooking'), findsOneWidget);
+    expect(
+      find.text(
+        'Dumplings on a quarter of the plate, plus an egg or cottage cheese '
+        'and frozen vegetables from the microwave.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Soup counts too'), findsOneWidget);
+    expect(
+      find.text(
+        'Vegetable soup or borscht fills the vegetable half. '
+        'Add a piece of meat and a slice of bread.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Room for dessert'), findsOneWidget);
+    expect(
+      find.text(
+        'Dessert can take the place of the side dish instead of being '
+        'added on top. There is no need to ban it.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'The plate diagram comes from the “Diabetes Plate” method',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Primary source (in English)'), findsOneWidget);
+    expect(find.text('Тарелка и ладонь'), findsNothing);
+    expect(find.text('Мерка рукой'), findsNothing);
+    expect(find.text('Обычный ужин'), findsNothing);
+    expect(find.text('Первоисточник (на английском)'), findsNothing);
+    expect(
+      find.textContaining('Схема тарелки — «Diabetes Plate»'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('portion guide keeps Russian labels', (tester) async {
+    tester.view.physicalSize = const Size(411, 3200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(lazyApp(home: const PortionGuidePage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Тарелка и ладонь'), findsOneWidget);
+    expect(
+      find.text(
+        'Способ собрать порцию без весов и подсчёта: делим тарелку '
+        'диаметром около 23 см на три части.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.label ==
+                'Схема тарелки: половина — овощи, четверть — белок, '
+                    'четверть — гарнир',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Овощи — половина'), findsOneWidget);
+    expect(find.text('Белок — четверть'), findsOneWidget);
+    expect(find.text('Гарнир — четверть'), findsOneWidget);
+    expect(
+      find.text(
+        'Огурцы, помидоры, капуста, морковь, кабачки, зелень, грибы. '
+        'Свежие, тушёные, квашеные, замороженные — любые.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Курица, рыба, яйца, творог, нежирное мясо, тофу. '
+        'Порция примерно с ладонь без пальцев.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Гречка, рис, макароны, картофель, бобовые, хлеб, фрукты. '
+        'Порция примерно с кулак.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Мерка рукой'), findsOneWidget);
+    expect(
+      find.text('Когда тарелки нет: в гостях, в столовой, с контейнером.'),
+      findsOneWidget,
+    );
+    expect(find.text('Ладонь'), findsOneWidget);
+    expect(find.text('мясо, рыба, птица'), findsOneWidget);
+    expect(find.text('Кулак'), findsOneWidget);
+    expect(find.text('крупа, макароны, картофель'), findsOneWidget);
+    expect(find.text('Две горсти'), findsOneWidget);
+    expect(find.text('овощи и зелень'), findsOneWidget);
+    expect(find.text('Большой палец'), findsOneWidget);
+    expect(find.text('масло, орехи, сыр'), findsOneWidget);
+    expect(find.text('Как это выглядит'), findsOneWidget);
+    expect(find.text('Обычный ужин'), findsOneWidget);
+    expect(
+      find.text(
+        'Гречка с кулак, куриное бедро без кожи, '
+        'полтарелки салата из капусты.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Когда лень готовить'), findsOneWidget);
+    expect(
+      find.text(
+        'Пельмени на четверть тарелки, к ним яйцо или творог '
+        'и замороженные овощи из микроволновки.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Суп тоже считается'), findsOneWidget);
+    expect(
+      find.text(
+        'Овощной суп или борщ закрывают овощную половину. '
+        'К нему — кусок мяса и ломтик хлеба.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Место для сладкого'), findsOneWidget);
+    expect(
+      find.text(
+        'Десерт удобно положить на место гарнира, а не «сверх». '
+        'Запрещать его не нужно.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'Схема тарелки — «Diabetes Plate» Американской диабетической',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Первоисточник (на английском)'), findsOneWidget);
+    expect(find.text('Plate and hand'), findsNothing);
+    expect(find.text('Hand measures'), findsNothing);
+    expect(find.text('A regular dinner'), findsNothing);
+    expect(find.text('Primary source (in English)'), findsNothing);
+    expect(find.textContaining('The plate diagram comes from'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reference list opens its screens', (tester) async {
     tester.view.physicalSize = const Size(411, 3200);
     tester.view.devicePixelRatio = 1;
