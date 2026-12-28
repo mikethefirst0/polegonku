@@ -5,6 +5,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
+import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/core/utils/notification_service.dart';
+import 'package:opennutritracker/features/lazy/lazy_store.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -223,6 +226,9 @@ class HungerCheckInPage extends StatefulWidget {
 }
 
 class _HungerCheckInPageState extends State<HungerCheckInPage> {
+  /// Ключ конца паузы в `lazy_settings.json`: `{'until': <epoch ms>}`.
+  static const _pauseKey = 'hungerPause';
+
   double _hunger = 5;
   String _reason = checkInReasonIds.first;
   List<CheckIn> _items = [];
@@ -231,14 +237,28 @@ class _HungerCheckInPageState extends State<HungerCheckInPage> {
   int _left = 0;
   bool _pauseDone = false;
 
+  /// Номер поколения паузы: отсекает устаревшие ответы хранилища и гонки
+  /// «стоп во время диалога разрешения».
+  int _pauseGen = 0;
+  bool _syncingPause = false;
+
+  void _toast(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
   void _startPause() {
     _timer?.cancel();
+    final end = widget.now().add(const Duration(seconds: pauseSeconds));
+    _pauseGen++;
     setState(() {
-      _pauseEnd = widget.now().add(const Duration(seconds: pauseSeconds));
+      _pauseEnd = end;
       _left = pauseSeconds;
       _pauseDone = false;
     });
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _saveStoredPause(end);
+    _syncPauseNotification();
   }
 
   void _tick() {
@@ -248,11 +268,14 @@ class _HungerCheckInPageState extends State<HungerCheckInPage> {
     final left = end.difference(widget.now()).inSeconds;
     if (left <= 0) {
       _timer?.cancel();
+      _pauseGen++;
       setState(() {
         _pauseEnd = null;
         _left = 0;
         _pauseDone = true;
       });
+      _clearStoredPause();
+      _syncPauseNotification();
     } else {
       setState(() => _left = left);
     }
@@ -260,14 +283,111 @@ class _HungerCheckInPageState extends State<HungerCheckInPage> {
 
   void _stopPause() {
     _timer?.cancel();
+    _pauseGen++;
     setState(() {
       _pauseEnd = null;
       _left = 0;
     });
+    _clearStoredPause();
+    _syncPauseNotification();
+  }
+
+  /// Сохраняет конец паузы, чтобы он пережил уход с экрана и перезапуск.
+  /// Запись отменяется, если паузу успели остановить до её выполнения.
+  Future<void> _saveStoredPause(DateTime end) => LazyStore.update((d) {
+    if (_pauseEnd == end) {
+      d[_pauseKey] = {'until': end.millisecondsSinceEpoch};
+    }
+  });
+
+  /// Стирает сохранённый конец паузы, если активной паузы уже нет: так
+  /// отложенная очистка не удалит паузу, начатую следом за старой.
+  Future<void> _clearStoredPause() => LazyStore.update((d) {
+    if (_pauseEnd == null) d.remove(_pauseKey);
+  });
+
+  /// Приводит уведомление об окончании паузы к текущему состоянию. Воркер
+  /// один: «Остановить», нажатое во время системного запроса разрешения, не
+  /// оставляет висящее уведомление, а новая пауза не теряет своё.
+  Future<void> _syncPauseNotification() async {
+    if (_syncingPause || !mounted) return;
+    _syncingPause = true;
+    try {
+      final service = locator<NotificationService>();
+      final s = S.of(context);
+      while (mounted) {
+        final end = _pauseEnd;
+        if (end == null) {
+          await service.cancelHungerPauseEnd();
+          if (_pauseEnd != null) continue;
+          break;
+        }
+        if (!await service.requestPermission()) {
+          if (mounted && _pauseEnd == end) {
+            // Ключ уже есть: то же сообщение об отказанных уведомлениях.
+            _toast(s.lazyMeasurementsNotificationsDenied);
+          }
+          break;
+        }
+        if (!mounted) break;
+        if (_pauseEnd != end) continue;
+        await service.scheduleHungerPauseEnd(
+          when: end,
+          title: s.lazyHungerPauseNotificationTitle,
+          body: s.lazyHungerPauseNotificationBody,
+          channelName: s.lazyHungerPauseChannelName,
+          channelDescription: s.lazyHungerPauseChannelDescription,
+        );
+        if (_pauseEnd == end) break;
+      }
+    } catch (_) {
+      // Уведомление — необязательная страховка: пауза идёт и без него.
+    } finally {
+      _syncingPause = false;
+    }
+  }
+
+  /// Возвращает паузу после ухода с экрана: идёт — продолжает отсчёт,
+  /// уже прошла — показывает итог, битую или заведомо устаревшую запись
+  /// (конец в прошлом более чем на `pauseSeconds` в будущем или в прошлом)
+  /// отбрасывает.
+  Future<void> _restorePause() async {
+    final gen = _pauseGen;
+    final data = await LazyStore.read();
+    if (!mounted || _pauseGen != gen) return;
+    final raw = data[_pauseKey];
+    if (raw == null) return;
+    final until = raw is Map ? raw['until'] : null;
+    final now = widget.now();
+    final end = until is int && until > 0
+        ? DateTime.fromMillisecondsSinceEpoch(until)
+        : null;
+    if (end == null || end.difference(now).inSeconds > pauseSeconds) {
+      await _clearStoredPause();
+      return;
+    }
+    final left = end.difference(now).inSeconds;
+    if (left > 0) {
+      setState(() {
+        _pauseEnd = end;
+        _left = left;
+        _pauseDone = false;
+      });
+      _timer?.cancel();
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    } else {
+      setState(() {
+        _pauseEnd = null;
+        _left = 0;
+        _pauseDone = true;
+      });
+      await _clearStoredPause();
+    }
   }
 
   @override
   void dispose() {
+    // Только таймер: сохранённая пауза и уведомление живут вне экрана.
     _timer?.cancel();
     super.dispose();
   }
@@ -278,6 +398,7 @@ class _HungerCheckInPageState extends State<HungerCheckInPage> {
     CheckInStore.load().then(
       (v) => mounted ? setState(() => _items = v) : null,
     );
+    _restorePause();
   }
 
   String _hint(S s) {

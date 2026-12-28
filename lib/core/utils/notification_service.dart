@@ -19,6 +19,8 @@ class NotificationService {
   static const String _moveChannelId = 'move_reminder';
   static const int _weighReminderId = 90;
   static const String _weighChannelId = 'weigh_reminder';
+  static const int _hungerPauseId = 95;
+  static const String _hungerPauseChannelId = 'hunger_pause';
 
   final _log = Logger('NotificationService');
   final FlutterLocalNotificationsPlugin _plugin =
@@ -187,6 +189,49 @@ class NotificationService {
     await _ensureInitialized();
     await _plugin.cancel(id: _fastingCompleteId);
     _log.fine('Fasting-complete notification cancelled');
+  }
+
+  /// «Полегоньку»: одноразовое уведомление об окончании десятиминутной паузы
+  /// перед едой. Пока приложение свёрнуто или закрыто, напоминает, что время
+  /// вышло и можно решить спокойно. Повторный вызов заменяет прежнее.
+  Future<void> scheduleHungerPauseEnd({
+    required DateTime when,
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
+  }) async {
+    await _ensureInitialized();
+    await _plugin.cancel(id: _hungerPauseId);
+
+    final scheduled = tz.TZDateTime.from(when, tz.local);
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        _hungerPauseChannelId,
+        channelName,
+        channelDescription: channelDescription,
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+      ),
+      iOS: const DarwinNotificationDetails(),
+    );
+
+    await _plugin.zonedSchedule(
+      id: _hungerPauseId,
+      title: title,
+      body: body,
+      scheduledDate: scheduled,
+      notificationDetails: details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+    _log.fine('Hunger-pause notification scheduled for $scheduled');
+  }
+
+  /// Cancels any pending hunger-pause notification.
+  Future<void> cancelHungerPauseEnd() async {
+    await _ensureInitialized();
+    await _plugin.cancel(id: _hungerPauseId);
+    _log.fine('Hunger-pause notification cancelled');
   }
 
   /// «Полегоньку»: ежедневные напоминания размяться, по одному на каждый час
