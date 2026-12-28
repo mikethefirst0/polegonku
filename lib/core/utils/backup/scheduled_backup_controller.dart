@@ -36,10 +36,7 @@ class ScheduledBackupController extends ChangeNotifier {
     if (!_schedule.enabled) return null;
     final raw = _schedule.lastErrorCode;
     if (raw == null) return null;
-    for (final code in BackupFailureCode.values) {
-      if (code.name == raw) return code;
-    }
-    return BackupFailureCode.writeFailed;
+    return BackupFailureCode.ofStored(raw);
   }
 
   bool get folderUnavailable {

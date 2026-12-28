@@ -415,6 +415,7 @@
   "policyChangeNoticeReadAction": "Read the policy",
   "policyChangeNoticeDismissAction": "Got it",
   "settingsDeleteAllDataConfirmAction": "Reset profile",
+  "lazyBackupOffHint": "Not set up: your records live only on this phone.",
   "lazyDoneLabel": "Done",
   "lazyEvidenceDisclaimer": "This is reference information, not medical advice. With chronic conditions, during pregnancy, or with eating disorders, discuss a nutrition plan with a doctor.",
   "lazyEvidenceIntro": "Evidence-based nutrition does not divide food into good and bad. It asks what exactly was tested, in whom, and how large the effect is.",

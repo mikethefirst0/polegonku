@@ -399,23 +399,8 @@ class _ScheduledBackupScreenState extends State<ScheduledBackupScreen> {
     return Semantics(identifier: identifier, button: true, child: child);
   }
 
-  String _errorMessage(S l10n, BackupFailureCode? code) {
-    switch (code) {
-      case BackupFailureCode.permissionLost:
-        return l10n.scheduledBackupErrorPermissionLost;
-      case BackupFailureCode.folderMissing:
-        return l10n.scheduledBackupErrorFolderMissing;
-      case BackupFailureCode.storageFull:
-        return l10n.scheduledBackupErrorStorageFull;
-      case BackupFailureCode.scheduleFailed:
-        return l10n.scheduledBackupErrorScheduleFailed;
-      case BackupFailureCode.writeFailed:
-      case BackupFailureCode.archiveFailed:
-      case BackupFailureCode.noProfile:
-      case null:
-        return l10n.scheduledBackupErrorGeneric;
-    }
-  }
+  String _errorMessage(S l10n, BackupFailureCode? code) =>
+      scheduledBackupErrorText(l10n, code);
 
   String _formatDateTime(BuildContext context, DateTime date) {
     final local = date.toLocal();
@@ -433,5 +418,25 @@ class _ScheduledBackupScreenState extends State<ScheduledBackupScreen> {
     if (kb < 1024) return '${kb.round()} KB';
     final mb = kb / 1024;
     return '${mb.toStringAsFixed(1)} MB';
+  }
+}
+
+/// The user-facing message for a scheduled backup failure. Shared by the
+/// settings screen and the «Легко» tab card.
+String scheduledBackupErrorText(S l10n, BackupFailureCode? code) {
+  switch (code) {
+    case BackupFailureCode.permissionLost:
+      return l10n.scheduledBackupErrorPermissionLost;
+    case BackupFailureCode.folderMissing:
+      return l10n.scheduledBackupErrorFolderMissing;
+    case BackupFailureCode.storageFull:
+      return l10n.scheduledBackupErrorStorageFull;
+    case BackupFailureCode.scheduleFailed:
+      return l10n.scheduledBackupErrorScheduleFailed;
+    case BackupFailureCode.writeFailed:
+    case BackupFailureCode.archiveFailed:
+    case BackupFailureCode.noProfile:
+    case null:
+      return l10n.scheduledBackupErrorGeneric;
   }
 }

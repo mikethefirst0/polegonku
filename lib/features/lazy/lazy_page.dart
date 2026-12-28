@@ -8,6 +8,7 @@ import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
+import 'package:opennutritracker/features/lazy/backup_status.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
 import 'package:opennutritracker/features/lazy/first_steps.dart';
 import 'package:opennutritracker/features/lazy/if_then_plans.dart';
@@ -35,6 +36,9 @@ import 'package:opennutritracker/core/utils/reload_diary_and_trends.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/adaptive_goal_screen.dart';
+import 'package:opennutritracker/features/settings/presentation/widgets/scheduled_backup_screen.dart';
+import 'package:opennutritracker/core/utils/backup/backup_schedule.dart';
+import 'package:opennutritracker/core/utils/backup/backup_schedule_store.dart';
 
 /// Вкладка «Легко»: загружает данные и передаёт их в [LazyView].
 class LazyPage extends StatefulWidget {
@@ -54,6 +58,10 @@ class _LazyPageState extends State<LazyPage> {
   double? _targetKg;
   double? _profileKg;
   BodyWeightUnit _unit = BodyWeightUnit.kg;
+
+  /// Последнее прочитанное состояние копии по расписанию; null — неизвестно
+  /// (хранилище недоступно), карточка копии тогда не показывается.
+  BackupSchedule? _backupSchedule;
 
   /// Идёт первая загрузка: показываем индикатор, а не нули и пустые карточки.
   bool _loading = true;
@@ -87,6 +95,7 @@ class _LazyPageState extends State<LazyPage> {
     final profileF = _profile();
     final trendF = _weightTrend();
     final sourcesF = _calorieSources(now);
+    final backupF = _readBackupSchedule();
     final stored = await storedF;
     final checkIns = await checkInsF;
     final photos = await photosF;
@@ -116,6 +125,34 @@ class _LazyPageState extends State<LazyPage> {
       });
     }
     if (sources != null) setState(() => _sources = sources);
+    final backup = await backupF;
+    if (!mounted || generation != _loadGeneration) return;
+    if (backup != null) setState(() => _backupSchedule = backup);
+  }
+
+  /// Состояние резервной копии по расписанию. Без хранилища копий (например,
+  /// в тестах) вкладка работает как раньше — без карточки копии.
+  Future<BackupSchedule?> _readBackupSchedule() async {
+    try {
+      return await locator<BackupScheduleStore>().read();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Есть ли во вкладке пользовательские данные, которые стоит сохранить в
+  /// резервную копию.
+  bool get _hasData =>
+      _weighTimes.isNotEmpty ||
+      _photoTimes.isNotEmpty ||
+      _checkInTimes.isNotEmpty ||
+      _habit.habitId != null;
+
+  Future<void> _openBackup() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ScheduledBackupScreen()),
+    );
+    if (mounted) _load();
   }
 
   /// Даты фото из фотодневника. Нет доступа к папке — вкладка работает без
@@ -258,6 +295,11 @@ class _LazyPageState extends State<LazyPage> {
         ),
         onQuickPhoto: _quickPhoto,
         onOpenAdaptiveGoal: _openAdaptiveGoal,
+        backup: BackupCardModel.fromSchedule(
+          _backupSchedule,
+          hasData: _hasData,
+        ),
+        onOpenBackup: _openBackup,
         onToggleHabitToday: () => _setHabit(_habit.toggle(now)),
         onPickHabit: (id) => _setHabit(_habit.pick(id)),
       ),
@@ -364,6 +406,10 @@ class LazyView extends StatelessWidget {
   final VoidCallback onToggleHabitToday;
   final ValueChanged<String> onPickHabit;
 
+  /// Состояние резервной копии; null — карточку не показываем.
+  final BackupCardModel? backup;
+  final VoidCallback? onOpenBackup;
+
   const LazyView({
     super.key,
     required this.now,
@@ -380,6 +426,8 @@ class LazyView extends StatelessWidget {
     required this.onOpenAdaptiveGoal,
     required this.onToggleHabitToday,
     required this.onPickHabit,
+    this.backup,
+    this.onOpenBackup,
   });
 
   @override
@@ -438,6 +486,10 @@ class LazyView extends StatelessWidget {
             if (sources.isNotEmpty) ...[
               const SizedBox(height: 12),
               _SwapsCard(sources: sources),
+            ],
+            if (backup != null && onOpenBackup != null) ...[
+              const SizedBox(height: 12),
+              BackupStatusCard(model: backup!, onOpen: onOpenBackup!),
             ],
             const SizedBox(height: 20),
             Text(s.lazyToolsSectionTitle, style: t.titleMedium),

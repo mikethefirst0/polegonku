@@ -10,7 +10,16 @@ enum BackupFailureCode {
   writeFailed,
   archiveFailed,
   noProfile,
-  scheduleFailed,
+  scheduleFailed;
+
+  /// Reads a code from the stored schedule; an unknown name means the write
+  /// itself failed, which is the safest message for the user.
+  static BackupFailureCode ofStored(String raw) {
+    for (final code in values) {
+      if (code.name == raw) return code;
+    }
+    return writeFailed;
+  }
 }
 
 class BackupFailure implements Exception {
