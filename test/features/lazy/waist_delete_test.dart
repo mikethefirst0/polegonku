@@ -158,6 +158,21 @@ void main() {
       );
     });
 
+    test('drops both rows of a day written twice by an older file', () {
+      final items = [
+        WaistEntry(DateTime(2026, 11, 1), 99),
+        WaistEntry(DateTime(2026, 12, 1, 8), 98),
+        WaistEntry(DateTime(2026, 12, 1, 20), 98.4),
+        WaistEntry(DateTime(2026, 12, 20), 96.5),
+      ];
+      final next = removeWaist(items, WaistEntry(DateTime(2026, 12, 1), 98));
+      expect(
+        [for (final e in next) dayKey(e.date)],
+        ['2026-11-01', '2026-12-20'],
+      );
+      expect(items, hasLength(4));
+    });
+
     test('returning a deleted entry puts it back in date order', () {
       final items = [
         WaistEntry(DateTime(2026, 11, 1), 99),
@@ -306,6 +321,35 @@ void main() {
         expect(find.byIcon(Icons.delete_outline), findsNWidgets(2));
       }
     });
+
+    testWidgets('only the eight newest measurements get a delete button', (
+      tester,
+    ) async {
+      final entries = [
+        for (var d = 1; d <= 9; d++)
+          WaistEntry(DateTime(2026, 12, d), 100 - d.toDouble()),
+      ];
+      await tester.pumpWidget(
+        lazyApp(
+          locale: const Locale('en'),
+          home: _card(entries: entries, onDelete: (_) {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.delete_outline), findsNWidgets(8));
+      // The ninth, oldest measurement is not in the history at all.
+      expect(
+        find.bySemanticsIdentifier(_deleteId(entries.first)),
+        findsNothing,
+      );
+      // The oldest of the eight shown and the newest are both deletable.
+      expect(find.bySemanticsIdentifier(_deleteId(entries[1])), findsOneWidget);
+      expect(
+        find.bySemanticsIdentifier(_deleteId(entries.last)),
+        findsOneWidget,
+      );
+    });
   });
 
   group('MeasurementsPage delete', () {
@@ -414,6 +458,158 @@ void main() {
       await _settleDiskIo(tester);
 
       expect(_storedDays(docs), [dayKey(_older.date), dayKey(_newer.date)]);
+      await _closeScreen(tester);
+    });
+
+    testWidgets('deleting the newest measurement moves the headline back', (
+      tester,
+    ) async {
+      final ru = lookupS(const Locale('ru'));
+      final docs = _tempDocs();
+      _serveDocuments(docs);
+      _writeSettings(docs, {
+        'waist': [
+          {'d': dayKey(_older.date), 'cm': 99.0},
+          {'d': dayKey(_newer.date), 'cm': 96.5},
+        ],
+      });
+
+      await _pumpMeasurements(tester);
+      // The newest value appears twice: headline and history row.
+      expect(find.text('96,5 см'), findsNWidgets(2));
+      expect(find.text('99,0 см'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsIdentifier(_deleteId(_newer)));
+      await tester.pump();
+      await _settleDiskIo(tester);
+
+      // The headline steps back to the previous measurement.
+      expect(find.text('96,5 см'), findsNothing);
+      expect(find.text('99,0 см'), findsNWidgets(2));
+
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(ru.lazyWaistUndo));
+      await tester.pump();
+      await _settleDiskIo(tester);
+
+      expect(find.text('96,5 см'), findsNWidgets(2));
+      expect(find.text('99,0 см'), findsOneWidget);
+      await _closeScreen(tester);
+    });
+
+    testWidgets('a second delete replaces the undo and keeps the first gone', (
+      tester,
+    ) async {
+      final ru = lookupS(const Locale('ru'));
+      final middle = WaistEntry(DateTime(2026, 12, 1), 98);
+      final docs = _tempDocs();
+      _serveDocuments(docs);
+      _writeSettings(docs, {
+        'waist': [
+          {'d': dayKey(_older.date), 'cm': 99.0},
+          {'d': dayKey(middle.date), 'cm': 98.0},
+          {'d': dayKey(_newer.date), 'cm': 96.5},
+        ],
+      });
+
+      await _pumpMeasurements(tester);
+
+      await tester.tap(find.bySemanticsIdentifier(_deleteId(_older)));
+      await tester.pump();
+      await _settleDiskIo(tester);
+      expect(_storedDays(docs), [dayKey(middle.date), dayKey(_newer.date)]);
+      expect(find.text(ru.lazyWaistUndo), findsOneWidget);
+
+      // Second delete before undoing the first. The snackbar is replaced only
+      // after the disk write finishes and the hide/show pair animates out.
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsIdentifier(_deleteId(_newer)));
+      await tester.pump();
+      await _settleDiskIo(tester);
+      await tester.pumpAndSettle();
+      expect(_storedDays(docs), [dayKey(middle.date)]);
+      expect(find.text(ru.lazyWaistUndo), findsOneWidget);
+      expect(find.text(ru.lazyWaistDeleted), findsOneWidget);
+
+      await tester.tap(find.text(ru.lazyWaistUndo));
+      await tester.pump();
+      await _settleDiskIo(tester);
+
+      // Only the last deleted measurement comes back.
+      expect(_storedDays(docs), [dayKey(middle.date), dayKey(_newer.date)]);
+      expect(find.bySemanticsIdentifier(_deleteId(_older)), findsNothing);
+      expect(find.bySemanticsIdentifier(_deleteId(_newer)), findsOneWidget);
+      await _closeScreen(tester);
+    });
+
+    testWidgets('undo never expires on its own while the screen is open', (
+      tester,
+    ) async {
+      final ru = lookupS(const Locale('ru'));
+      final docs = _tempDocs();
+      _serveDocuments(docs);
+      _writeSettings(docs, {
+        'waist': [
+          {'d': dayKey(_older.date), 'cm': 99.0},
+          {'d': dayKey(_newer.date), 'cm': 96.5},
+        ],
+      });
+
+      await _pumpMeasurements(tester);
+      await tester.tap(find.bySemanticsIdentifier(_deleteId(_older)));
+      await tester.pump();
+      await _settleDiskIo(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(ru.lazyWaistUndo), findsOneWidget);
+
+      // A snackbar with an action persists (`persist` defaults to true), so a
+      // minute later the undo is still offered and the row is still gone.
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pumpAndSettle();
+
+      expect(find.text(ru.lazyWaistUndo), findsOneWidget);
+      expect(_storedDays(docs), [dayKey(_newer.date)]);
+      expect(find.bySemanticsIdentifier(_deleteId(_older)), findsNothing);
+
+      await tester.tap(find.text(ru.lazyWaistUndo));
+      await tester.pump();
+      await _settleDiskIo(tester);
+
+      expect(_storedDays(docs), [dayKey(_older.date), dayKey(_newer.date)]);
+      expect(find.byIcon(Icons.delete_outline), findsNWidgets(2));
+      await _closeScreen(tester);
+    });
+
+    testWidgets('delete and undo refresh the data-change listeners', (
+      tester,
+    ) async {
+      final ru = lookupS(const Locale('ru'));
+      final docs = _tempDocs();
+      _serveDocuments(docs);
+      _writeSettings(docs, {
+        'waist': [
+          {'d': dayKey(_older.date), 'cm': 99.0},
+          {'d': dayKey(_newer.date), 'cm': 96.5},
+        ],
+      });
+      var changes = 0;
+      void listener() => changes++;
+      LazyData.changed.addListener(listener);
+      addTearDown(() => LazyData.changed.removeListener(listener));
+
+      await _pumpMeasurements(tester);
+
+      await tester.tap(find.bySemanticsIdentifier(_deleteId(_newer)));
+      await tester.pump();
+      await _settleDiskIo(tester);
+      final afterDelete = changes;
+      expect(afterDelete, greaterThan(0));
+
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(ru.lazyWaistUndo));
+      await tester.pump();
+      await _settleDiskIo(tester);
+      expect(changes, greaterThan(afterDelete));
       await _closeScreen(tester);
     });
   });
