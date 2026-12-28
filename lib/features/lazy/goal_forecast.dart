@@ -1,3 +1,4 @@
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
 
 /// Прогноз по целевому весу на основе сглаженного тренда.
@@ -72,23 +73,23 @@ GoalForecast? goalForecast(
   );
 }
 
-const _monthsPrepositional = [
-  'январе',
-  'феврале',
-  'марте',
-  'апреле',
-  'мае',
-  'июне',
-  'июле',
-  'августе',
-  'сентябре',
-  'октябре',
-  'ноябре',
-  'декабре',
-];
+String _monthIn(S s, int month) => switch (month) {
+  1 => s.lazyTrendEtaJan,
+  2 => s.lazyTrendEtaFeb,
+  3 => s.lazyTrendEtaMar,
+  4 => s.lazyTrendEtaApr,
+  5 => s.lazyTrendEtaMay,
+  6 => s.lazyTrendEtaJun,
+  7 => s.lazyTrendEtaJul,
+  8 => s.lazyTrendEtaAug,
+  9 => s.lazyTrendEtaSep,
+  10 => s.lazyTrendEtaOct,
+  11 => s.lazyTrendEtaNov,
+  _ => s.lazyTrendEtaDec,
+};
 
 /// «в марте», а для другого года — «в марте 2028».
-String etaLabel(DateTime eta, DateTime now) {
-  final month = _monthsPrepositional[eta.month - 1];
-  return eta.year == now.year ? 'в $month' : 'в $month ${eta.year}';
+String etaLabel(S s, DateTime eta, DateTime now) {
+  final month = _monthIn(s, eta.month);
+  return eta.year == now.year ? month : s.lazyTrendEtaWithYear(month, eta.year);
 }

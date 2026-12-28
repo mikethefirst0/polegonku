@@ -8,6 +8,22 @@ into other tooling deserve a stable schema they can read against. Issue #132
 asked specifically for CSV export so the import / export round trip would be
 symmetric. CSV is a second bundle format rather than an addition to the JSON one.
 
+## Scheduled backups
+
+The scheduled backup writes the same JSON zip layout as the JSON export (the
+files under user_*.json, goal_settings.json, the tracked-day boundary file
+when present, and the photo files inside the archive). It never writes the CSV
+bundle. The archive is named easedown-backup-YYYY-MM-DD-HHmmss.zip; if that
+name already exists, -2, -3, and so on are appended before .zip.
+
+Photo files share a 100 MB budget. Photos beyond that budget are omitted from
+the archive and reported to the user, while all the JSON data is still included.
+The schedule state, lock file and staging files live in the app's private
+storage and are not part of the archive. The zip is stored unencrypted in the
+folder the user chose, and only archives whose names start with
+easedown-backup- are listed or removed by the app (at most the newest four
+are kept).
+
 ## Zip layout
 
 The export is a single `.zip` file (default filename

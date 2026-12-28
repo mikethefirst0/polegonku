@@ -1,65 +1,54 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/features/lazy/habit_reminder.dart';
+import 'package:opennutritracker/features/lazy/lazy_store.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 /// «Привычка недели»: одна маленькая привычка за раз, без серий и наказаний.
 class Habit {
   final String id;
-  final String title;
-  final String why;
-  const Habit(this.id, this.title, this.why);
+  const Habit(this.id);
 }
 
 const habits = <Habit>[
-  Habit(
-    'weigh',
-    'Взвешиваться утром',
-    'Регулярное взвешивание — самый частый общий признак тех, кто удержал вес.',
-  ),
-  Habit(
-    'photo',
-    'Фотографировать каждую еду',
-    'Фиксация без подсчёта уже снижает «незаметные» перекусы.',
-  ),
-  Habit(
-    'protein',
-    'Белок в каждом приёме пищи',
-    'Белок насыщает лучше всего и сохраняет мышцы при дефиците.',
-  ),
-  Habit(
-    'veg',
-    'Овощи в двух приёмах пищи',
-    'Объём и клетчатка: сытость при малой калорийности.',
-  ),
-  Habit(
-    'drinks',
-    'Напитки без калорий',
-    'Жидкие калории почти не насыщают — их проще всего убрать.',
-  ),
-  Habit(
-    'walk',
-    '10 минут ходьбы после еды',
-    'Смягчает подъём сахара после еды и добавляет шаги.',
-  ),
-  Habit(
-    'standup',
-    'Вставать каждый час',
-    'Короткие перерывы в сидении повышают бытовую активность.',
-  ),
-  Habit(
-    'hunger',
-    'Отмечать голод перед едой',
-    'Помогает отличать физический голод от скуки и стресса.',
-  ),
-  Habit(
-    'sleep',
-    'Ложиться на 30 минут раньше',
-    'Недосып усиливает аппетит и тягу к калорийной еде.',
-  ),
-  Habit(
-    'slow',
-    'Есть без телефона хотя бы раз в день',
-    'Внимание к еде помогает вовремя заметить сытость.',
-  ),
+  Habit('weigh'),
+  Habit('photo'),
+  Habit('protein'),
+  Habit('veg'),
+  Habit('drinks'),
+  Habit('walk'),
+  Habit('standup'),
+  Habit('hunger'),
+  Habit('sleep'),
+  Habit('slow'),
 ];
+
+String habitTitle(S s, String id) => switch (id) {
+  'weigh' => s.lazyHabitWeighTitle,
+  'photo' => s.lazyHabitPhotoTitle,
+  'protein' => s.lazyHabitProteinTitle,
+  'veg' => s.lazyHabitVegTitle,
+  'drinks' => s.lazyHabitDrinksTitle,
+  'walk' => s.lazyHabitWalkTitle,
+  'standup' => s.lazyHabitStandupTitle,
+  'hunger' => s.lazyHabitHungerTitle,
+  'sleep' => s.lazyHabitSleepTitle,
+  'slow' => s.lazyHabitSlowTitle,
+  _ => id,
+};
+
+String habitWhy(S s, String id) => switch (id) {
+  'weigh' => s.lazyHabitWeighWhy,
+  'photo' => s.lazyHabitPhotoWhy,
+  'protein' => s.lazyHabitProteinWhy,
+  'veg' => s.lazyHabitVegWhy,
+  'drinks' => s.lazyHabitDrinksWhy,
+  'walk' => s.lazyHabitWalkWhy,
+  'standup' => s.lazyHabitStandupWhy,
+  'hunger' => s.lazyHabitHungerWhy,
+  'sleep' => s.lazyHabitSleepWhy,
+  'slow' => s.lazyHabitSlowWhy,
+  _ => '',
+};
 
 Habit? habitById(String? id) {
   for (final h in habits) {
@@ -107,24 +96,29 @@ class HabitState {
 
   /// Читает сохранённое состояние; при смене недели отметки обнуляются,
   /// а привычка остаётся — пропуск не «сгорает» и ничего не отнимает.
-  factory HabitState.fromJson(Map<String, dynamic>? j, DateTime now) {
-    if (j == null) return const HabitState();
+  factory HabitState.fromJson(Object? j, DateTime now) {
+    if (j is! Map) return const HabitState();
+    final rawDone = j['done'];
     final done = {
-      for (final d in (j['done'] as List? ?? const [])) d as String,
+      if (rawDone is List)
+        for (final d in rawDone)
+          if (d is String) d,
     };
+    final rawId = j['id'];
+    final habitId = rawId is String ? rawId : null;
     final week = dayKey(weekStartOf(now));
     if (j['week'] == week) {
       return HabitState(
-        habitId: j['id'] as String?,
+        habitId: habitId,
         doneDays: done,
-        lastWeekDone: j['last'] as int? ?? 0,
+        lastWeekDone: storedInt(j['last'], min: 0, max: 7) ?? 0,
       );
     }
     final previous = dayKey(
       weekStartOf(weekStartOf(now).subtract(const Duration(days: 1))),
     );
     return HabitState(
-      habitId: j['id'] as String?,
+      habitId: habitId,
       lastWeekDone: j['week'] == previous ? done.length : 0,
     );
   }
@@ -158,16 +152,25 @@ class HabitCard extends StatelessWidget {
   final DateTime now;
   final VoidCallback onToggleToday;
   final ValueChanged<String> onPick;
+  final HabitReminder reminder;
+  final bool reminderBusy;
+  final ValueChanged<bool>? onToggleReminder;
+  final VoidCallback? onPickReminderTime;
   const HabitCard({
     super.key,
     required this.state,
     required this.now,
     required this.onToggleToday,
     required this.onPick,
+    this.reminder = const HabitReminder(),
+    this.reminderBusy = false,
+    this.onToggleReminder,
+    this.onPickReminderTime,
   });
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final habit = habitById(state.habitId);
@@ -175,10 +178,8 @@ class HabitCard extends StatelessWidget {
       return Card(
         child: ListTile(
           leading: const Icon(Icons.flag_outlined),
-          title: const Text('Выберите привычку недели'),
-          subtitle: const Text(
-            'Одна маленькая привычка за раз работает лучше, чем всё сразу',
-          ),
+          title: Text(s.lazyHabitEmptyTitle),
+          subtitle: Text(s.lazyHabitEmptySubtitle),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => _pick(context),
         ),
@@ -186,86 +187,137 @@ class HabitCard extends StatelessWidget {
     }
     final start = weekStartOf(now);
     final doneToday = state.doneOn(now);
-    const letters = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    final letters = [
+      s.lazyHabitDayMon,
+      s.lazyHabitDayTue,
+      s.lazyHabitDayWed,
+      s.lazyHabitDayThu,
+      s.lazyHabitDayFri,
+      s.lazyHabitDaySat,
+      s.lazyHabitDaySun,
+    ];
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    'Привычка недели',
-                    style: t.labelLarge?.copyWith(color: scheme.primary),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        s.lazyHabitCardTitle,
+                        style: t.labelLarge?.copyWith(color: scheme.primary),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _pick(context),
+                      child: Text(s.lazyHabitChangeButton),
+                    ),
+                  ],
                 ),
-                TextButton(
-                  onPressed: () => _pick(context),
-                  child: const Text('Сменить'),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(habitTitle(s, habit.id), style: t.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(habitWhy(s, habit.id), style: t.bodySmall),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 7; i++)
+                            Expanded(
+                              child: _DayDot(
+                                label: letters[i],
+                                done: state.doneOn(
+                                  start.add(Duration(days: i)),
+                                ),
+                                today: i == now.weekday - 1,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: doneToday
+                            ? FilledButton.tonalIcon(
+                                onPressed: onToggleToday,
+                                icon: const Icon(Icons.check_circle),
+                                label: Text(s.lazyHabitDoneToday),
+                              )
+                            : OutlinedButton.icon(
+                                onPressed: onToggleToday,
+                                icon: const Icon(Icons.check),
+                                label: Text(s.lazyHabitMarkToday),
+                              ),
+                      ),
+                      if (state.lastWeekDone >= 4 &&
+                          state.doneDays.isEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          s.lazyHabitLastWeek(state.lastWeekDone),
+                          style: t.bodySmall,
+                        ),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            onPressed: () => onPick(nextHabit(habit.id).id),
+                            icon: const Icon(Icons.arrow_forward),
+                            label: Text(
+                              s.lazyHabitNextButton(
+                                habitTitle(
+                                  s,
+                                  nextHabit(habit.id).id,
+                                ).toLowerCase(),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(habit.title, style: t.titleMedium),
-                  const SizedBox(height: 2),
-                  Text(habit.why, style: t.bodySmall),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      for (var i = 0; i < 7; i++)
-                        Expanded(
-                          child: _DayDot(
-                            label: letters[i],
-                            done: state.doneOn(start.add(Duration(days: i))),
-                            today: i == now.weekday - 1,
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: doneToday
-                        ? FilledButton.tonalIcon(
-                            onPressed: onToggleToday,
-                            icon: const Icon(Icons.check_circle),
-                            label: const Text('Сегодня сделано'),
-                          )
-                        : OutlinedButton.icon(
-                            onPressed: onToggleToday,
-                            icon: const Icon(Icons.check),
-                            label: const Text('Отметить сегодня'),
-                          ),
-                  ),
-                  if (state.lastWeekDone >= 4 && state.doneDays.isEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'На прошлой неделе получилось ${state.lastWeekDone} ${ruPlural(state.lastWeekDone, 'день', 'дня', 'дней')} из 7. '
-                      'Можно оставить эту привычку или взять следующую.',
-                      style: t.bodySmall,
-                    ),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        onPressed: () => onPick(nextHabit(habit.id).id),
-                        icon: const Icon(Icons.arrow_forward),
-                        label: Text(
-                          'Дальше: ${nextHabit(habit.id).title.toLowerCase()}',
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+          ),
+          // The reminder rows sit outside the body padding so the divider
+          // spans the card and the tiles keep Material's 16dp inset, lining up
+          // with the habit text above.
+          if (onToggleReminder != null) ...[
+            const Divider(height: 1),
+            Semantics(
+              identifier: 'lazy-habit-reminder-switch',
+              child: SwitchListTile(
+                secondary: const Icon(Icons.alarm),
+                title: Text(s.lazyHabitReminderTitle),
+                subtitle: Text(
+                  reminder.enabled
+                      ? s.lazyMeasurementsReminderDaily(reminder.timeLabel)
+                      : s.lazyHabitReminderQuiet,
+                ),
+                value: reminder.enabled,
+                onChanged: reminderBusy ? null : onToggleReminder,
               ),
             ),
+            if (reminder.enabled)
+              Semantics(
+                identifier: 'lazy-habit-reminder-time',
+                child: ListTile(
+                  leading: const Icon(Icons.schedule),
+                  title: Text(s.lazyMeasurementsTimeLabel),
+                  trailing: Text(reminder.timeLabel, style: t.titleMedium),
+                  onTap: reminderBusy ? null : onPickReminderTime,
+                ),
+              ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -284,37 +336,40 @@ void showHabitPicker(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (c) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.7,
-      maxChildSize: 0.9,
-      builder: (_, controller) => ListView(
-        controller: controller,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              'Привычка на эту неделю',
-              style: Theme.of(c).textTheme.titleLarge,
-            ),
-          ),
-          for (final h in habits)
-            ListTile(
-              leading: Icon(
-                h.id == current
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off,
+    builder: (c) {
+      final s = S.of(c);
+      return DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.7,
+        maxChildSize: 0.9,
+        builder: (_, controller) => ListView(
+          controller: controller,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                s.lazyHabitPickerTitle,
+                style: Theme.of(c).textTheme.titleLarge,
               ),
-              title: Text(h.title),
-              subtitle: Text(h.why),
-              onTap: () {
-                Navigator.pop(c);
-                onPick(h.id);
-              },
             ),
-        ],
-      ),
-    ),
+            for (final h in habits)
+              ListTile(
+                leading: Icon(
+                  h.id == current
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                ),
+                title: Text(habitTitle(s, h.id)),
+                subtitle: Text(habitWhy(s, h.id)),
+                onTap: () {
+                  Navigator.pop(c);
+                  onPick(h.id);
+                },
+              ),
+          ],
+        ),
+      );
+    },
   );
 }
 
@@ -326,9 +381,10 @@ class _DayDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
-      label: '$label: ${done ? 'сделано' : 'не отмечено'}',
+      label: '$label: ${done ? s.lazyHabitDayDone : s.lazyHabitDayNotDone}',
       child: Column(
         children: [
           Container(

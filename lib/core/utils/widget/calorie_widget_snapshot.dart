@@ -73,13 +73,13 @@ class CalorieWidgetMacros {
 
   @override
   int get hashCode => Object.hash(
-        proteinIntakeG,
-        proteinGoalG,
-        carbsIntakeG,
-        carbsGoalG,
-        fatsIntakeG,
-        fatsGoalG,
-      );
+    proteinIntakeG,
+    proteinGoalG,
+    carbsIntakeG,
+    carbsGoalG,
+    fatsIntakeG,
+    fatsGoalG,
+  );
 }
 
 class CalorieWidgetSnapshot {
@@ -95,6 +95,7 @@ class CalorieWidgetSnapshot {
   static const developAppGroupId =
       'group.com.opennutritracker.ont.opennutritracker.develop';
   static const iosWidgetKind = 'CalorieProgressWidget';
+
   /// The Android `AppWidgetProvider`, as its fully qualified source class
   /// name. The plugin's `androidName` would resolve against the running
   /// application id instead, which carries the develop flavour's `.develop`
@@ -115,6 +116,13 @@ class CalorieWidgetSnapshot {
   final int consumedKcal;
   final int goalKcal;
 
+  /// Today's water, in millilitres, against the daily water goal. Both are
+  /// zero when Home published no water goal, so a reader hides the water
+  /// row rather than showing an unreachable target. The in-app imperial
+  /// display is not applied here, same as kilocalories.
+  final int waterMl;
+  final int waterGoalMl;
+
   /// Null when Home had no macro figures, or when the snapshot was
   /// decoded from an older write.
   final CalorieWidgetMacros? macros;
@@ -125,6 +133,8 @@ class CalorieWidgetSnapshot {
     required this.offsetMinutes,
     required this.consumedKcal,
     required this.goalKcal,
+    this.waterMl = 0,
+    this.waterGoalMl = 0,
     this.macros,
   });
 
@@ -143,6 +153,8 @@ class CalorieWidgetSnapshot {
     required double goalKcal,
     required int offsetMinutes,
     CalorieWidgetMacros? macros,
+    int waterMl = 0,
+    int waterGoalMl = 0,
     DateTime? logicalDay,
     DateTime? now,
   }) {
@@ -152,12 +164,15 @@ class CalorieWidgetSnapshot {
         DayBoundaryCalc.logicalDayOfMinutes(now ?? DateTime.now(), offset);
     final goal = goalKcal.round();
     final hasData = goal > 0;
+    final hasWater = hasData && waterGoalMl > 0;
     return CalorieWidgetSnapshot(
       hasData: hasData,
       dayId: formatDayId(day),
       offsetMinutes: offset,
       consumedKcal: hasData ? consumedKcal.round() : 0,
       goalKcal: hasData ? goal : 0,
+      waterMl: hasWater ? (waterMl < 0 ? 0 : waterMl) : 0,
+      waterGoalMl: hasWater ? waterGoalMl : 0,
       macros: hasData ? macros : null,
     );
   }
@@ -189,6 +204,11 @@ class CalorieWidgetSnapshot {
     'offsetMinutes': offsetMinutes,
     'consumed': consumedKcal,
     'goal': goalKcal,
+    // Omitted when Home has no water goal, so readers old and new hide the
+    // water line instead of drawing a zero goal. Like `macros`, an
+    // addition older readers (the iOS extension today) simply ignore.
+    if (waterGoalMl > 0) 'water': waterMl,
+    if (waterGoalMl > 0) 'waterGoal': waterGoalMl,
     // Omitted rather than null, so older readers (the iOS extension
     // today) decode the same snapshot without knowing about it.
     if (macros != null) 'macros': macros!.toJson(),

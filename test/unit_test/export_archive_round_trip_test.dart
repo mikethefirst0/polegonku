@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:opennutritracker/core/data/data_source/custom_activity_template_data_source.dart';
@@ -37,10 +38,14 @@ import 'package:opennutritracker/core/data/repository/weight_log_repository.dart
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_activity_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/set_day_boundary_usecase.dart';
+import 'package:opennutritracker/core/utils/backup/backup_archive_writer.dart';
+import 'package:opennutritracker/core/utils/backup/backup_assembler.dart';
 import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
+import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/core/utils/user_image_storage.dart';
 import 'package:opennutritracker/features/settings/domain/tracked_day_boundary_record.dart';
 import 'package:opennutritracker/features/settings/domain/usecase/export_data_usecase.dart';
+import 'package:opennutritracker/features/settings/domain/usecase/import_data_usecase.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -148,6 +153,112 @@ class _StubFavouriteMealRepository extends FavouriteMealRepository {
 
   @override
   Future<List<FavouriteMealDBO>> getAllFavouritesDBO() async => [];
+}
+
+final class _PickedFile extends PlatformFile {
+  _PickedFile(this.name, this.uri);
+
+  @override
+  final String name;
+
+  @override
+  final Uri uri;
+
+  @override
+  Never get xFile => throw UnimplementedError();
+
+  @override
+  int? lengthSync() => null;
+
+  @override
+  Future<int> length() => File(path!).length();
+
+  @override
+  Future<Uint8List> readAsBytes() => File(path!).readAsBytes();
+
+  @override
+  Stream<Uint8List> readAsByteStream() => File(path!).openRead().cast();
+}
+
+class _CapturingActivityRepository extends _StubUserActivityRepository {
+  List<UserActivityDBO> saved = [];
+
+  @override
+  Future<void> upsertAllUserActivityDBOs(
+    List<UserActivityDBO> userActivityDBOs,
+  ) async {
+    saved = userActivityDBOs;
+  }
+}
+
+class _CapturingIntakeRepository extends _StubIntakeRepository {
+  _CapturingIntakeRepository(super.intakes);
+
+  List<IntakeDBO> saved = [];
+
+  @override
+  Future<void> upsertAllIntakeDBOs(List<IntakeDBO> intakeDBOs) async {
+    saved = intakeDBOs;
+  }
+}
+
+class _CapturingTrackedDayRepository extends _StubTrackedDayRepository {
+  List<TrackedDayDBO> saved = [];
+
+  @override
+  Future<void> addAllTrackedDays(List<TrackedDayDBO> trackedDaysDBO) async {
+    saved = trackedDaysDBO;
+  }
+}
+
+class _CapturingRecipeRepository extends _StubRecipeRepository {
+  List<RecipeDBO> saved = [];
+
+  @override
+  Future<void> addAllRecipeDBOs(List<RecipeDBO> recipes) async {
+    saved = recipes;
+  }
+}
+
+class _CapturingWeightLogRepository extends _StubWeightLogRepository {
+  List<WeightLogDBO> saved = [];
+
+  @override
+  Future<void> addAllEntries(List<WeightLogDBO> entries) async {
+    saved = entries;
+  }
+}
+
+class _CapturingTemplateRepository extends _StubTemplateRepository {
+  List<CustomActivityTemplateDBO> saved = [];
+
+  @override
+  Future<void> upsertAllTemplateDBOs(
+    List<CustomActivityTemplateDBO> templates,
+  ) async {
+    saved = templates;
+  }
+}
+
+class _CapturingFavouriteMealRepository extends _StubFavouriteMealRepository {
+  List<FavouriteMealDBO> saved = [];
+
+  @override
+  Future<void> addAllFavouriteDBOs(List<FavouriteMealDBO> favourites) async {
+    saved = favourites;
+  }
+}
+
+class _CapturingConfigRepository extends _StubConfigRepository {
+  @override
+  Future<void> setConfigGoalSettings({
+    required double? kcalAdjustment,
+    required double? carbGoalPct,
+    required double? proteinGoalPct,
+    required double? fatGoalPct,
+    required Map<String, int>? mealKcalSharesPct,
+    required int? dailyWaterGoalMl,
+  }) async {}
 }
 
 MealDBO _meal({
@@ -553,4 +664,181 @@ void main() {
       reason: 'the rest of the bundle must still be there',
     );
   });
+
+  test(
+    'JSON export reports food-diary photos the photo limit left out',
+    () async {
+      final photoDir = Directory('${tempRoot.path}/${LazyData.photoDirName}');
+      await photoDir.create(recursive: true);
+      await File(
+        '${photoDir.path}/1700000000000.jpg',
+      ).writeAsBytes([1, 2, 3, 4]);
+      await File(
+        '${photoDir.path}/1700000001000.jpg',
+      ).writeAsBytes([5, 6, 7, 8]);
+      await File(
+        '${photoDir.path}/1700000002000.jpg',
+      ).writeAsBytes([9, 10, 11, 12]);
+
+      final usecase = ExportDataUsecase(
+        _StubUserActivityRepository(),
+        _StubIntakeRepository([]),
+        _StubTrackedDayRepository(),
+        _StubRecipeRepository(),
+        _StubCustomMealDataSource(const []),
+        _StubWeightLogRepository(),
+        _StubTemplateRepository(),
+        _StubConfigRepository(),
+        _StubFavouriteMealRepository(),
+      );
+
+      final report = await usecase.assembleArchiveWithReport(
+        format: ExportFormat.json,
+        userActivityJsonFileName: 'user_activity.json',
+        userIntakeJsonFileName: 'user_intake.json',
+        trackedDayJsonFileName: 'user_tracked_day.json',
+        recipeJsonFileName: 'user_recipes.json',
+        weightLogJsonFileName: 'weight_log.json',
+        customActivityTemplateJsonFileName: 'custom_activity_templates.json',
+        // Two 4-byte photos fit; the oldest third one is left out.
+        photoBudgetBytes: 8,
+      );
+
+      expect(report.omittedPhotos, 1);
+      final prefix = 'lazy/${LazyData.photoDirName}/';
+      expect(report.archive.findFile('${prefix}1700000002000.jpg'), isNotNull);
+      expect(report.archive.findFile('${prefix}1700000001000.jpg'), isNotNull);
+      expect(report.archive.findFile('${prefix}1700000000000.jpg'), isNull);
+
+      final csv = await usecase.assembleArchiveWithReport(
+        format: ExportFormat.csv,
+        userActivityJsonFileName: 'user_activity.json',
+        userIntakeJsonFileName: 'user_intake.json',
+        trackedDayJsonFileName: 'user_tracked_day.json',
+        recipeJsonFileName: 'user_recipes.json',
+        weightLogJsonFileName: 'weight_log.json',
+        customActivityTemplateJsonFileName: 'custom_activity_templates.json',
+        photoBudgetBytes: 8,
+      );
+      expect(csv.omittedPhotos, 0);
+    },
+  );
+
+  test(
+    'automatic streaming backup matches manual JSON and restores through import',
+    () async {
+      const slug = 'meal_images/scheduled.webp';
+      final photoBytes = Uint8List.fromList([7, 6, 5, 4]);
+      await Directory('${tempRoot.path}/meal_images').create(recursive: true);
+      final photoFile = File('${tempRoot.path}/$slug');
+      await photoFile.writeAsBytes(photoBytes, flush: true);
+      final lazyFile = File('${tempRoot.path}/${LazyData.settingsFile}');
+      await lazyFile.writeAsString('{"habit":"walk"}');
+
+      final intake = IntakeDBO(
+        id: 'intake-scheduled',
+        unit: 'g',
+        amount: 120,
+        type: IntakeTypeDBO.lunch,
+        meal: _meal(id: 'scheduled-meal', localImagePath: slug),
+        dateTime: DateTime(2026, 9, 4, 12),
+      );
+      const names = (
+        activity: 'user_activity.json',
+        intake: 'user_intake.json',
+        day: 'user_tracked_day.json',
+        recipe: 'user_recipes.json',
+        weight: 'weight_log.json',
+        template: 'custom_activity_templates.json',
+      );
+
+      ExportDataUsecase manualUsecase() => ExportDataUsecase(
+        _StubUserActivityRepository(),
+        _StubIntakeRepository([intake]),
+        _StubTrackedDayRepository(),
+        _StubRecipeRepository(),
+        _StubCustomMealDataSource(const []),
+        _StubWeightLogRepository(),
+        _StubTemplateRepository(),
+        _StubConfigRepository(),
+        _StubFavouriteMealRepository(),
+      );
+      BackupAssembler assembler() => BackupAssembler(
+        _StubUserActivityRepository(),
+        _StubIntakeRepository([intake]),
+        _StubTrackedDayRepository(),
+        _StubRecipeRepository(),
+        _StubCustomMealDataSource(const []),
+        _StubWeightLogRepository(),
+        _StubTemplateRepository(),
+        _StubConfigRepository(),
+        _StubFavouriteMealRepository(),
+      );
+
+      final manual = await manualUsecase().assembleArchive(
+        format: ExportFormat.json,
+        userActivityJsonFileName: names.activity,
+        userIntakeJsonFileName: names.intake,
+        trackedDayJsonFileName: names.day,
+        recipeJsonFileName: names.recipe,
+        weightLogJsonFileName: names.weight,
+        customActivityTemplateJsonFileName: names.template,
+      );
+      final zipFile = File('${tempRoot.path}/automatic.zip');
+      final sink = ZipFileSink(zipFile);
+      await assembler().assembleJsonToSink(sink);
+      await sink.close();
+      final automatic = ZipDecoder().decodeBytes(await zipFile.readAsBytes());
+
+      Map<String, List<int>> content(Archive archive) => {
+        for (final entry in archive.files)
+          if (entry.isFile) entry.name: entry.content as List<int>,
+      };
+      expect(content(automatic).keys, unorderedEquals(content(manual).keys));
+      for (final entry in content(manual).entries) {
+        expect(content(automatic)[entry.key], entry.value, reason: entry.key);
+      }
+
+      await photoFile.delete();
+      await lazyFile.delete();
+      final activity = _CapturingActivityRepository();
+      final intakeRepo = _CapturingIntakeRepository([intake]);
+      final trackedDay = _CapturingTrackedDayRepository();
+      final recipe = _CapturingRecipeRepository();
+      final weight = _CapturingWeightLogRepository();
+      final template = _CapturingTemplateRepository();
+      final favourites = _CapturingFavouriteMealRepository();
+      final imported =
+          await ImportDataUsecase(
+            activity,
+            intakeRepo,
+            trackedDay,
+            recipe,
+            weight,
+            template,
+            _CapturingConfigRepository(),
+            favourites,
+            pickFile: () async => _PickedFile('automatic.zip', zipFile.uri),
+          ).importData(
+            names.activity,
+            names.intake,
+            names.day,
+            names.recipe,
+            names.weight,
+            names.template,
+          );
+
+      expect(imported, isTrue);
+      expect(activity.saved, isEmpty);
+      expect(trackedDay.saved, isEmpty);
+      expect(recipe.saved, isEmpty);
+      expect(weight.saved, isEmpty);
+      expect(template.saved, isEmpty);
+      expect(favourites.saved, isEmpty);
+      expect(intakeRepo.saved.map((i) => i.id), ['intake-scheduled']);
+      expect(intakeRepo.saved.single.amount, 120);
+      expect(await photoFile.readAsBytes(), photoBytes);
+      expect(await lazyFile.readAsString(), '{"habit":"walk"}');
+    },
+  );
 }

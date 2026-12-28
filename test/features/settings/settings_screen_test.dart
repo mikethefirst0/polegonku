@@ -7,6 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
+import 'package:opennutritracker/core/utils/backup/backup_destination.dart';
+import 'package:opennutritracker/core/utils/backup/backup_schedule.dart';
+import 'package:opennutritracker/core/utils/backup/backup_schedule_store.dart';
+import 'package:opennutritracker/core/utils/backup/scheduled_backup_service.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/probe_ai_endpoint_usecase.dart';
@@ -18,6 +22,7 @@ import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/tip_jar_cubit.dart';
 import 'package:opennutritracker/features/settings/presentation/support/support_screen.dart';
+import 'package:opennutritracker/features/settings/presentation/widgets/scheduled_backup_screen.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/settings_rows.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/ai_assist_dialog.dart';
 import 'package:opennutritracker/features/settings/settings_screen.dart';
@@ -173,6 +178,16 @@ class _MemoryStorage implements FlutterSecureStorage {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Only `read` is reached when the scheduled backup screen loads.
+class _FakeScheduleStore extends Fake implements BackupScheduleStore {
+  @override
+  Future<BackupSchedule> read() async => const BackupSchedule();
+}
+
+class _FakeBackupService extends Fake implements ScheduledBackupService {}
+
+class _FakeBackupDestination extends Fake implements BackupDestination {}
+
 /// The runner is real; only the thing that would talk to a server is not.
 /// Nothing here presses the check, so it is never asked anything.
 class _FakeProber extends Fake implements AiEndpointProber {}
@@ -187,6 +202,9 @@ void _register({FlutterSecureStorage? storage}) {
   getIt.registerSingleton<TrendsBloc>(_FakeTrendsBloc());
   final credentials = AiCredentialStorage(storage ?? _EmptyStorage());
   getIt.registerSingleton<AiCredentialStorage>(credentials);
+  getIt.registerSingleton<BackupScheduleStore>(_FakeScheduleStore());
+  getIt.registerSingleton<ScheduledBackupService>(_FakeBackupService());
+  getIt.registerSingleton<BackupDestination>(_FakeBackupDestination());
   getIt.registerSingleton<AiEndpointProbeRunner>(
     AiEndpointProbeRunner(credentials, _FakeProber()),
   );
@@ -243,16 +261,15 @@ void main() {
       // scrolls to a computed offset, which a fling never rests at. So this
       // pins the structural property the fix rests on instead, and says so
       // rather than implying wider cover.
-      await tester.pumpWidget(
-        embeddedIn(const SettingsScreen(embedded: true)),
-      );
+      await tester.pumpWidget(embeddedIn(const SettingsScreen(embedded: true)));
       await tester.pumpAndSettle();
 
       final scrollables = tester.widgetList(find.byType(Scrollable));
       expect(
         scrollables,
         hasLength(1),
-        reason: 'only the host scrollable — the embedded settings must add '
+        reason:
+            'only the host scrollable — the embedded settings must add '
             'none of its own',
       );
     });
@@ -511,6 +528,52 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(diaryBloc.added, contains(isA<LoadDiaryYearEvent>()));
+  });
+
+  testWidgets('scheduled backup tile is below export and opens its screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+
+    final tile = find.bySemanticsIdentifier('settings-scheduled-backup');
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(tile, 200, scrollable: scrollable);
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+
+    final tileTitle = find.text(l10nEn.scheduledBackupTitle);
+    expect(tile, findsOneWidget);
+    expect(tileTitle, findsOneWidget);
+    expect(
+      find.descendant(
+        of: tile,
+        matching: find.byIcon(Icons.chevron_right_rounded),
+      ),
+      findsOneWidget,
+    );
+    final exportTitle = find.text(l10nEn.exportImportAppDataLabel);
+    await tester.scrollUntilVisible(exportTitle, 200, scrollable: scrollable);
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(tileTitle).dy,
+      greaterThan(tester.getTopLeft(exportTitle).dy),
+    );
+
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ScheduledBackupScreen), findsOneWidget);
+    expect(find.text(l10nEn.scheduledBackupTitle), findsOneWidget);
+    expect(
+      find.text(l10nEn.scheduledBackupDisabledDescription),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Support OpenNutriTracker is the first About row, with a '

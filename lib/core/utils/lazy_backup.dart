@@ -2,7 +2,25 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:opennutritracker/core/utils/backup/backup_archive_writer.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
+
+/// Counts produced while copying the «Легко» tab into a backup archive.
+class LazyBackupResult {
+  const LazyBackupResult({
+    this.includedJsonFiles = 0,
+    this.includedPhotos = 0,
+    this.omittedPhotos = 0,
+    this.includedPhotoBytes = 0,
+  });
+
+  final int includedJsonFiles;
+  final int includedPhotos;
+  final int omittedPhotos;
+  final int includedPhotoBytes;
+
+  int get addedEntries => includedJsonFiles + includedPhotos;
+}
 
 /// Резервная копия файлов вкладки «Легко» внутри общего архива экспорта.
 ///
@@ -30,46 +48,93 @@ class LazyBackup {
     Directory? inRoot,
     int photoBudget = photoBudgetBytes,
   }) async {
-    var added = 0;
+    final result = await addToSink(
+      MemoryArchiveSink(archive),
+      inRoot: inRoot,
+      photoBudgetBytes: photoBudget,
+    );
+    return result.addedEntries;
+  }
+
+  /// Потоково пишет файлы вкладки в [sink] и возвращает статистику по фото.
+  ///
+  /// Фото передаются через [BackupArchiveSink.addFile] и не читаются в
+  /// память целиком. Порядок и бюджет прежние: новые фото первыми, пока
+  /// суммарный размер не превысит [photoBudgetBytes].
+  static Future<LazyBackupResult> addToSink(
+    BackupArchiveSink sink, {
+    Directory? inRoot,
+    int photoBudgetBytes = photoBudgetBytes,
+  }) async {
+    var jsonFiles = 0;
+    var includedPhotos = 0;
+    var omittedPhotos = 0;
+    var includedBytes = 0;
+    final Directory root;
     try {
-      final root = inRoot ?? await LazyData.root();
-      final sep = Platform.pathSeparator;
-      for (final name in _jsonFiles) {
-        final file = File('${root.path}$sep$name');
-        if (!await file.exists()) continue;
-        final bytes = await file.readAsBytes();
-        archive.addFile(ArchiveFile('$prefix$name', bytes.length, bytes));
-        added++;
+      root = inRoot ?? await LazyData.root();
+    } catch (_) {
+      return const LazyBackupResult();
+    }
+    final sep = Platform.pathSeparator;
+    for (final name in _jsonFiles) {
+      final file = File('${root.path}$sep$name');
+      if (!await file.exists()) continue;
+      final List<int> bytes;
+      try {
+        bytes = await file.readAsBytes();
+      } catch (_) {
+        continue;
       }
-      final photoDir = Directory('${root.path}$sep${LazyData.photoDirName}');
-      if (await photoDir.exists()) {
-        final photos =
+      await sink.addBytes('$prefix$name', bytes);
+      jsonFiles++;
+    }
+    final photoDir = Directory('${root.path}$sep${LazyData.photoDirName}');
+    if (await photoDir.exists()) {
+      final List<File> photos;
+      try {
+        photos =
             photoDir
                 .listSync()
                 .whereType<File>()
                 .where((f) => _photoName.hasMatch(f.uri.pathSegments.last))
                 .toList()
               ..sort((a, b) => _stamp(b).compareTo(_stamp(a)));
-        var used = 0;
-        for (final photo in photos) {
-          final size = await photo.length();
-          if (used + size > photoBudget) break;
-          final bytes = await photo.readAsBytes();
-          archive.addFile(
-            ArchiveFile(
-              '$prefix${LazyData.photoDirName}/${photo.uri.pathSegments.last}',
-              bytes.length,
-              bytes,
-            ),
-          );
-          used += size;
-          added++;
-        }
+      } catch (_) {
+        return LazyBackupResult(
+          includedJsonFiles: jsonFiles,
+          includedPhotos: includedPhotos,
+          omittedPhotos: omittedPhotos,
+          includedPhotoBytes: includedBytes,
+        );
       }
-    } catch (_) {
-      // Что успели — то добавили.
+      for (var i = 0; i < photos.length; i++) {
+        final photo = photos[i];
+        final int size;
+        try {
+          size = await photo.length();
+        } catch (_) {
+          omittedPhotos++;
+          continue;
+        }
+        if (includedBytes + size > photoBudgetBytes) {
+          omittedPhotos += photos.length - i;
+          break;
+        }
+        await sink.addFile(
+          '$prefix${LazyData.photoDirName}/${photo.uri.pathSegments.last}',
+          photo,
+        );
+        includedBytes += size;
+        includedPhotos++;
+      }
     }
-    return added;
+    return LazyBackupResult(
+      includedJsonFiles: jsonFiles,
+      includedPhotos: includedPhotos,
+      omittedPhotos: omittedPhotos,
+      includedPhotoBytes: includedBytes,
+    );
   }
 
   static int _stamp(File f) =>
@@ -92,9 +157,13 @@ class LazyBackup {
           if (_jsonFiles.contains(name)) {
             final target = File('${root.path}$sep$name');
             final incoming = jsonDecode(utf8.decode(bytes));
-            final merged = await _merge(name, target, incoming);
-            if (merged == null) continue;
-            await target.writeAsString(jsonEncode(merged), flush: true);
+            final written = await LazyData.queued(target.path, () async {
+              final merged = await _merge(name, target, incoming);
+              if (merged == null) return false;
+              await LazyData.writeAtomic(target, jsonEncode(merged));
+              return true;
+            });
+            if (!written) continue;
             restored++;
           } else {
             final parts = name.split('/');
@@ -143,8 +212,13 @@ class LazyBackup {
           ...?(current is List ? current : null),
           ...incoming,
         ]) {
-          if (item is Map && item['at'] is String) {
-            byTime[item['at'] as String] = item;
+          final at = item is Map ? item['at'] : null;
+          if (item is Map &&
+              at is String &&
+              DateTime.tryParse(at) != null &&
+              item['h'] is int &&
+              item['r'] is String) {
+            byTime[at] = item;
           }
         }
         final keys = byTime.keys.toList()..sort();
@@ -158,7 +232,12 @@ class LazyBackup {
         // Напоминания — состояние устройства, а не данных: оставляем то,
         // что уже настроено здесь, иначе выключаем, чтобы переключатель
         // не показывал «включено» без запланированных уведомлений.
-        for (final key in const ['move', 'weighReminder']) {
+        for (final key in const [
+          'move',
+          'weighReminder',
+          'habitReminder',
+          'waterReminder',
+        ]) {
           final here = current is Map ? current[key] : null;
           final there = copy[key];
           if (here is Map) {

@@ -36,6 +36,14 @@ class CalorieWidgetLabels {
   final String fat;
   final String gram;
 
+  /// The water row's name ("Water"). Language-only like the macro names.
+  final String water;
+
+  /// The water figures ("750 / 2000 ml") with the unit inside, so the
+  /// reader shows one string and no unit logic of its own. Empty when the
+  /// snapshot carries no water goal, which is what hides the row.
+  final String waterFigures;
+
   const CalorieWidgetLabels({
     required this.title,
     required this.unit,
@@ -47,6 +55,8 @@ class CalorieWidgetLabels {
     this.carbs = '',
     this.fat = '',
     this.gram = '',
+    this.water = '',
+    this.waterFigures = '',
   });
 
   /// The labels for [snapshot] in the language of [s]. The goal and the
@@ -57,6 +67,8 @@ class CalorieWidgetLabels {
         s,
         consumedKcal: snapshot.consumedKcal,
         goalKcal: snapshot.goalKcal,
+        waterMl: snapshot.waterMl,
+        waterGoalMl: snapshot.waterGoalMl,
       );
 
   /// The labels for figures already stored, for when only the language
@@ -65,20 +77,34 @@ class CalorieWidgetLabels {
     S s, {
     required int consumedKcal,
     required int goalKcal,
+    int waterMl = 0,
+    int waterGoalMl = 0,
   }) {
     final consumed = '$consumedKcal';
     final goal = '$goalKcal';
+    final hasWater = waterGoalMl > 0;
+    final water = '$waterMl';
+    final waterGoal = '$waterGoalMl';
     return CalorieWidgetLabels(
       title: s.trendsCaloriesLabel,
       unit: s.kcalLabel,
       goal: s.calorieWidgetGoalLabel(goal),
-      accessibility: s.calorieWidgetAccessibilityLabel(consumed, goal),
+      accessibility: hasWater
+          ? s.calorieWidgetAccessibilityWithWaterLabel(
+              consumed,
+              goal,
+              water,
+              waterGoal,
+            )
+          : s.calorieWidgetAccessibilityLabel(consumed, goal),
       openApp: s.calorieWidgetOpenAppHint,
       description: s.calorieWidgetDescription,
       protein: s.proteinLabel,
       carbs: s.carbsLabel,
       fat: s.fatLabel,
       gram: s.gramUnit,
+      water: s.trendsWaterLabel,
+      waterFigures: hasWater ? s.waterChipLabel(waterMl, waterGoalMl) : '',
     );
   }
 
@@ -110,11 +136,15 @@ class CalorieWidgetLabels {
     'carbs': carbs,
     'fat': fat,
     'gram': gram,
+    'water': water,
   };
 
   Map<String, String> figureJson() => {
     'goal': goal,
     'accessibility': accessibility,
+    // Absent when the snapshot has no water goal, so the widget hides the
+    // water line instead of drawing an empty one.
+    if (waterFigures.isNotEmpty) 'water': waterFigures,
   };
 
   String encodeLanguage() => jsonEncode(languageJson());

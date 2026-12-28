@@ -64,6 +64,7 @@ class ConfigDataSource {
       merged.healthDeletedExternalIds = profile.healthDeletedExternalIds;
       merged.healthDeletedWorkouts = profile.healthDeletedWorkouts;
       merged.trackedDaysOffsetMinutes = profile.trackedDaysOffsetMinutes;
+      merged.adaptiveGoalAppliedDay = profile.adaptiveGoalAppliedDay;
     } else {
       // Explicitly clear personal fields so they don't leak from the
       // app box after a profile reset. A fresh profile therefore reads as
@@ -81,6 +82,7 @@ class ConfigDataSource {
       merged.healthDeletedExternalIds = null;
       merged.healthDeletedWorkouts = null;
       merged.trackedDaysOffsetMinutes = null;
+      merged.adaptiveGoalAppliedDay = null;
     }
     return merged;
   }
@@ -198,6 +200,18 @@ class ConfigDataSource {
 
   Future<void> setConfigKcalAdjustment(double kcalAdjustment) async {
     await _update((c) => c.userKcalAdjustment = kcalAdjustment);
+  }
+
+  /// Stores an accepted adaptive-goal change. One write, so the adjustment
+  /// can never change without starting the pause before the next review.
+  Future<void> setConfigAdaptiveKcalAdjustment(
+    double kcalAdjustment, {
+    required DateTime appliedDay,
+  }) async {
+    await _update((c) {
+      c.userKcalAdjustment = kcalAdjustment;
+      c.adaptiveGoalAppliedDay = appliedDay;
+    });
   }
 
   Future<void> setConfigCarbGoalPct(double carbGoalPct) async {

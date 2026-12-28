@@ -22,6 +22,8 @@ import 'package:opennutritracker/features/lazy/week_summary.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
 
+import '../test/features/lazy/l10n_harness.dart';
+
 Future<void> _loadFonts() async {
   Future<ByteData> bytes(String path) async =>
       ByteData.view(File(path).readAsBytesSync().buffer);
@@ -137,7 +139,7 @@ void main() {
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        MaterialApp(
+        lazyApp(
           debugShowCheckedModeBanner: false,
           theme: buildAppTheme(dark ? AppPalette.dark : AppPalette.light),
           home: page,

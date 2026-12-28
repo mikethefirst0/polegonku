@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// «Тарелка и ладонь»: порции без весов и подсчёта калорий.
@@ -11,24 +12,21 @@ class PlatePart {
   const PlatePart(this.title, this.share, this.examples);
 }
 
-const plateParts = <PlatePart>[
+List<PlatePart> plateParts(S s) => [
   PlatePart(
-    'Овощи',
-    'половина',
-    'Огурцы, помидоры, капуста, морковь, кабачки, зелень, грибы. '
-        'Свежие, тушёные, квашеные, замороженные — любые.',
+    s.lazyPortionPartVegetablesTitle,
+    s.lazyPortionShareHalf,
+    s.lazyPortionPartVegetablesExamples,
   ),
   PlatePart(
-    'Белок',
-    'четверть',
-    'Курица, рыба, яйца, творог, нежирное мясо, тофу. '
-        'Порция примерно с ладонь без пальцев.',
+    s.lazyPortionPartProteinTitle,
+    s.lazyPortionShareQuarter,
+    s.lazyPortionPartProteinExamples,
   ),
   PlatePart(
-    'Гарнир',
-    'четверть',
-    'Гречка, рис, макароны, картофель, бобовые, хлеб, фрукты. '
-        'Порция примерно с кулак.',
+    s.lazyPortionPartSideTitle,
+    s.lazyPortionShareQuarter,
+    s.lazyPortionPartSideExamples,
   ),
 ];
 
@@ -39,14 +37,26 @@ class HandMeasure {
   const HandMeasure(this.icon, this.hand, this.what);
 }
 
-const handMeasures = <HandMeasure>[
-  HandMeasure(Icons.back_hand_outlined, 'Ладонь', 'мясо, рыба, птица'),
-  HandMeasure(Icons.sports_mma_outlined, 'Кулак', 'крупа, макароны, картофель'),
-  HandMeasure(Icons.sign_language_outlined, 'Две горсти', 'овощи и зелень'),
+List<HandMeasure> handMeasures(S s) => [
+  HandMeasure(
+    Icons.back_hand_outlined,
+    s.lazyPortionHandPalmTitle,
+    s.lazyPortionHandPalmWhat,
+  ),
+  HandMeasure(
+    Icons.sports_mma_outlined,
+    s.lazyPortionHandFistTitle,
+    s.lazyPortionHandFistWhat,
+  ),
+  HandMeasure(
+    Icons.sign_language_outlined,
+    s.lazyPortionHandTwoHandfulsTitle,
+    s.lazyPortionHandTwoHandfulsWhat,
+  ),
   HandMeasure(
     Icons.thumb_up_alt_outlined,
-    'Большой палец',
-    'масло, орехи, сыр',
+    s.lazyPortionHandThumbTitle,
+    s.lazyPortionHandThumbWhat,
   ),
 ];
 
@@ -56,23 +66,11 @@ class PlateExample {
   const PlateExample(this.title, this.parts);
 }
 
-const plateExamples = <PlateExample>[
-  PlateExample(
-    'Обычный ужин',
-    'Гречка с кулак, куриное бедро без кожи, полтарелки салата из капусты.',
-  ),
-  PlateExample(
-    'Когда лень готовить',
-    'Пельмени на четверть тарелки, к ним яйцо или творог и замороженные овощи из микроволновки.',
-  ),
-  PlateExample(
-    'Суп тоже считается',
-    'Овощной суп или борщ закрывают овощную половину. К нему — кусок мяса и ломтик хлеба.',
-  ),
-  PlateExample(
-    'Место для сладкого',
-    'Десерт удобно положить на место гарнира, а не «сверх». Запрещать его не нужно.',
-  ),
+List<PlateExample> plateExamples(S s) => [
+  PlateExample(s.lazyPortionExampleUsualTitle, s.lazyPortionExampleUsualParts),
+  PlateExample(s.lazyPortionExampleLazyTitle, s.lazyPortionExampleLazyParts),
+  PlateExample(s.lazyPortionExampleSoupTitle, s.lazyPortionExampleSoupParts),
+  PlateExample(s.lazyPortionExampleSweetTitle, s.lazyPortionExampleSweetParts),
 ];
 
 const _plateSource =
@@ -83,12 +81,16 @@ class PortionGuidePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final t = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final muted = t.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     final colors = [scheme.primary, scheme.tertiary, scheme.secondary];
+    final parts = plateParts(s);
+    final hands = handMeasures(s);
+    final examples = plateExamples(s);
     return Scaffold(
-      appBar: AppBar(title: const Text('Тарелка и ладонь')),
+      appBar: AppBar(title: Text(s.lazyPortionTitle)),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -96,11 +98,7 @@ class PortionGuidePage extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              Text(
-                'Способ собрать порцию без весов и подсчёта: делим тарелку '
-                'диаметром около 23 см на три части.',
-                style: t.bodyLarge,
-              ),
+              Text(s.lazyPortionIntro, style: t.bodyLarge),
               const SizedBox(height: 16),
               Card(
                 margin: EdgeInsets.zero,
@@ -109,9 +107,7 @@ class PortionGuidePage extends StatelessWidget {
                   child: Column(
                     children: [
                       Semantics(
-                        label:
-                            'Схема тарелки: половина — овощи, четверть — белок, '
-                            'четверть — гарнир',
+                        label: s.lazyPortionPlateSemantics,
                         child: SizedBox(
                           height: 180,
                           width: 180,
@@ -125,7 +121,7 @@ class PortionGuidePage extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      for (var i = 0; i < plateParts.length; i++)
+                      for (var i = 0; i < parts.length; i++)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Row(
@@ -148,11 +144,11 @@ class PortionGuidePage extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '${plateParts[i].title} — ${plateParts[i].share}',
+                                      '${parts[i].title} — ${parts[i].share}',
                                       style: t.titleSmall,
                                     ),
                                     const SizedBox(height: 2),
-                                    Text(plateParts[i].examples, style: muted),
+                                    Text(parts[i].examples, style: muted),
                                   ],
                                 ),
                               ),
@@ -164,12 +160,9 @@ class PortionGuidePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              Text('Мерка рукой', style: t.titleMedium),
+              Text(s.lazyPortionHandTitle, style: t.titleMedium),
               const SizedBox(height: 2),
-              Text(
-                'Когда тарелки нет: в гостях, в столовой, с контейнером.',
-                style: muted,
-              ),
+              Text(s.lazyPortionHandSubtitle, style: muted),
               const SizedBox(height: 8),
               Card(
                 margin: EdgeInsets.zero,
@@ -177,7 +170,7 @@ class PortionGuidePage extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Column(
                     children: [
-                      for (final h in handMeasures)
+                      for (final h in hands)
                         ListTile(
                           leading: CircleAvatar(
                             radius: 18,
@@ -193,9 +186,9 @@ class PortionGuidePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              Text('Как это выглядит', style: t.titleMedium),
+              Text(s.lazyPortionExamplesTitle, style: t.titleMedium),
               const SizedBox(height: 8),
-              for (final e in plateExamples)
+              for (final e in examples)
                 Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: Padding(
@@ -211,15 +204,7 @@ class PortionGuidePage extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              Text(
-                'Схема тарелки — «Diabetes Plate» Американской диабетической '
-                'ассоциации. Она создана для людей с диабетом, но ассоциация '
-                'называет её полезной всем, кто хочет следить за порциями '
-                'без подсчёта. Мерка рукой — бытовая '
-                'прикидка, а не измерение: ладонь у всех разная, зато всегда '
-                'с собой.',
-                style: muted,
-              ),
+              Text(s.lazyPortionDisclaimer, style: muted),
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
@@ -228,7 +213,7 @@ class PortionGuidePage extends StatelessWidget {
                     mode: LaunchMode.externalApplication,
                   ),
                   icon: const Icon(Icons.open_in_new),
-                  label: const Text('Первоисточник (на английском)'),
+                  label: Text(s.lazyPortionSourceButton),
                 ),
               ),
             ],

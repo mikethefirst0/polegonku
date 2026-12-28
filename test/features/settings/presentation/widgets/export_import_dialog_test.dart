@@ -13,10 +13,16 @@ import 'package:opennutritracker/features/settings/presentation/widgets/export_i
 import 'package:opennutritracker/features/trends/presentation/bloc/trends_bloc.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
-/// Sits in the state an import ends in, so the dialog runs its reload.
+/// Sits in the state an export or import ends in, so the dialog runs its
+/// reload and, when [omittedPhotos] is positive, shows the photo-limit warning.
 class _SucceededExportImportBloc extends Fake implements ExportImportBloc {
+  _SucceededExportImportBloc({int omittedPhotos = 0})
+    : _state = ExportImportSuccess(omittedPhotos: omittedPhotos);
+
+  final ExportImportSuccess _state;
+
   @override
-  ExportImportState get state => ExportImportSuccess();
+  ExportImportState get state => _state;
 
   @override
   Stream<ExportImportState> get stream =>
@@ -61,10 +67,12 @@ class _TrendsBloc extends Fake implements TrendsBloc {
 }
 
 void main() {
-  void register(TrendsState trendsState) {
+  void register(TrendsState trendsState, {int omittedPhotos = 0}) {
     _events.clear();
     locator
-      ..registerSingleton<ExportImportBloc>(_SucceededExportImportBloc())
+      ..registerSingleton<ExportImportBloc>(
+        _SucceededExportImportBloc(omittedPhotos: omittedPhotos),
+      )
       ..registerSingleton<HomeBloc>(_HomeBloc())
       ..registerSingleton<DiaryBloc>(_DiaryBloc())
       ..registerSingleton<CalendarDayBloc>(_CalendarDayBloc())
@@ -121,5 +129,70 @@ void main() {
     await pumpDialog(tester);
 
     expect(_events.whereType<LoadTrendsEvent>(), isEmpty);
+  });
+
+  testWidgets('an export that left food-diary photos out warns how many', (
+    tester,
+  ) async {
+    register(const TrendsInitial(), omittedPhotos: 3);
+
+    await pumpDialog(tester);
+
+    final warning = lookupS(const Locale('en')).exportImportPhotosOmitted(3);
+    expect(find.text(warning), findsOneWidget);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.identifier == 'export-import-photos-omitted',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an export with every photo included shows no warning', (
+    tester,
+  ) async {
+    register(const TrendsInitial());
+
+    await pumpDialog(tester);
+
+    expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.identifier == 'export-import-photos-omitted',
+      ),
+      findsNothing,
+    );
+  });
+
+  group('exportImportPhotosOmitted plural', () {
+    test(
+      'English uses the singular for one photo and the plural otherwise',
+      () {
+        final en = lookupS(const Locale('en'));
+
+        expect(
+          en.exportImportPhotosOmitted(1),
+          startsWith('1 food-diary photo was left out'),
+        );
+        expect(
+          en.exportImportPhotosOmitted(3),
+          startsWith('3 food-diary photos were left out'),
+        );
+      },
+    );
+
+    test('Russian picks one, few and many for 1, 2, 5 and 21', () {
+      final ru = lookupS(const Locale('ru'));
+
+      expect(ru.exportImportPhotosOmitted(1), contains('не вошло'));
+      expect(ru.exportImportPhotosOmitted(2), contains('не вошли'));
+      expect(ru.exportImportPhotosOmitted(5), contains('не вошли'));
+      expect(ru.exportImportPhotosOmitted(21), contains('не вошло'));
+    });
   });
 }

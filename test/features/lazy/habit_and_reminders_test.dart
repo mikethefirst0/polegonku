@@ -1,6 +1,8 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/features/lazy/micro_activities.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 void main() {
   group('habit of the week', () {
@@ -69,8 +71,12 @@ void main() {
       expect(moveReminderHours(10, 24, 1), isEmpty);
     });
     test('every hour has a non-empty tip', () {
+      final ru = lookupS(const Locale('ru'));
+      final en = lookupS(const Locale('en'));
       for (var h = 0; h < 24; h++) {
-        expect(moveReminderBody(h), isNotEmpty);
+        expect(moveReminderBody(ru, h), isNotEmpty);
+        expect(moveReminderBody(en, h), isNotEmpty);
+        expect(moveReminderBody(ru, h), isNot(moveReminderBody(en, h)));
       }
     });
   });

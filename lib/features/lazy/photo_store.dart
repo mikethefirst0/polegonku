@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Хранилище фотодневника: файлы `<documents>/photo_diary/<epochMs>.jpg`.
@@ -43,11 +45,34 @@ class PhotoDiary {
       imageQuality: 80,
     );
     if (picked == null) return false;
+    return _store(picked);
+  }
+
+  static Future<bool> _store(XFile picked) async {
     final ms = DateTime.now().millisecondsSinceEpoch;
     final target = '${(await dir()).path}${Platform.pathSeparator}$ms.jpg';
     await File(picked.path).copy(target);
     LazyData.notifyChanged();
     return true;
+  }
+
+  /// Забирает снимок, который Android выбросил, убив приложение ради памяти,
+  /// пока была открыта камера. image_picker держит такой результат до первого
+  /// запроса на следующем запуске; без него фото пропадает.
+  ///
+  /// Только Android копит потерянный результат, на остальных платформах
+  /// спрашивать нечего. Никогда не бросает: false — если фото не нашлось
+  /// или сохранить его не удалось.
+  static Future<bool> recoverLost() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      final lost = await ImagePicker().retrieveLostData();
+      final file = lost.file;
+      if (file == null || lost.type != RetrieveType.image) return false;
+      return await _store(file);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Сколько фото сделано в день [day]; 0 при любой ошибке доступа.
@@ -64,7 +89,7 @@ class PhotoDiary {
 class PhotoNote {
   final String text;
 
-  /// Сытость после еды, 1–5 по [fullnessLabels]; null — не отмечена.
+  /// Сытость после еды, 1–[fullnessCount]; null — не отмечена.
   final int? fullness;
   const PhotoNote({this.text = '', this.fullness});
 
@@ -81,19 +106,22 @@ class PhotoNote {
     final f = j['f'];
     final note = PhotoNote(
       text: t is String ? t : '',
-      fullness: f is int && f >= 1 && f <= fullnessLabels.length ? f : null,
+      fullness: f is int && f >= 1 && f <= fullnessCount ? f : null,
     );
     return note.isEmpty ? null : note;
   }
 }
 
 /// Шкала описывает ощущение, а не оценивает человека.
-const fullnessLabels = [
-  'Голодно',
-  'Маловато',
-  'В самый раз',
-  'Плотно',
-  'Слишком много',
+const fullnessCount = 5;
+
+/// Локализованные подписи шкалы сытости 1–[fullnessCount].
+List<String> fullnessLabels(S s) => [
+  s.lazyPhotoFullnessHungry,
+  s.lazyPhotoFullnessLight,
+  s.lazyPhotoFullnessRight,
+  s.lazyPhotoFullnessFull,
+  s.lazyPhotoFullnessTooMuch,
 ];
 
 /// Ключ заметки — имя файла фото без расширения (время съёмки в мс).
@@ -127,12 +155,16 @@ class PhotoNotes {
   /// Записывает все заметки целиком; пустые пропускаются.
   static Future<void> saveAll(Map<String, PhotoNote> all) async {
     try {
-      await (await _file()).writeAsString(
-        jsonEncode({
-          for (final e in all.entries)
-            if (!e.value.isEmpty) e.key: e.value.toJson(),
-        }),
-      );
+      final f = await _file();
+      await LazyData.queued(f.path, () async {
+        await LazyData.writeAtomic(
+          f,
+          jsonEncode({
+            for (final e in all.entries)
+              if (!e.value.isEmpty) e.key: e.value.toJson(),
+          }),
+        );
+      });
     } catch (_) {
       // Заметка не сохранилась — фото при этом остаётся на месте.
     }

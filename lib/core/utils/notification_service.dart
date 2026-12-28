@@ -19,6 +19,12 @@ class NotificationService {
   static const String _moveChannelId = 'move_reminder';
   static const int _weighReminderId = 90;
   static const String _weighChannelId = 'weigh_reminder';
+  static const int _habitReminderId = 92;
+  static const String _habitChannelId = 'habit_reminder';
+  static const int _waterReminderId = 93;
+  static const String _waterChannelId = 'water_reminder';
+  static const int _hungerPauseId = 95;
+  static const String _hungerPauseChannelId = 'hunger_pause';
 
   final _log = Logger('NotificationService');
   final FlutterLocalNotificationsPlugin _plugin =
@@ -189,6 +195,49 @@ class NotificationService {
     _log.fine('Fasting-complete notification cancelled');
   }
 
+  /// «Полегоньку»: одноразовое уведомление об окончании десятиминутной паузы
+  /// перед едой. Пока приложение свёрнуто или закрыто, напоминает, что время
+  /// вышло и можно решить спокойно. Повторный вызов заменяет прежнее.
+  Future<void> scheduleHungerPauseEnd({
+    required DateTime when,
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
+  }) async {
+    await _ensureInitialized();
+    await _plugin.cancel(id: _hungerPauseId);
+
+    final scheduled = tz.TZDateTime.from(when, tz.local);
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        _hungerPauseChannelId,
+        channelName,
+        channelDescription: channelDescription,
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+      ),
+      iOS: const DarwinNotificationDetails(),
+    );
+
+    await _plugin.zonedSchedule(
+      id: _hungerPauseId,
+      title: title,
+      body: body,
+      scheduledDate: scheduled,
+      notificationDetails: details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+    _log.fine('Hunger-pause notification scheduled for $scheduled');
+  }
+
+  /// Cancels any pending hunger-pause notification.
+  Future<void> cancelHungerPauseEnd() async {
+    await _ensureInitialized();
+    await _plugin.cancel(id: _hungerPauseId);
+    _log.fine('Hunger-pause notification cancelled');
+  }
+
   /// «Полегоньку»: ежедневные напоминания размяться, по одному на каждый час
   /// из [hours]. Идентификаторы 100 + час, поэтому повторный вызов заменяет
   /// прежнее расписание, а часы вне списка снимаются.
@@ -247,10 +296,83 @@ class NotificationService {
     required String body,
     required String channelName,
     required String channelDescription,
+  }) => _scheduleDaily(
+    id: _weighReminderId,
+    channelId: _weighChannelId,
+    logLabel: 'Weigh-in reminder',
+    hour: hour,
+    minute: minute,
+    title: title,
+    body: body,
+    channelName: channelName,
+    channelDescription: channelDescription,
+  );
+
+  Future<void> cancelWeighReminder() => _cancel(_weighReminderId);
+
+  /// «Полегоньку»: ежедневное напоминание отметить привычку недели. Один
+  /// идентификатор, поэтому повторный вызов заменяет прежнее время.
+  Future<void> scheduleHabitReminder({
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
+  }) => _scheduleDaily(
+    id: _habitReminderId,
+    channelId: _habitChannelId,
+    logLabel: 'Habit reminder',
+    hour: hour,
+    minute: minute,
+    title: title,
+    body: body,
+    channelName: channelName,
+    channelDescription: channelDescription,
+  );
+
+  Future<void> cancelHabitReminder() => _cancel(_habitReminderId);
+
+  /// «Полегоньку»: ежедневное напоминание выпить воды. Один идентификатор,
+  /// поэтому повторный вызов заменяет прежнее время.
+  Future<void> scheduleWaterReminder({
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
+  }) => _scheduleDaily(
+    id: _waterReminderId,
+    channelId: _waterChannelId,
+    logLabel: 'Water reminder',
+    hour: hour,
+    minute: minute,
+    title: title,
+    body: body,
+    channelName: channelName,
+    channelDescription: channelDescription,
+  );
+
+  Future<void> cancelWaterReminder() => _cancel(_waterReminderId);
+
+  /// Общий путь ежедневных тихих напоминаний вкладки «Легко»: у каждого свой
+  /// идентификатор и канал, низкая важность и повтор каждый день в одно и то
+  /// же время.
+  Future<void> _scheduleDaily({
+    required int id,
+    required String channelId,
+    required String logLabel,
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
   }) async {
     await _ensureInitialized();
     await _plugin.zonedSchedule(
-      id: _weighReminderId,
+      id: id,
       title: title,
       body: body,
       scheduledDate: computeNextOccurrence(
@@ -260,7 +382,7 @@ class NotificationService {
       ),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          _weighChannelId,
+          channelId,
           channelName,
           channelDescription: channelDescription,
           importance: Importance.low,
@@ -271,12 +393,12 @@ class NotificationService {
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
     );
-    _log.fine('Weigh-in reminder scheduled for $hour:$minute');
+    _log.fine('$logLabel scheduled for $hour:$minute');
   }
 
-  Future<void> cancelWeighReminder() async {
+  Future<void> _cancel(int id) async {
     await _ensureInitialized();
-    await _plugin.cancel(id: _weighReminderId);
+    await _plugin.cancel(id: id);
   }
 
   /// Cancels every notification this app has scheduled.

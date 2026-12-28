@@ -94,6 +94,8 @@ class HomeWidgetCalorieStore implements CalorieWidgetStore {
       s,
       consumedKcal: (stored?['consumed'] as int?) ?? 0,
       goalKcal: (stored?['goal'] as int?) ?? 0,
+      waterMl: (stored?['water'] as int?) ?? 0,
+      waterGoalMl: (stored?['waterGoal'] as int?) ?? 0,
     );
     await _save({
       CalorieWidgetLabels.storageKey: labels.encodeLanguage(),

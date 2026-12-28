@@ -15,4 +15,6 @@
     <color name="calorie_widget_protein">#6FCF7C</color>
     <color name="calorie_widget_carbs">#4FAFFF</color>
     <color name="calorie_widget_fat">#FF6E5E</color>
+    <!-- Water row: 7.5:1 against the card background, WCAG AAA. -->
+    <color name="calorie_widget_water">#5AC8FA</color>
 </resources>

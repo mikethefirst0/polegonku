@@ -15,8 +15,14 @@ class ExportImportLoadingState extends ExportImportState {
 }
 
 class ExportImportSuccess extends ExportImportState {
+  /// «Легко» food-diary photos left out of a JSON export because they did not
+  /// fit the per-archive photo budget; the dialog warns the user when > 0.
+  final int omittedPhotos;
+
+  const ExportImportSuccess({this.omittedPhotos = 0});
+
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [omittedPhotos];
 }
 
 /// An export, import or sample download failed, for [reason].

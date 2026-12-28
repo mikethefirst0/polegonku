@@ -1,4 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:opennutritracker/features/lazy/goal_forecast.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
@@ -65,8 +67,12 @@ void main() {
 
     test('eta label names the month and adds the year when it differs', () {
       final now = DateTime(2026, 12, 25);
-      expect(etaLabel(DateTime(2026, 12, 30), now), 'в декабре');
-      expect(etaLabel(DateTime(2027, 3, 2), now), 'в марте 2027');
+      final ru = lookupS(const Locale('ru'));
+      final en = lookupS(const Locale('en'));
+      expect(etaLabel(ru, DateTime(2026, 12, 30), now), 'в декабре');
+      expect(etaLabel(ru, DateTime(2027, 3, 2), now), 'в марте 2027');
+      expect(etaLabel(en, DateTime(2026, 12, 30), now), 'in December');
+      expect(etaLabel(en, DateTime(2027, 3, 2), now), 'in March 2027');
     });
   });
 

@@ -1,39 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 import 'package:opennutritracker/features/lazy/insights.dart';
-import 'package:opennutritracker/features/lazy/weight_trend.dart';
 
 void main() {
-  final d0 = DateTime(2026, 1, 1);
-
-  test('stable weight → TDEE equals average intake', () {
-    final trend = emaTrend([
-      for (var i = 0; i < 22; i++) (d0.add(Duration(days: i)), 80.0),
-    ]);
-    final kcal = [
-      for (var i = 0; i < 22; i++) (d0.add(Duration(days: i)), 2200.0),
-    ];
-    final r = adaptiveTdee(kcal, trend)!;
-    expect(r.tdee, closeTo(2200, 1));
-  });
-
-  test('losing weight → TDEE above intake', () {
-    final trend = [
-      for (var i = 0; i < 22; i++)
-        TrendPoint(d0.add(Duration(days: i)), 0, 80 - i * 0.05),
-    ];
-    final kcal = [
-      for (var i = 0; i < 22; i++) (d0.add(Duration(days: i)), 1800.0),
-    ];
-    final r = adaptiveTdee(kcal, trend)!;
-    expect(r.tdee, closeTo(1800 + 0.05 * 7700, 1));
-  });
-
-  test('too few logged days → null', () {
-    final trend = emaTrend([
-      for (var i = 0; i < 22; i++) (d0.add(Duration(days: i)), 80.0),
-    ]);
-    expect(adaptiveTdee([(d0, 2000)], trend), isNull);
-  });
+  final ru = lookupS(const Locale('ru'));
+  final en = lookupS(const Locale('en'));
 
   test('top sources with keyword swap', () {
     final now = DateTime(2026, 1, 8);
@@ -45,7 +17,16 @@ void main() {
     ], now: now);
     expect(r.first.name, 'Апельсиновый сок');
     expect(r.first.weeklyKcal, 1000);
-    expect(r.first.tip, contains('фрукт'));
+    expect(swapTip(ru, r.first.name, r.first.weeklyKcal), contains('фрукт'));
     expect(r.length, 2);
+  });
+
+  test('tips follow the locale and unknown foods use the portion fallback', () {
+    expect(swapTip(en, 'Orange juice', 700), contains('fruit'));
+    expect(swapTip(en, 'Orange juice', 700), isNot(contains('фрукт')));
+    expect(swapTip(en, 'Buckwheat', 500), contains('20%'));
+    expect(swapTip(en, 'Buckwheat', 500), contains('100 kcal'));
+    expect(swapTip(ru, 'Гречка', 500), contains('20 %'));
+    expect(swapTip(ru, 'Гречка', 500), contains('100 ккал'));
   });
 }

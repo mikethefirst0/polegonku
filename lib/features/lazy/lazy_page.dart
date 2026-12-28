@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/generated/l10n.dart';
+import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
-import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
+import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_water_intake_usecase.dart';
+import 'package:opennutritracker/features/home/presentation/widgets/log_water_dialog.dart';
+import 'package:opennutritracker/features/lazy/backup_status.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
+import 'package:opennutritracker/features/lazy/fasting_card.dart';
 import 'package:opennutritracker/features/lazy/first_steps.dart';
 import 'package:opennutritracker/features/lazy/if_then_plans.dart';
 import 'package:opennutritracker/features/lazy/measurements.dart';
@@ -15,6 +21,7 @@ import 'package:opennutritracker/features/lazy/goal_forecast.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/lazy/week_summary.dart';
 import 'package:opennutritracker/features/lazy/food_myths.dart';
+import 'package:opennutritracker/features/lazy/habit_reminder.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/insights.dart';
 import 'package:opennutritracker/features/lazy/lazy_store.dart';
@@ -26,7 +33,21 @@ import 'package:opennutritracker/features/lazy/product_sets.dart';
 import 'package:opennutritracker/features/lazy/support_page.dart';
 import 'package:opennutritracker/features/lazy/trend_chart.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
+import 'package:opennutritracker/features/lazy/water_card.dart';
+import 'package:opennutritracker/features/lazy/water_reminder.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
+import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
+import 'package:opennutritracker/core/styles/dimens.dart';
+import 'package:opennutritracker/core/utils/navigation_options.dart';
+import 'package:opennutritracker/core/utils/notification_service.dart';
+import 'package:opennutritracker/core/utils/reload_diary_and_trends.dart';
+import 'package:opennutritracker/features/fasting/domain/usecase/get_active_fasting_session_usecase.dart';
+import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
+import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:opennutritracker/features/settings/presentation/widgets/adaptive_goal_screen.dart';
+import 'package:opennutritracker/features/settings/presentation/widgets/scheduled_backup_screen.dart';
+import 'package:opennutritracker/core/utils/backup/backup_schedule.dart';
+import 'package:opennutritracker/core/utils/backup/backup_schedule_store.dart';
 
 /// Вкладка «Легко»: загружает данные и передаёт их в [LazyView].
 class LazyPage extends StatefulWidget {
@@ -38,15 +59,41 @@ class LazyPage extends StatefulWidget {
 
 class _LazyPageState extends State<LazyPage> {
   List<TrendPoint> _trend = [];
-  AdaptiveTdee? _tdee;
   List<CalorieSource> _sources = [];
   HabitState _habit = const HabitState();
+  HabitReminder _habitReminder = const HabitReminder();
+  bool _habitReminderBusy = false;
+  WaterReminder _waterReminder = const WaterReminder();
+  bool _waterReminderBusy = false;
   List<DateTime> _photoTimes = [];
   List<DateTime> _checkInTimes = [];
   List<DateTime> _weighTimes = [];
   double? _targetKg;
   double? _profileKg;
   BodyWeightUnit _unit = BodyWeightUnit.kg;
+
+  /// Последнее прочитанное состояние копии по расписанию; null — неизвестно
+  /// (хранилище недоступно), карточка копии тогда не показывается.
+  BackupSchedule? _backupSchedule;
+
+  /// Вода за сегодня и дневная цель; null — данных ещё нет или журнал воды
+  /// прочитать не удалось. Тогда карточка воды либо не показывается (журнала
+  /// нет в приложении), либо показывает ошибку с кнопкой повтора.
+  int? _waterMl;
+  int _waterGoalMl = 0;
+  bool _usesImperialUnits = false;
+  bool _waterFailed = false;
+
+  /// Активное голодание: сколько прошло и какова цель; null — карточки нет
+  /// (сессии нет, она уже закрыта, цель достигнута или таймер недоступен).
+  ({Duration elapsed, Duration target})? _fasting;
+
+  /// Идёт первая загрузка: показываем индикатор, а не нули и пустые карточки.
+  bool _loading = true;
+
+  /// Номер последней загрузки. Ответы устаревших загрузок отбрасываются, если
+  /// изменение данных уже запустило новую, пока прежняя ещё читает диск.
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -61,80 +108,265 @@ class _LazyPageState extends State<LazyPage> {
     super.dispose();
   }
 
+  /// Читает всё нужное вкладке одним заходом: независимые источники стартуют
+  /// одновременно, а не по очереди, и применяется только результат самой
+  /// свежей загрузки.
   Future<void> _load() async {
-    final stored = await LazyStore.read();
-    if (!mounted) return;
+    final generation = ++_loadGeneration;
+    final now = DateTime.now();
+    final storedF = LazyStore.read();
+    final checkInsF = CheckInStore.load();
+    final photosF = _loadPhotoTimes();
+    final profileF = _profile();
+    final trendF = _weightTrend();
+    final sourcesF = _calorieSources(now);
+    final backupF = _readBackupSchedule();
+    final waterF = _water();
+    final fastingF = _activeFast(now);
+    final stored = await storedF;
+    final checkIns = await checkInsF;
+    final photos = await photosF;
+    if (!mounted || generation != _loadGeneration) return;
     setState(() {
-      _habit = HabitState.fromJson(
-        stored['habit'] as Map<String, dynamic>?,
-        DateTime.now(),
-      );
-    });
-    var photos = <DateTime>[];
-    try {
-      photos = [for (final f in await PhotoDiary.list()) PhotoDiary.timeOf(f)!];
-    } catch (_) {
-      // Нет доступа к папке с фото — показываем вкладку без счётчика.
-    }
-    final checkIns = [for (final c in await CheckInStore.load()) c.at];
-    if (!mounted) return;
-    setState(() {
+      _habit = HabitState.fromJson(stored['habit'], now);
+      _habitReminder = HabitReminder.fromJson(stored['habitReminder']);
+      _waterReminder = WaterReminder.fromJson(stored['waterReminder']);
       _photoTimes = photos;
-      _checkInTimes = checkIns;
+      _checkInTimes = [for (final c in checkIns) c.at];
+      _loading = false;
     });
-    try {
-      final user = await locator<GetUserUsecase>().getUserData();
-      final config = await locator<GetConfigUsecase>().getConfig();
-      if (!mounted) return;
+    final profile = await profileF;
+    if (!mounted || generation != _loadGeneration) return;
+    if (profile != null) {
       setState(() {
-        _targetKg = user.targetWeightKg;
-        _profileKg = user.weightKG;
-        _unit = config.bodyWeightUnit;
+        _targetKg = profile.targetKg;
+        _profileKg = profile.profileKg;
+        _unit = profile.unit;
       });
-    } catch (_) {
-      // Профиль ещё не заполнен — прогноз по цели просто не показываем.
     }
+    final trend = await trendF;
+    final sources = await sourcesF;
+    if (!mounted || generation != _loadGeneration) return;
+    if (trend != null) {
+      setState(() {
+        _trend = trend.trend;
+        _weighTimes = trend.weighTimes;
+      });
+    }
+    if (sources != null) setState(() => _sources = sources);
+    final backup = await backupF;
+    if (!mounted || generation != _loadGeneration) return;
+    if (backup != null) setState(() => _backupSchedule = backup);
+    final water = await waterF;
+    if (!mounted || generation != _loadGeneration) return;
+    if (water != null) {
+      setState(() {
+        _waterMl = water.drunkMl;
+        _waterGoalMl = water.goalMl;
+        _usesImperialUnits = water.imperial;
+        _waterFailed = false;
+      });
+    } else if (locator.isRegistered<GetWaterIntakeUsecase>()) {
+      // Журнал воды в приложении есть, но прочитать его не удалось: показываем
+      // карточку ошибки с повтором вместо молчаливого исчезновения.
+      setState(() {
+        _waterMl = null;
+        _waterGoalMl = 0;
+        _waterFailed = true;
+      });
+    }
+    final fasting = await fastingF;
+    if (!mounted || generation != _loadGeneration) return;
+    setState(() => _fasting = fasting);
+  }
+
+  /// Активное голодание для карточки на вкладке. Без таймера голодания
+  /// (например, в тестах) или без активной сессии карточка не показывается.
+  Future<({Duration elapsed, Duration target})?> _activeFast(
+    DateTime now,
+  ) async {
+    if (!locator.isRegistered<GetActiveFastingSessionUseCase>()) return null;
     try {
-      final entries = await locator<GetWeightLogUsecase>().getAllEntries();
-      if (!mounted) return;
-      final trend = emaTrend([for (final e in entries) (e.date, e.weightKg)]);
-      setState(() {
-        _trend = trend;
-        _weighTimes = [for (final e in entries) e.date];
-      });
-      final now = DateTime.now();
-      final days = await locator<GetTrackedDayUsecase>().getTrackedDaysByRange(
-        now.subtract(const Duration(days: 28)),
-        now,
-      );
-      final intakeUc = locator<GetIntakeUsecase>();
-      final items = <(String, DateTime, double)>[];
-      for (var i = 0; i < 7; i++) {
-        final day = now.subtract(Duration(days: i));
-        for (final list in await Future.wait([
-          intakeUc.getBreakfastIntakeByDay(day),
-          intakeUc.getLunchIntakeByDay(day),
-          intakeUc.getDinnerIntakeByDay(day),
-          intakeUc.getSnackIntakeByDay(day),
-        ])) {
-          for (final it in list) {
-            items.add((it.meal.name ?? '', it.dateTime, it.totalKcal));
-          }
-        }
-      }
-      if (!mounted) return;
-      setState(() {
-        _tdee = adaptiveTdee([
-          for (final d in days) (d.day, d.caloriesTracked),
-        ], trend);
-        _sources = topCalorieSources(items);
-      });
+      final session = await locator<GetActiveFastingSessionUseCase>().call();
+      if (session == null || !session.isActive) return null;
+      final target = session.targetDuration;
+      if (target <= Duration.zero) return null;
+      var elapsed = session.elapsedAt(now);
+      if (elapsed.isNegative) elapsed = Duration.zero;
+      // Цель уже достигнута: сессию закроет сам таймер голодания, а карточка
+      // «осталось 0m» только путала бы.
+      if (elapsed >= target) return null;
+      return (elapsed: elapsed, target: target);
     } catch (_) {
-      // Аналитика необязательна: при ошибке данных вкладка работает без неё.
+      // Таймер голодания необязателен: при ошибке вкладка работает без карточки.
+      return null;
     }
   }
 
+  Future<void> _openFasting() async {
+    await Navigator.of(context).pushNamed(NavigationOptions.fastingRoute);
+    // Вернулись с таймера: сессию могли начать или завершить.
+    if (mounted) await _load();
+  }
+
+  /// Вода за текущие логические сутки и дневная цель. Без журнала воды
+  /// (например, в тестах) вкладка работает как раньше — без карточки воды.
+  Future<({int drunkMl, int goalMl, bool imperial})?> _water() async {
+    if (!locator.isRegistered<GetWaterIntakeUsecase>()) return null;
+    try {
+      final config = await locator<GetConfigUsecase>().getConfig();
+      final user = await locator<GetUserUsecase>().getUserData();
+      final entries = await locator<GetWaterIntakeUsecase>().getTodayEntries(
+        dayStartOffsetTotalMinutes: config.dayStartOffsetTotalMinutes,
+      );
+      final drunkMl = entries.fold<int>(0, (sum, e) => sum + e.amountMl);
+      final goalMl = config.effectiveDailyWaterGoalMl(
+        user.gender,
+        caloriesProfile: user.caloriesProfile,
+      );
+      return (
+        drunkMl: drunkMl,
+        goalMl: goalMl,
+        // Вода — это пищевой объём, поэтому единицы те же, что у чипа воды
+        // на главном экране (HomeBloc тоже берёт usesImperialFoodUnits).
+        imperial: config.usesImperialFoodUnits,
+      );
+    } catch (_) {
+      // Журнал воды необязателен: при ошибке вкладка работает без карточки.
+      return null;
+    }
+  }
+
+  Future<void> _logWater() async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => LogWaterDialog(usesImperialUnits: _usesImperialUnits),
+    );
+    // Диалог пишет воду через HomeBloc, а не через LazyStore, поэтому
+    // обновляем вкладку сами после закрытия.
+    if (mounted) await _load();
+  }
+
+  /// Состояние резервной копии по расписанию. Без хранилища копий (например,
+  /// в тестах) вкладка работает как раньше — без карточки копии.
+  Future<BackupSchedule?> _readBackupSchedule() async {
+    try {
+      return await locator<BackupScheduleStore>().read();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Есть ли во вкладке пользовательские данные, которые стоит сохранить в
+  /// резервную копию.
+  bool get _hasData =>
+      _weighTimes.isNotEmpty ||
+      _photoTimes.isNotEmpty ||
+      _checkInTimes.isNotEmpty ||
+      _habit.habitId != null;
+
+  Future<void> _openBackup() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ScheduledBackupScreen()),
+    );
+    if (mounted) _load();
+  }
+
+  /// Даты фото из фотодневника. Нет доступа к папке — вкладка работает без
+  /// счётчика, как и раньше.
+  Future<List<DateTime>> _loadPhotoTimes() async {
+    try {
+      return [for (final f in await PhotoDiary.list()) PhotoDiary.timeOf(f)!];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<({double? targetKg, double? profileKg, BodyWeightUnit unit})?>
+  _profile() async {
+    try {
+      final user = await locator<GetUserUsecase>().getUserData();
+      final config = await locator<GetConfigUsecase>().getConfig();
+      return (
+        targetKg: user.targetWeightKg,
+        profileKg: user.weightKG,
+        unit: config.bodyWeightUnit,
+      );
+    } catch (_) {
+      // Профиль ещё не заполнен — прогноз по цели просто не показываем.
+      return null;
+    }
+  }
+
+  Future<({List<TrendPoint> trend, List<DateTime> weighTimes})?>
+  _weightTrend() async {
+    try {
+      final entries = await locator<GetWeightLogUsecase>().getAllEntries();
+      return (
+        trend: emaTrend([for (final e in entries) (e.date, e.weightKg)]),
+        weighTimes: [for (final e in entries) e.date],
+      );
+    } catch (_) {
+      // Аналитика необязательна: без записей веса вкладка работает без неё.
+      return null;
+    }
+  }
+
+  Future<List<CalorieSource>?> _calorieSources(DateTime now) async {
+    try {
+      final intakeUc = locator<GetIntakeUsecase>();
+      // Все 28 запросов (7 дней × 4 приёма) стартуют сразу, а не семью
+      // последовательными кругами.
+      final lists = await Future.wait([
+        for (var i = 0; i < 7; i++)
+          ..._intakeQueriesForDay(intakeUc, now.subtract(Duration(days: i))),
+      ]);
+      final items = <(String, DateTime, double)>[
+        for (final list in lists)
+          for (final it in list)
+            (it.meal.name ?? '', it.dateTime, it.totalKcal),
+      ];
+      return topCalorieSources(items);
+    } catch (_) {
+      // Аналитика необязательна: при ошибке данных вкладка работает без неё.
+      return null;
+    }
+  }
+
+  List<Future<List<IntakeEntity>>> _intakeQueriesForDay(
+    GetIntakeUsecase intakeUc,
+    DateTime day,
+  ) => [
+    intakeUc.getBreakfastIntakeByDay(day),
+    intakeUc.getLunchIntakeByDay(day),
+    intakeUc.getDinnerIntakeByDay(day),
+    intakeUc.getSnackIntakeByDay(day),
+  ];
+
   Future<void> _quickPhoto() => quickPhotoFlow(context);
+
+  Future<void> _openAdaptiveGoal() async {
+    final navigator = Navigator.of(context);
+    final config = await locator<GetConfigUsecase>().getConfig();
+    if (!mounted) return;
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => AdaptiveGoalScreen(
+          bodyWeightUnit: config.bodyWeightUnit,
+          onApplied: _onAdaptiveGoalApplied,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onAdaptiveGoalApplied() async {
+    final settings = locator<SettingsBloc>();
+    settings.add(LoadSettingsEvent());
+    await settings.updateTrackedDay(await settings.getCurrentLogicalDay());
+    locator<HomeBloc>().add(const LoadItemsEvent());
+    reloadDiaryAndTrends();
+    LazyData.notifyChanged();
+  }
 
   Future<void> _logWeight() => logWeightFlow(
     context,
@@ -147,15 +379,171 @@ class _LazyPageState extends State<LazyPage> {
     LazyStore.update((d) => d['habit'] = next.toJson(DateTime.now()));
   }
 
+  Future<void> _applyHabitReminder({bool? on, TimeOfDay? time}) async {
+    if (!mounted) return;
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final enable = on ?? _habitReminder.enabled;
+    final h = time?.hour ?? _habitReminder.hour;
+    final m = time?.minute ?? _habitReminder.minute;
+    setState(() => _habitReminderBusy = true);
+    var applied = enable;
+    var failed = false;
+    try {
+      final service = locator<NotificationService>();
+      if (enable) {
+        if (await service.requestPermission()) {
+          await service.scheduleHabitReminder(
+            hour: h,
+            minute: m,
+            title: s.lazyHabitReminderNotificationTitle,
+            body: s.lazyHabitReminderNotificationBody,
+            channelName: s.lazyHabitReminderChannelName,
+            channelDescription: s.lazyHabitReminderChannelDescription,
+          );
+        } else {
+          applied = false;
+          messenger.showSnackBar(
+            SnackBar(content: Text(s.lazyMeasurementsNotificationsDenied)),
+          );
+        }
+      } else {
+        await service.cancelHabitReminder();
+      }
+    } catch (_) {
+      // Keep the stored state untouched: the previously scheduled reminder
+      // (if any) is still what the phone has, so the switch must not claim
+      // otherwise. The snackbar offers to repeat the same action.
+      failed = true;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(s.lazyMeasurementsReminderFailed),
+          action: SnackBarAction(
+            label: s.lazyMovementRetry,
+            onPressed: () => _applyHabitReminder(
+              on: enable,
+              time: TimeOfDay(hour: h, minute: m),
+            ),
+          ),
+        ),
+      );
+    }
+    if (failed) {
+      if (!mounted) return;
+      setState(() => _habitReminderBusy = false);
+      return;
+    }
+    final next = HabitReminder(enabled: applied, hour: h, minute: m);
+    await LazyStore.update((d) => d['habitReminder'] = next.toJson());
+    if (!mounted) return;
+    setState(() {
+      _habitReminder = next;
+      _habitReminderBusy = false;
+    });
+  }
+
+  Future<void> _pickHabitReminderTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: _habitReminder.hour,
+        minute: _habitReminder.minute,
+      ),
+    );
+    if (picked != null) await _applyHabitReminder(time: picked);
+  }
+
+  Future<void> _applyWaterReminder({bool? on, TimeOfDay? time}) async {
+    if (!mounted) return;
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final enable = on ?? _waterReminder.enabled;
+    final h = time?.hour ?? _waterReminder.hour;
+    final m = time?.minute ?? _waterReminder.minute;
+    setState(() => _waterReminderBusy = true);
+    var applied = enable;
+    var failed = false;
+    try {
+      final service = locator<NotificationService>();
+      if (enable) {
+        if (await service.requestPermission()) {
+          await service.scheduleWaterReminder(
+            hour: h,
+            minute: m,
+            title: s.lazyWaterReminderNotificationTitle,
+            body: s.lazyWaterReminderNotificationBody,
+            channelName: s.lazyWaterReminderChannelName,
+            channelDescription: s.lazyWaterReminderChannelDescription,
+          );
+        } else {
+          applied = false;
+          messenger.showSnackBar(
+            SnackBar(content: Text(s.lazyMeasurementsNotificationsDenied)),
+          );
+        }
+      } else {
+        await service.cancelWaterReminder();
+      }
+    } catch (_) {
+      // Keep the stored state untouched: the previously scheduled reminder
+      // (if any) is still what the phone has, so the switch must not claim
+      // otherwise. The snackbar offers to repeat the same action.
+      failed = true;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(s.lazyMeasurementsReminderFailed),
+          action: SnackBarAction(
+            label: s.lazyMovementRetry,
+            onPressed: () => _applyWaterReminder(
+              on: enable,
+              time: TimeOfDay(hour: h, minute: m),
+            ),
+          ),
+        ),
+      );
+    }
+    if (failed) {
+      if (!mounted) return;
+      setState(() => _waterReminderBusy = false);
+      return;
+    }
+    final next = WaterReminder(enabled: applied, hour: h, minute: m);
+    await LazyStore.update((d) => d['waterReminder'] = next.toJson());
+    if (!mounted) return;
+    setState(() {
+      _waterReminder = next;
+      _waterReminderBusy = false;
+    });
+  }
+
+  Future<void> _pickWaterReminderTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: _waterReminder.hour,
+        minute: _waterReminder.minute,
+      ),
+    );
+    if (picked != null) await _applyWaterReminder(time: picked);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_loading) {
+      return Center(
+        child: Semantics(
+          identifier: 'lazy-loading',
+          label: S.of(context).lazyTabLoading,
+          child: const CircularProgressIndicator(),
+        ),
+      );
+    }
     final now = DateTime.now();
     return RefreshIndicator(
       onRefresh: _load,
       child: LazyView(
         now: now,
         trend: _trend,
-        tdee: _tdee,
         sources: _sources,
         habit: _habit,
         photosToday: countOnDay(_photoTimes, now),
@@ -171,16 +559,42 @@ class _LazyPageState extends State<LazyPage> {
           habitDays: _habit.doneDays.length,
         ),
         onQuickPhoto: _quickPhoto,
+        onOpenAdaptiveGoal: _openAdaptiveGoal,
+        backup: BackupCardModel.fromSchedule(
+          _backupSchedule,
+          hasData: _hasData,
+        ),
+        onOpenBackup: _openBackup,
+        waterMl: _waterMl,
+        waterGoalMl: _waterMl == null ? null : _waterGoalMl,
+        usesImperialUnits: _usesImperialUnits,
+        onLogWater: _waterMl == null ? null : _logWater,
+        waterFailed: _waterFailed,
+        onRetryWater: _load,
+        waterReminder: _waterReminder,
+        waterReminderBusy: _waterReminderBusy,
+        onToggleWaterReminder: (enabled) => _applyWaterReminder(on: enabled),
+        onPickWaterReminderTime: _pickWaterReminderTime,
+        fastingElapsed: _fasting?.elapsed,
+        fastingTarget: _fasting?.target,
+        onOpenFasting: _fasting == null ? null : _openFasting,
         onToggleHabitToday: () => _setHabit(_habit.toggle(now)),
         onPickHabit: (id) => _setHabit(_habit.pick(id)),
+        habitReminder: _habitReminder,
+        habitReminderBusy: _habitReminderBusy,
+        onToggleHabitReminder: (enabled) => _applyHabitReminder(on: enabled),
+        onPickHabitReminderTime: _pickHabitReminderTime,
       ),
     );
   }
 }
 
-/// Число с запятой в качестве десятичного разделителя.
-String _ru(double value, int digits) =>
-    value.toStringAsFixed(digits).replaceAll('.', ',');
+/// Число в формате текущей локали: запятая или точка, свои разделители.
+String _num(String locale, double value, int digits) =>
+    NumberFormat.decimalPatternDigits(
+      locale: locale,
+      decimalDigits: digits,
+    ).format(value);
 
 class _Tool {
   final IconData icon;
@@ -190,63 +604,63 @@ class _Tool {
   const _Tool(this.icon, this.title, this.subtitle, this.page);
 }
 
-final _tools = <_Tool>[
+List<_Tool> _tools(S s) => <_Tool>[
   _Tool(
     Icons.photo_camera_outlined,
-    'Фотодневник',
-    'Фото еды без подсчёта',
+    s.lazyToolPhotoDiaryTitle,
+    s.lazyToolPhotoDiarySubtitle,
     () => const PhotoDiaryPage(),
   ),
   _Tool(
     Icons.psychology_alt_outlined,
-    'Я голоден?',
-    'Голод или эмоции',
+    s.lazyToolHungerTitle,
+    s.lazyToolHungerSubtitle,
     () => const HungerCheckInPage(),
   ),
   _Tool(
     Icons.straighten,
-    'Замеры',
-    'Талия и напоминание',
+    s.lazyToolMeasurementsTitle,
+    s.lazyToolMeasurementsSubtitle,
     () => const MeasurementsPage(),
   ),
   _Tool(
     Icons.directions_walk,
-    'Движение',
-    'Идеи и напоминания',
+    s.lazyToolMovementTitle,
+    s.lazyToolMovementSubtitle,
     () => const MicroActivitiesPage(),
   ),
   _Tool(
     Icons.pie_chart_outline,
-    'Тарелка и ладонь',
-    'Порции без подсчёта',
+    s.lazyToolPortionTitle,
+    s.lazyToolPortionSubtitle,
     () => const PortionGuidePage(),
   ),
   _Tool(
     Icons.alt_route,
-    'Трудные моменты',
-    'Планы «если — то»',
+    s.lazyToolPlansTitle,
+    s.lazyToolPlansSubtitle,
     () => const IfThenPlansPage(),
   ),
 ];
 
 /// Справочные разделы: открываются реже, поэтому списком, а не плитками.
-final _references = <_Tool>[
+List<_Tool> _references(S s) => <_Tool>[
   _Tool(
     Icons.shopping_basket_outlined,
-    'Полезно и приятно',
-    'Готовые наборы продуктов из магазинов',
+    s.lazyReferenceProductsTitle,
+    s.lazyReferenceProductsSubtitle,
     () => const ProductSetsPage(),
   ),
   _Tool(
     Icons.science_outlined,
-    'Как это устроено',
-    'Доказательная диетология без мифов',
+    s.lazyReferenceEvidenceTitle,
+    s.lazyReferenceEvidenceSubtitle,
     () => const EvidencePage(),
   ),
   _Tool(
     Icons.volunteer_activism_outlined,
-    'Поддержка',
-    'Группы взаимопомощи и самопроверка',
+    s.lazyReferenceSupportTitle,
+    s.lazyReferenceSupportSubtitle,
     () => const SupportPage(),
   ),
 ];
@@ -255,7 +669,6 @@ final _references = <_Tool>[
 class LazyView extends StatelessWidget {
   final DateTime now;
   final List<TrendPoint> trend;
-  final AdaptiveTdee? tdee;
   final List<CalorieSource> sources;
   final HabitState habit;
   final int photosToday;
@@ -271,14 +684,44 @@ class LazyView extends StatelessWidget {
   /// null — кнопка записи веса скрыта.
   final VoidCallback? onLogWeight;
   final VoidCallback onQuickPhoto;
+  final VoidCallback onOpenAdaptiveGoal;
   final VoidCallback onToggleHabitToday;
   final ValueChanged<String> onPickHabit;
+  final HabitReminder habitReminder;
+  final bool habitReminderBusy;
+  final ValueChanged<bool>? onToggleHabitReminder;
+  final VoidCallback? onPickHabitReminderTime;
+
+  /// Состояние резервной копии; null — карточку не показываем.
+  final BackupCardModel? backup;
+  final VoidCallback? onOpenBackup;
+
+  /// Вода за сегодня и дневная цель; null — карточку воды не показываем.
+  final int? waterMl;
+  final int? waterGoalMl;
+  final bool usesImperialUnits;
+  final VoidCallback? onLogWater;
+
+  /// Журнал воды не прочитался — показать карточку ошибки с повтором.
+  final bool waterFailed;
+  final VoidCallback? onRetryWater;
+
+  /// Напоминание пить воду: показывается в карточке воды, если передан
+  /// [onToggleWaterReminder].
+  final WaterReminder waterReminder;
+  final bool waterReminderBusy;
+  final ValueChanged<bool>? onToggleWaterReminder;
+  final VoidCallback? onPickWaterReminderTime;
+
+  /// Активное голодание: прошло и цель; null — карточку не показываем.
+  final Duration? fastingElapsed;
+  final Duration? fastingTarget;
+  final VoidCallback? onOpenFasting;
 
   const LazyView({
     super.key,
     required this.now,
     required this.trend,
-    required this.tdee,
     required this.sources,
     required this.habit,
     required this.photosToday,
@@ -288,15 +731,37 @@ class LazyView extends StatelessWidget {
     this.weighedToday = false,
     this.onLogWeight,
     required this.onQuickPhoto,
+    required this.onOpenAdaptiveGoal,
     required this.onToggleHabitToday,
     required this.onPickHabit,
+    this.habitReminder = const HabitReminder(),
+    this.habitReminderBusy = false,
+    this.onToggleHabitReminder,
+    this.onPickHabitReminderTime,
+    this.backup,
+    this.onOpenBackup,
+    this.waterMl,
+    this.waterGoalMl,
+    this.usesImperialUnits = false,
+    this.onLogWater,
+    this.waterFailed = false,
+    this.onRetryWater,
+    this.waterReminder = const WaterReminder(),
+    this.waterReminderBusy = false,
+    this.onToggleWaterReminder,
+    this.onPickWaterReminderTime,
+    this.fastingElapsed,
+    this.fastingTarget,
+    this.onOpenFasting,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final s = S.of(context);
+    final myths = foodMyths(s);
     final dayIndex = now.difference(DateTime(2026)).inDays;
-    final myth = foodMyths[dayIndex % foodMyths.length];
+    final myth = myths[dayIndex % myths.length];
     final steps = FirstSteps(
       weighed: trend.isNotEmpty,
       photographed: hasPhotos || photosToday > 0,
@@ -330,7 +795,39 @@ class LazyView extends StatelessWidget {
               now: now,
               onToggleToday: onToggleHabitToday,
               onPick: onPickHabit,
+              reminder: habitReminder,
+              reminderBusy: habitReminderBusy,
+              onToggleReminder: onToggleHabitReminder,
+              onPickReminderTime: onPickHabitReminderTime,
             ),
+            if (waterMl != null &&
+                waterGoalMl != null &&
+                onLogWater != null) ...[
+              const SizedBox(height: 12),
+              WaterCard(
+                drunkMl: waterMl!,
+                goalMl: waterGoalMl!,
+                usesImperialUnits: usesImperialUnits,
+                onAdd: onLogWater!,
+                reminder: waterReminder,
+                reminderBusy: waterReminderBusy,
+                onToggleReminder: onToggleWaterReminder,
+                onPickReminderTime: onPickWaterReminderTime,
+              ),
+            ] else if (waterFailed && onRetryWater != null) ...[
+              const SizedBox(height: 12),
+              WaterErrorCard(onRetry: onRetryWater!),
+            ],
+            if (fastingElapsed != null &&
+                fastingTarget != null &&
+                onOpenFasting != null) ...[
+              const SizedBox(height: 12),
+              FastingCard(
+                elapsed: fastingElapsed!,
+                target: fastingTarget!,
+                onOpen: onOpenFasting!,
+              ),
+            ],
             const SizedBox(height: 12),
             WeekSummaryCard(week: week),
             const SizedBox(height: 12),
@@ -341,29 +838,31 @@ class LazyView extends StatelessWidget {
               weighedToday: weighedToday,
               onLogWeight: onLogWeight,
             ),
-            if (tdee != null) ...[
-              const SizedBox(height: 12),
-              _TdeeCard(tdee: tdee!),
-            ],
+            const SizedBox(height: 12),
+            _AdaptiveGoalCard(onOpen: onOpenAdaptiveGoal),
             if (sources.isNotEmpty) ...[
               const SizedBox(height: 12),
               _SwapsCard(sources: sources),
             ],
+            if (backup != null && onOpenBackup != null) ...[
+              const SizedBox(height: 12),
+              BackupStatusCard(model: backup!, onOpen: onOpenBackup!),
+            ],
             const SizedBox(height: 20),
-            Text('Инструменты', style: t.titleMedium),
+            Text(s.lazyToolsSectionTitle, style: t.titleMedium),
             const SizedBox(height: 8),
-            _ToolGrid(tools: _tools),
+            _ToolGrid(tools: _tools(s)),
             const SizedBox(height: 12),
-            Text('Полезное', style: t.titleMedium),
+            Text(s.lazyReferenceSectionTitle, style: t.titleMedium),
             const SizedBox(height: 8),
-            _ReferenceList(items: _references),
+            _ReferenceList(items: _references(s)),
             const SizedBox(height: 20),
-            Text('Еда не враг', style: t.titleMedium),
+            Text(s.lazyFoodMythsTitle, style: t.titleMedium),
             const SizedBox(height: 8),
             _MythCard(myth: myth, highlighted: true),
             ExpansionTile(
-              title: const Text('Все карточки'),
-              children: [for (final m in foodMyths) _MythCard(myth: m)],
+              title: Text(s.lazyMythAllCardsTitle),
+              children: [for (final m in myths) _MythCard(myth: m)],
             ),
           ],
         ),
@@ -501,7 +1000,7 @@ class _WeightTrendCard extends StatelessWidget {
     this.onLogWeight,
   });
 
-  Widget? _logButton() {
+  Widget? _logButton(S s) {
     if (onLogWeight == null) return null;
     return SizedBox(
       width: double.infinity,
@@ -510,12 +1009,12 @@ class _WeightTrendCard extends StatelessWidget {
           ? TextButton.icon(
               onPressed: onLogWeight,
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('Изменить вес за сегодня'),
+              label: Text(s.lazyTrendEditToday),
             )
           : OutlinedButton.icon(
               onPressed: onLogWeight,
               icon: const Icon(Icons.monitor_weight_outlined),
-              label: const Text('Записать вес'),
+              label: Text(s.lazyTrendLogWeight),
             ),
     );
   }
@@ -523,7 +1022,8 @@ class _WeightTrendCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final button = _logButton();
+    final s = S.of(context);
+    final button = _logButton(s);
     if (trend.isEmpty) {
       return Card(
         child: Padding(
@@ -531,33 +1031,27 @@ class _WeightTrendCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Тренд веса', style: t.titleMedium),
+              Text(s.lazyTrendTitle, style: t.titleMedium),
               const SizedBox(height: 8),
-              const Text(
-                'Взвешивайтесь утром после туалета, 3–7 раз в неделю. '
-                'После первой записи здесь появится сглаженный тренд.',
-              ),
+              Text(s.lazyTrendEmptyHint),
               if (button != null) ...[const SizedBox(height: 12), button],
             ],
           ),
         ),
       );
     }
+    final locale = s.localeName;
     final last = trend.last;
     final weekly = weeklyTrendChange(trend);
     final String verdict;
     if (weekly == null) {
-      verdict = 'Нужно ещё несколько взвешиваний, чтобы увидеть тренд.';
+      verdict = s.lazyTrendNeedMore;
     } else if (weekly < -0.05) {
-      verdict =
-          'Тренд снижается: на ${_ru(weekly.abs(), 2)} кг в неделю. Так держать.';
+      verdict = s.lazyTrendDown(_num(locale, weekly.abs(), 2));
     } else if (weekly > 0.05) {
-      verdict =
-          'Тренд растёт: на ${_ru(weekly, 2)} кг в неделю. Без паники — '
-          'посмотрите на жидкие калории и шаги.';
+      verdict = s.lazyTrendUp(_num(locale, weekly, 2));
     } else {
-      verdict =
-          'Тренд стабилен. Для снижения хватит минус 200–300 ккал в день или +2000 шагов.';
+      verdict = s.lazyTrendFlat;
     }
     final forecast = goalForecast(trend, targetKg);
     return Card(
@@ -566,10 +1060,13 @@ class _WeightTrendCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Тренд веса', style: t.titleMedium),
+            Text(s.lazyTrendTitle, style: t.titleMedium),
             const SizedBox(height: 8),
-            Text('${_ru(last.trendKg, 1)} кг', style: t.headlineMedium),
-            Text('Последнее взвешивание: ${_ru(last.weightKg, 1)} кг'),
+            Text(
+              s.lazyTrendKg(_num(locale, last.trendKg, 1)),
+              style: t.headlineMedium,
+            ),
+            Text(s.lazyTrendLastWeigh(_num(locale, last.weightKg, 1))),
             if (trend.length >= 3) ...[
               const SizedBox(height: 12),
               TrendChart(points: trend),
@@ -581,10 +1078,7 @@ class _WeightTrendCard extends StatelessWidget {
               _GoalLine(forecast: forecast, targetKg: targetKg!, now: now),
             ],
             const SizedBox(height: 4),
-            Text(
-              'Скачки на весах — это вода и соль; ориентируйтесь на тренд.',
-              style: t.bodySmall,
-            ),
+            Text(s.lazyTrendScaleNoise, style: t.bodySmall),
             if (button != null) ...[const SizedBox(height: 12), button],
           ],
         ),
@@ -607,24 +1101,24 @@ class _GoalLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final goal = _ru(targetKg, 1);
+    final s = S.of(context);
+    final locale = s.localeName;
+    final goal = _num(locale, targetKg, 1);
     final String text;
     if (forecast.reached) {
-      text =
-          'Цель $goal кг достигнута по тренду. Дальше задача — удержать: '
-          'продолжайте взвешиваться и ешьте на уровне своего расхода.';
+      text = s.lazyGoalReached(goal);
     } else {
-      final left =
-          'До цели $goal кг осталось ${_ru(forecast.remainingKg, 1)} кг.';
+      final left = s.lazyGoalRemaining(
+        goal,
+        _num(locale, forecast.remainingKg, 1),
+      );
       final weeks = forecast.weeks;
       if (weeks == null) {
-        text = '$left Прогноз появится, когда тренд пойдёт к цели.';
+        text = '$left ${s.lazyGoalNoForecast}';
       } else {
-        final span =
-            'примерно $weeks ${ruPlural(weeks, 'неделя', 'недели', 'недель')}';
+        final span = s.lazyGoalSpan(weeks);
         text =
-            '$left При текущем темпе это $span — '
-            '${etaLabel(forecast.eta!, now)}.';
+            '$left ${s.lazyGoalAtPace(span, etaLabel(s, forecast.eta!, now))}';
       }
     }
     return Column(
@@ -644,11 +1138,7 @@ class _GoalLine extends StatelessWidget {
         ),
         if (forecast.tooFast) ...[
           const SizedBox(height: 6),
-          Text(
-            'Темп выше 1 % массы тела в неделю — быстрее, чем обычно советуют. '
-            'Можно есть немного больше: результат будет устойчивее.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          Text(s.lazyGoalTooFast, style: Theme.of(context).textTheme.bodySmall),
         ],
       ],
     );
@@ -663,6 +1153,7 @@ class _MythCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final s = S.of(context);
     return Card(
       margin: EdgeInsets.only(bottom: highlighted ? 0 : 8),
       child: Padding(
@@ -672,7 +1163,7 @@ class _MythCard extends StatelessWidget {
           children: [
             if (highlighted) ...[
               Text(
-                'Миф дня',
+                s.lazyMythOfTheDayTitle,
                 style: Theme.of(
                   context,
                 ).textTheme.labelLarge?.copyWith(color: scheme.primary),
@@ -687,13 +1178,13 @@ class _MythCard extends StatelessWidget {
                 border: Border.all(color: scheme.outlineVariant),
               ),
               child: Text(
-                'Доказательность: ${myth.level}',
+                s.lazyMythEvidenceLevel(myth.level),
                 style: Theme.of(context).textTheme.labelSmall,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Миф: ${myth.myth}',
+              s.lazyMythLabel(myth.myth),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
@@ -705,30 +1196,38 @@ class _MythCard extends StatelessWidget {
   }
 }
 
-class _TdeeCard extends StatelessWidget {
-  final AdaptiveTdee tdee;
-  const _TdeeCard({required this.tdee});
+class _AdaptiveGoalCard extends StatelessWidget {
+  final VoidCallback onOpen;
+  const _AdaptiveGoalCard({required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final target = (tdee.tdee - 400).round();
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final l10n = S.of(context);
+    return Semantics(
+      identifier: 'lazy-adaptive-goal',
+      child: AppCard(
+        onTap: onOpen,
+        padding: const EdgeInsets.all(Dimens.spacing16),
+        child: Row(
           children: [
-            Text('Ваш расход по факту', style: t.titleMedium),
-            const SizedBox(height: 8),
-            Text('≈ ${tdee.tdee.round()} ккал/день', style: t.headlineSmall),
-            Text(
-              'По ${tdee.loggedDays} дням дневника и тренду веса. В среднем вы съедали ${tdee.avgIntake.round()} ккал.',
+            Icon(
+              Icons.auto_graph_rounded,
+              color: Theme.of(context).colorScheme.primary,
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Для снижения около 0,4 кг в неделю: примерно $target ккал в день.',
+            const SizedBox(width: Dimens.spacing12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.adaptiveGoalTitle, style: t.titleMedium),
+                  const SizedBox(height: Dimens.spacing4),
+                  Text(l10n.adaptiveGoalCardSubtitle, style: t.bodySmall),
+                ],
+              ),
             ),
+            const SizedBox(width: Dimens.spacing8),
+            const Icon(Icons.chevron_right_rounded),
           ],
         ),
       ),
@@ -743,22 +1242,21 @@ class _SwapsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final s = S.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Где проще всего сэкономить', style: t.titleMedium),
-            const Text(
-              'Топ-3 источника калорий за 7 дней. Без запретов, только замены.',
-            ),
-            for (final s in sources)
+            Text(s.lazySwapsTitle, style: t.titleMedium),
+            Text(s.lazySwapsSubtitle),
+            for (final src in sources)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.swap_horiz),
-                title: Text('${s.name} — ${s.weeklyKcal.round()} ккал/нед'),
-                subtitle: Text(s.tip),
+                title: Text(s.lazySwapsItem(src.name, src.weeklyKcal.round())),
+                subtitle: Text(swapTip(s, src.name, src.weeklyKcal)),
               ),
           ],
         ),
@@ -775,6 +1273,7 @@ class _QuickPhotoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final s = S.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -784,13 +1283,13 @@ class _QuickPhotoCard extends StatelessWidget {
             FilledButton.icon(
               onPressed: onTap,
               icon: const Icon(Icons.photo_camera),
-              label: const Text('Снять еду'),
+              label: Text(s.lazyQuickPhotoButton),
             ),
             const SizedBox(height: 8),
             Text(
               count == 0
-                  ? 'Одно фото на приём пищи. Считать ничего не нужно.'
-                  : 'Сегодня в фотодневнике: $count',
+                  ? s.lazyQuickPhotoEmptyHint
+                  : s.lazyQuickPhotoCount(count),
               textAlign: TextAlign.center,
               style: t.bodySmall,
             ),

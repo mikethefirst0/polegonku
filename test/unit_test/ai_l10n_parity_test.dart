@@ -267,21 +267,21 @@ void main() {
     // parties, stating the rule rather than a host.
     final readme = File('README.md').readAsStringSync();
     final privacy = readme.substring(
-      readme.indexOf('**What leaves your device.**'),
+      readme.indexOf('**Что покидает устройство.**'),
     );
 
     expect(
       privacy,
-      contains('The address you entered, and nothing else'),
+      contains('Адрес, который вы указали, и ничего больше'),
       reason: 'the rule is the row; there is no party to put there',
     );
     // Both moments, because the address is contacted by an explicit fetch as
     // well as by sending a meal — a table that named only the second would
     // understate when the app talks to the machine.
-    expect(privacy, contains('Load models'));
+    expect(privacy, contains('Загрузить модели'));
     expect(
       privacy,
-      contains('No third party receives anything on this path'),
+      contains('Ни одна третья сторона не получает ничего на этом пути'),
       reason: 'the honest claim, which is not "it never leaves"',
     );
   });

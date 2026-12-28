@@ -5,15 +5,21 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.PermissionController
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 // FlutterFragmentActivity (rather than FlutterActivity) is required by the
 // health plugin: Health Connect permission requests go through
@@ -33,6 +39,40 @@ class MainActivity : FlutterFragmentActivity() {
      * when the activity goes away does not answer into a dead channel.
      */
     private val healthConnectScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    /**
+     * The Movement screen's step permission request, at most one at a time.
+     * Cleared on cancellation and in the activity-result callback so a
+     * dismissed dialog cannot leave a stale continuation behind.
+     */
+    private var pendingStepsPermission: CancellableContinuation<Boolean>? = null
+
+    private val stepsPermissionLauncher = registerForActivityResult(
+        PermissionController.createRequestPermissionResultContract(),
+    ) { grantedPermissions ->
+        val pending = pendingStepsPermission
+        pendingStepsPermission = null
+        if (pending != null && pending.isActive) {
+            pending.resume(grantedPermissions.contains(HealthConnectStepsReader.readPermission))
+        }
+    }
+
+    /**
+     * The Movement screen's weight permission request, at most one at a time.
+     * Separate from the step continuation so a weight dialog and a step dialog
+     * can never resume the wrong caller.
+     */
+    private var pendingWeightPermission: CancellableContinuation<Boolean>? = null
+
+    private val weightPermissionLauncher = registerForActivityResult(
+        PermissionController.createRequestPermissionResultContract(),
+    ) { grantedPermissions ->
+        val pending = pendingWeightPermission
+        pendingWeightPermission = null
+        if (pending != null && pending.isActive) {
+            pending.resume(grantedPermissions.contains(HealthConnectWeightReader.readPermission))
+        }
+    }
 
     /**
      * Whether Health Connect started us to ask what the app wants health data
@@ -124,6 +164,57 @@ class MainActivity : FlutterFragmentActivity() {
                             applicationContext,
                         )
                     }
+                    // Fork-only Movement screen steps support. The READ_STEPS
+                    // grant is requested by the UI only on a user tap; this
+                    // call shows Health Connect's dialog if the grant is
+                    // missing and otherwise returns true straight away.
+                    "requestStepsReadPermission" -> answerFromHealthConnect(result) {
+                        requestStepsReadPermission()
+                    }
+                    "readDailySteps" -> {
+                        val from = call.argument<Number>("fromMillis")?.toLong()
+                        val to = call.argument<Number>("toMillis")?.toLong()
+                        if (from == null || to == null) {
+                            result.error(
+                                "invalid_arguments",
+                                "readDailySteps needs fromMillis and toMillis",
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
+                        answerFromHealthConnect(result) {
+                            HealthConnectStepsReader.readDailySteps(
+                                applicationContext,
+                                from,
+                                to,
+                            )
+                        }
+                    }
+                    // Fork-only Movement screen weight support, same rule as
+                    // the steps grant: asked only on a user tap, READ_WEIGHT
+                    // is acceptable only for sideloaded builds outside Play.
+                    "requestWeightReadPermission" -> answerFromHealthConnect(result) {
+                        requestWeightReadPermission()
+                    }
+                    "readLatestWeight" -> {
+                        val from = call.argument<Number>("fromMillis")?.toLong()
+                        val to = call.argument<Number>("toMillis")?.toLong()
+                        if (from == null || to == null) {
+                            result.error(
+                                "invalid_arguments",
+                                "readLatestWeight needs fromMillis and toMillis",
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
+                        answerFromHealthConnect(result) {
+                            HealthConnectWeightReader.readLatestWeight(
+                                applicationContext,
+                                from,
+                                to,
+                            )
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -151,6 +242,79 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * Asks for the Movement screen's single step read grant without ever
+     * prompting at startup. Returns true immediately when the grant is already
+     * held; otherwise suspends until the user answers the system dialog.
+     * Cancelling the scope (activity destroyed) resumes nothing and clears the
+     * pending continuation through invokeOnCancellation.
+     */
+    private suspend fun requestStepsReadPermission(): Boolean {
+        if (HealthConnectClient.getSdkStatus(applicationContext) !=
+            HealthConnectClient.SDK_AVAILABLE
+        ) {
+            throw IllegalStateException("Health Connect is not available")
+        }
+        if (HealthConnectStepsReader.hasReadPermission(applicationContext)) return true
+        check(pendingStepsPermission?.isActive != true) {
+            "A step permission request is already in progress"
+        }
+        return suspendCancellableCoroutine { continuation ->
+            pendingStepsPermission = continuation
+            continuation.invokeOnCancellation {
+                if (pendingStepsPermission === continuation) {
+                    pendingStepsPermission = null
+                }
+            }
+            try {
+                stepsPermissionLauncher.launch(
+                    setOf(HealthConnectStepsReader.readPermission),
+                )
+            } catch (e: Exception) {
+                if (pendingStepsPermission === continuation) {
+                    pendingStepsPermission = null
+                }
+                if (continuation.isActive) continuation.resumeWithException(e)
+            }
+        }
+    }
+
+    /**
+     * Asks for the Movement screen's single weight read grant without ever
+     * prompting at startup. Returns true immediately when the grant is already
+     * held; otherwise suspends until the user answers the system dialog.
+     * Mirrors [requestStepsReadPermission].
+     */
+    private suspend fun requestWeightReadPermission(): Boolean {
+        if (HealthConnectClient.getSdkStatus(applicationContext) !=
+            HealthConnectClient.SDK_AVAILABLE
+        ) {
+            throw IllegalStateException("Health Connect is not available")
+        }
+        if (HealthConnectWeightReader.hasReadPermission(applicationContext)) return true
+        check(pendingWeightPermission?.isActive != true) {
+            "A weight permission request is already in progress"
+        }
+        return suspendCancellableCoroutine { continuation ->
+            pendingWeightPermission = continuation
+            continuation.invokeOnCancellation {
+                if (pendingWeightPermission === continuation) {
+                    pendingWeightPermission = null
+                }
+            }
+            try {
+                weightPermissionLauncher.launch(
+                    setOf(HealthConnectWeightReader.readPermission),
+                )
+            } catch (e: Exception) {
+                if (pendingWeightPermission === continuation) {
+                    pendingWeightPermission = null
+                }
+                if (continuation.isActive) continuation.resumeWithException(e)
+            }
+        }
     }
 
     /**

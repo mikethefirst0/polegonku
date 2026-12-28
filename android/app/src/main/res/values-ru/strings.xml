@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Полегоньку</string>
+    <string name="calorie_widget_description">Съеденные сегодня калории, БЖУ и вода.</string>
     <string name="quick_actions_widget_label">Быстрые действия</string>
     <string name="quick_actions_widget_description">Фото еды и запись веса в одно касание.</string>
     <string name="quick_actions_photo">Фото еды</string>

@@ -51,14 +51,8 @@ class _ExportImportDialogState extends State<ExportImportDialog> {
             children: [
               SegmentedButton<ExportFormat>(
                 segments: const [
-                  ButtonSegment(
-                    value: ExportFormat.json,
-                    label: Text('JSON'),
-                  ),
-                  ButtonSegment(
-                    value: ExportFormat.csv,
-                    label: Text('CSV'),
-                  ),
+                  ButtonSegment(value: ExportFormat.json, label: Text('JSON')),
+                  ButtonSegment(value: ExportFormat.csv, label: Text('CSV')),
                 ],
                 selected: {_exportFormat},
                 onSelectionChanged: (next) {
@@ -84,8 +78,8 @@ class _ExportImportDialogState extends State<ExportImportDialog> {
                       child: Text(
                         S.of(context).exportImportCsvRecipesNote,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.secondary,
-                            ),
+                          color: Theme.of(context).colorScheme.secondary,
+                        ),
                       ),
                     ),
                   ],
@@ -105,16 +99,50 @@ class _ExportImportDialogState extends State<ExportImportDialog> {
                     return const LinearProgressIndicator();
                   } else if (state is ExportImportSuccess) {
                     refreshScreens();
-                    return Row(
+                    final colorScheme = Theme.of(context).colorScheme;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.check_circle,
-                          color: Theme.of(context).colorScheme.primary,
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle,
+                              color: colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                S.of(context).exportImportSuccessLabel,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(S.of(context).exportImportSuccessLabel),
-                        ),
+                        if (state.omittedPhotos > 0) ...[
+                          const SizedBox(height: 8),
+                          Semantics(
+                            identifier: 'export-import-photos-omitted',
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  color: colorScheme.error,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    S
+                                        .of(context)
+                                        .exportImportPhotosOmitted(
+                                          state.omittedPhotos,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     );
                   } else if (state is ExportImportError) {
@@ -127,10 +155,7 @@ class _ExportImportDialogState extends State<ExportImportDialog> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            exportImportErrorText(
-                              S.of(context),
-                              state.reason,
-                            ),
+                            exportImportErrorText(S.of(context), state.reason),
                           ),
                         ),
                       ],
@@ -145,15 +170,13 @@ class _ExportImportDialogState extends State<ExportImportDialog> {
       ),
       actions: <Widget>[
         TextButton(
-          onPressed: () => _exportImportBloc.add(
-            ExportDataEvent(format: _exportFormat),
-          ),
+          onPressed: () =>
+              _exportImportBloc.add(ExportDataEvent(format: _exportFormat)),
           child: Text(S.of(context).exportAction),
         ),
         TextButton(
-          onPressed: () => _exportImportBloc.add(
-            ImportDataEvent(format: _exportFormat),
-          ),
+          onPressed: () =>
+              _exportImportBloc.add(ImportDataEvent(format: _exportFormat)),
           child: Text(S.of(context).importAction),
         ),
       ],

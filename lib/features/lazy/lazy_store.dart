@@ -4,6 +4,10 @@ import 'dart:io';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:path_provider/path_provider.dart';
 
+/// Целое из сохранённых данных в пределах [min]..[max]; иначе null.
+int? storedInt(Object? v, {required int min, required int max}) =>
+    v is int && v >= min && v <= max ? v : null;
+
 /// Небольшое локальное хранилище настроек вкладки «Легко» (один JSON-файл).
 /// Любая ошибка чтения даёт пустые настройки: вкладка должна работать всегда.
 class LazyStore {
@@ -26,9 +30,12 @@ class LazyStore {
     void Function(Map<String, dynamic> data) change,
   ) async {
     try {
-      final data = await read();
-      change(data);
-      await (await _file()).writeAsString(jsonEncode(data));
+      final f = await _file();
+      await LazyData.queued(f.path, () async {
+        final data = await read();
+        change(data);
+        await LazyData.writeAtomic(f, jsonEncode(data));
+      });
     } catch (_) {
       // Настройки не сохранились — не повод ронять экран.
     }

@@ -10,6 +10,8 @@ import 'package:opennutritracker/features/lazy/photo_diary_page.dart';
 import 'package:opennutritracker/features/lazy/photo_store.dart';
 import 'package:opennutritracker/features/lazy/quick_flows.dart';
 
+import 'l10n_harness.dart';
+
 Directory _temp() {
   final dir = Directory.systemTemp.createTempSync('lazy_backup_test');
   addTearDown(() {
@@ -46,8 +48,8 @@ void main() {
       final from = _temp();
       final to = _temp();
       final checkIns = [
-        {'at': '2026-12-20T13:00:00.000', 'level': 2},
-        {'at': '2026-12-21T19:30:00.000', 'level': 4},
+        {'at': '2026-12-20T13:00:00.000', 'h': 2, 'r': 'Голод'},
+        {'at': '2026-12-21T19:30:00.000', 'h': 4, 'r': 'Голод'},
       ];
       final settings = {
         'habit': {'id': 'walk'},
@@ -138,8 +140,8 @@ void main() {
       final root = _temp();
       _file(root, LazyData.checkInsFile).writeAsStringSync(
         jsonEncode([
-          {'at': '2026-12-22T10:00:00.000', 'level': 1},
-          {'at': '2026-12-20T13:00:00.000', 'level': 2},
+          {'at': '2026-12-22T10:00:00.000', 'h': 1, 'r': 'Голод'},
+          {'at': '2026-12-20T13:00:00.000', 'h': 2, 'r': 'Голод'},
         ]),
       );
       _file(root, LazyData.photoNotesFile).writeAsStringSync(
@@ -151,8 +153,9 @@ void main() {
       final archive = Archive()
         ..addFile(
           _json('lazy/${LazyData.checkInsFile}', [
-            {'at': '2026-12-20T13:00:00.000', 'level': 2},
-            {'at': '2026-12-21T09:00:00.000', 'level': 5},
+            {'at': '2026-12-20T13:00:00.000', 'h': 2, 'r': 'Голод'},
+            {'at': '2026-12-21T09:00:00.000', 'h': 5, 'r': 'Голод'},
+            {'at': '2026-12-23T08:00:00.000', 'r': 'Стресс'},
             'мусор',
           ]),
         )
@@ -199,6 +202,8 @@ void main() {
               'habit': {'id': 'water'},
               'move': {'on': true, 'from': 9, 'to': 18},
               'weighReminder': {'on': true, 'hour': 7},
+              'habitReminder': {'on': true, 'h': 20, 'm': 30},
+              'waterReminder': {'on': true, 'h': 12, 'm': 0},
             }),
           );
         expect(await LazyBackup.restoreFrom(archive, inRoot: root), 1);
@@ -212,15 +217,21 @@ void main() {
       expect(fresh['habit'], {'id': 'water'});
       expect(fresh['move'], {'on': false, 'from': 9, 'to': 18});
       expect(fresh['weighReminder'], {'on': false, 'hour': 7});
+      expect(fresh['habitReminder'], {'on': false, 'h': 20, 'm': 30});
+      expect(fresh['waterReminder'], {'on': false, 'h': 12, 'm': 0});
 
       // Здесь уже настроено иначе — это и остаётся.
       final kept = await restore({
         'habit': {'id': 'walk'},
         'move': {'on': true, 'from': 10, 'to': 20},
+        'habitReminder': {'on': true, 'h': 7, 'm': 15},
+        'waterReminder': {'on': true, 'h': 15, 'm': 45},
       });
       expect(kept['habit'], {'id': 'water'});
       expect(kept['move'], {'on': true, 'from': 10, 'to': 20});
       expect(kept['weighReminder'], {'on': false, 'hour': 7});
+      expect(kept['habitReminder'], {'on': true, 'h': 7, 'm': 15});
+      expect(kept['waterReminder'], {'on': true, 'h': 15, 'm': 45});
     });
 
     test('photos are taken newest first until the budget runs out', () async {
@@ -298,7 +309,7 @@ void main() {
     }) async {
       final changes = <PhotoNote?>[];
       await tester.pumpWidget(
-        MaterialApp(
+        lazyApp(
           home: PhotoViewPage(
             file: File('missing/1766480000000.jpg'),
             note: note,
@@ -346,7 +357,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
-          MaterialApp(
+          lazyApp(
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(
                 context,

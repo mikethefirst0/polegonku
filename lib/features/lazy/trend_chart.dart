@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 /// Компактный график: точки — взвешивания, линия — сглаженный тренд (60 дней).
 class TrendChart extends StatelessWidget {
@@ -26,64 +27,68 @@ class TrendChart extends StatelessWidget {
         : (range <= 10 ? 2 : (range / 4).ceilToDouble());
     final labelStyle = Theme.of(context).textTheme.labelSmall;
     return Semantics(
-      label: 'График тренда веса за последние 60 дней',
-      child: SizedBox(
-        height: 140,
-        child: LineChart(
-          LineChartData(
-            minY: minY,
-            maxY: maxY,
-            gridData: const FlGridData(show: false),
-            borderData: FlBorderData(show: false),
-            titlesData: FlTitlesData(
-              topTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              rightTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              bottomTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              leftTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 34,
-                  interval: interval,
-                  getTitlesWidget: (value, meta) =>
-                      value == meta.min || value == meta.max
-                      ? const SizedBox.shrink()
-                      : Text(
-                          value.round().toString(),
-                          maxLines: 1,
-                          style: labelStyle,
-                        ),
+      label: S.of(context).lazyTrendChartSemantics,
+      // Числа осей fl_chart попадают в семантику отдельными узлами и без
+      // подписи ничего не значат для скринридера — оставляем одну подпись.
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: 140,
+          child: LineChart(
+            LineChartData(
+              minY: minY,
+              maxY: maxY,
+              gridData: const FlGridData(show: false),
+              borderData: FlBorderData(show: false),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                bottomTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 34,
+                    interval: interval,
+                    getTitlesWidget: (value, meta) =>
+                        value == meta.min || value == meta.max
+                        ? const SizedBox.shrink()
+                        : Text(
+                            value.round().toString(),
+                            maxLines: 1,
+                            style: labelStyle,
+                          ),
+                  ),
                 ),
               ),
+              lineTouchData: const LineTouchData(enabled: false),
+              lineBarsData: [
+                LineChartBarData(
+                  spots: [for (final p in pts) FlSpot(x(p.date), p.weightKg)],
+                  barWidth: 0,
+                  color: Colors.transparent,
+                  dotData: FlDotData(
+                    getDotPainter: (_, _, _, _) =>
+                        FlDotCirclePainter(radius: 2.5, color: scheme.outline),
+                  ),
+                ),
+                LineChartBarData(
+                  spots: [for (final p in pts) FlSpot(x(p.date), p.trendKg)],
+                  isCurved: true,
+                  barWidth: 3,
+                  color: scheme.primary,
+                  dotData: const FlDotData(show: false),
+                  belowBarData: BarAreaData(
+                    show: true,
+                    color: scheme.primary.withValues(alpha: 0.08),
+                  ),
+                ),
+              ],
             ),
-            lineTouchData: const LineTouchData(enabled: false),
-            lineBarsData: [
-              LineChartBarData(
-                spots: [for (final p in pts) FlSpot(x(p.date), p.weightKg)],
-                barWidth: 0,
-                color: Colors.transparent,
-                dotData: FlDotData(
-                  getDotPainter: (_, _, _, _) =>
-                      FlDotCirclePainter(radius: 2.5, color: scheme.outline),
-                ),
-              ),
-              LineChartBarData(
-                spots: [for (final p in pts) FlSpot(x(p.date), p.trendKg)],
-                isCurved: true,
-                barWidth: 3,
-                color: scheme.primary,
-                dotData: const FlDotData(show: false),
-                belowBarData: BarAreaData(
-                  show: true,
-                  color: scheme.primary.withValues(alpha: 0.08),
-                ),
-              ),
-            ],
           ),
         ),
       ),

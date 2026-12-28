@@ -256,6 +256,790 @@
   "settingsDeleteAllDataSubtitle": "Профиль, приёмы пищи, активности, история веса и сессии голодания",
   "settingsDeleteAllDataConfirmTitle": "Сбросить данные профиля?",
   "settingsDeleteAllDataConfirmAction": "Сбросить профиль",
+  "lazyBackupOffHint": "Не настроена: записи живут только в этом телефоне.",
+  "lazyDoneLabel": "Сделано",
+  "lazyEvidenceDisclaimer": "Это справочная информация, а не медицинская рекомендация. При хронических заболеваниях, беременности и расстройствах пищевого поведения план питания обсуждают с врачом.",
+  "lazyEvidenceIntro": "Доказательная диетология не делит еду на хорошую и плохую. Она спрашивает: что именно проверяли, на ком и насколько велик эффект.",
+  "lazyEvidenceLadderCaseControlNote": "Годятся для гипотез, а не для выводов.",
+  "lazyEvidenceLadderCaseControlTitle": "Случай-контроль, серии случаев",
+  "lazyEvidenceLadderCohortNote": "Годами следят за людьми. Видна связь, но не причина.",
+  "lazyEvidenceLadderCohortTitle": "Когортные наблюдения",
+  "lazyEvidenceLadderNote": "Это отправная точка, а не приговор. По системе GRADE данные РКИ считаются надёжными изначально, но теряют в оценке из-за ошибок в методике, малого числа участников и противоречивых результатов. Наблюдения, наоборот, могут её повысить при очень большом эффекте.",
+  "lazyEvidenceLadderOpinionNote": "Отсюда берётся большинство громких заголовков.",
+  "lazyEvidenceLadderOpinionTitle": "Мнения, механизмы, мыши и клетки",
+  "lazyEvidenceLadderRctNote": "Людей случайно делят на группы — так можно говорить о причине.",
+  "lazyEvidenceLadderRctTitle": "Рандомизированные исследования (РКИ)",
+  "lazyEvidenceLadderSystematicNote": "Собирают все исследования по вопросу и оценивают их качество.",
+  "lazyEvidenceLadderSystematicTitle": "Систематические обзоры и метаанализы",
+  "lazyEvidenceLadderTitle": "Чему верить больше",
+  "lazyEvidencePaceText": "Британское руководство NICE называет безопасным и устойчивым снижение на 0,5–1 кг в неделю, а реалистичной первой целью — минус 5–10 % исходного веса. Быстрее — только под наблюдением врача.",
+  "lazyEvidencePaceTitle": "Безопасный темп",
+  "lazyEvidencePrioritiesSubtitle": "От большего вклада к меньшему. Порядок — практическое обобщение исследований, а не вывод одной работы.",
+  "lazyEvidencePrioritiesTitle": "Что влияет на вес",
+  "lazyEvidencePriorityAdherenceText": "В годовом РКИ DIETFITS (609 человек) низкожировая и низкоуглеводная диеты дали сопоставимый результат. Выигрывает та, которую получается держать.",
+  "lazyEvidencePriorityAdherenceTitle": "Соблюдаемость",
+  "lazyEvidencePriorityEnergyText": "Вес снижается, когда за недели съедено меньше, чем потрачено. Ни один продукт сам по себе этого не отменяет и не обеспечивает.",
+  "lazyEvidencePriorityEnergyTitle": "Баланс энергии",
+  "lazyEvidencePriorityProcessingText": "В РКИ Холла (20 человек, по 2 недели) на ультраобработанном рационе ели примерно на 500 ккал в день больше, хотя блюда были уравнены по калориям, сахару, жиру и клетчатке.",
+  "lazyEvidencePriorityProcessingTitle": "Степень обработки и объём еды",
+  "lazyEvidencePriorityProteinText": "Обзоры РКИ сходятся на 1,2–1,6 г на кг массы тела в день: лучше сытость и сохранность мышц при дефиците.",
+  "lazyEvidencePriorityProteinTitle": "Белок",
+  "lazyEvidencePrioritySleepText": "Недосып усиливает аппетит. Активность слабо ускоряет снижение, но помогает удерживать результат.",
+  "lazyEvidencePrioritySleepTitle": "Сон и движение",
+  "lazyEvidencePriorityTimingText": "Интервальное голодание работает не лучше обычного дефицита при равных калориях. Вклад «жиросжигателей» мал или не доказан.",
+  "lazyEvidencePriorityTimingTitle": "Время еды и добавки",
+  "lazyEvidenceQuestionControl": "Была ли контрольная группа и случайное распределение?",
+  "lazyEvidenceQuestionEffect": "Насколько велик эффект, а не только «статистически значим»?",
+  "lazyEvidenceQuestionOutcome": "Что измеряли: вес и здоровье или один показатель в анализах?",
+  "lazyEvidenceQuestionRepeated": "Повторили ли результат другие группы и кто оплатил работу?",
+  "lazyEvidenceQuestionSize": "Сколько было участников и как долго шло исследование?",
+  "lazyEvidenceQuestionWho": "На ком проверяли: на людях, на мышах или в пробирке?",
+  "lazyEvidenceQuestionsTitle": "Шесть вопросов к любой новости о еде",
+  "lazyEvidenceSourceCochraneSubtitle": "Руководство для авторов обзоров, глава 14",
+  "lazyEvidenceSourceCochraneTitle": "Cochrane: как оценивают надёжность данных (GRADE)",
+  "lazyEvidenceSourceDietfitsSubtitle": "Gardner и др., JAMA, 2018",
+  "lazyEvidenceSourceDietfitsTitle": "DIETFITS: низкожировая и низкоуглеводная диеты",
+  "lazyEvidenceSourceHallSubtitle": "Hall и др., Cell Metabolism, 2019",
+  "lazyEvidenceSourceHallTitle": "Ультраобработанная еда и калорийность рациона",
+  "lazyEvidenceSourceIssnSubtitle": "Позиция Международного общества спортивного питания (ISSN)",
+  "lazyEvidenceSourceIssnTitle": "Диеты для снижения веса: сравнение подходов",
+  "lazyEvidenceSourceLeidySubtitle": "Leidy и др., American Journal of Clinical Nutrition, 2015",
+  "lazyEvidenceSourceLeidyTitle": "Роль белка в снижении и удержании веса",
+  "lazyEvidenceSourceNiceSubtitle": "Клиническое руководство NG246",
+  "lazyEvidenceSourceNiceTitle": "NICE: ведение избыточного веса и ожирения",
+  "lazyEvidenceSourcesTitle": "Первоисточники",
+  "lazyFirstStepsFooter": "Остальное подключайте постепенно: приложение ничего не требует сразу.",
+  "lazyFirstStepsHabitSubtitle": "Маленький шаг на эту неделю",
+  "lazyFirstStepsHabitTitle": "Выбрать одну привычку",
+  "lazyFirstStepsPhotoSubtitle": "Одно фото, без подсчёта калорий",
+  "lazyFirstStepsPhotoTitle": "Снять первую еду",
+  "lazyFirstStepsProgress": "{done} из 3",
+  "@lazyFirstStepsProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyFirstStepsTitle": "Первые шаги",
+  "lazyFirstStepsWeighSubtitle": "Точка отсчёта для тренда",
+  "lazyFirstStepsWeighTitle": "Записать первый вес",
+  "lazyFoodMythsTitle": "Еда не враг",
+  "lazyGoalAtPace": "При текущем темпе это {span} — {when}.",
+  "@lazyGoalAtPace": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalNoForecast": "Прогноз появится, когда тренд пойдёт к цели.",
+  "lazyGoalReached": "Цель {goal} кг достигнута по тренду. Дальше задача — удержать: продолжайте взвешиваться и ешьте на уровне своего расхода.",
+  "@lazyGoalReached": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalRemaining": "До цели {goal} кг осталось {left} кг.",
+  "@lazyGoalRemaining": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalSpan": "{count, plural, one{примерно {count} неделя} few{примерно {count} недели} many{примерно {count} недель} other{примерно {count} недели}}",
+  "@lazyGoalSpan": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyGoalTooFast": "Темп выше 1 % массы тела в неделю — быстрее, чем обычно советуют. Можно есть немного больше: результат будет устойчивее.",
+  "lazyHabitCardTitle": "Привычка недели",
+  "lazyHabitChangeButton": "Сменить",
+  "lazyHabitDayDone": "сделано",
+  "lazyHabitDayFri": "Пт",
+  "lazyHabitDayMon": "Пн",
+  "lazyHabitDayNotDone": "не отмечено",
+  "lazyHabitDaySat": "Сб",
+  "lazyHabitDaySun": "Вс",
+  "lazyHabitDayThu": "Чт",
+  "lazyHabitDayTue": "Вт",
+  "lazyHabitDayWed": "Ср",
+  "lazyHabitDoneToday": "Сегодня сделано",
+  "lazyHabitDrinksTitle": "Напитки без калорий",
+  "lazyHabitDrinksWhy": "Жидкие калории почти не насыщают — их проще всего убрать.",
+  "lazyHabitEmptySubtitle": "Одна маленькая привычка за раз работает лучше, чем всё сразу",
+  "lazyHabitEmptyTitle": "Выберите привычку недели",
+  "lazyHabitHungerTitle": "Отмечать голод перед едой",
+  "lazyHabitHungerWhy": "Помогает отличать физический голод от скуки и стресса.",
+  "lazyHabitLastWeek": "{count, plural, one{На прошлой неделе получилось 1 день из 7. Можно оставить эту привычку или взять следующую.} few{На прошлой неделе получилось {count} дня из 7. Можно оставить эту привычку или взять следующую.} many{На прошлой неделе получилось {count} дней из 7. Можно оставить эту привычку или взять следующую.} other{На прошлой неделе получилось {count} дня из 7. Можно оставить эту привычку или взять следующую.}}",
+  "@lazyHabitLastWeek": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyHabitMarkToday": "Отметить сегодня",
+  "lazyHabitNextButton": "Дальше: {title}",
+  "@lazyHabitNextButton": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyHabitPhotoTitle": "Фотографировать каждую еду",
+  "lazyHabitPhotoWhy": "Фиксация без подсчёта уже снижает «незаметные» перекусы.",
+  "lazyHabitPickerTitle": "Привычка на эту неделю",
+  "lazyHabitProteinTitle": "Белок в каждом приёме пищи",
+  "lazyHabitProteinWhy": "Белок насыщает лучше всего и сохраняет мышцы при дефиците.",
+  "lazyHabitReminderTitle": "Напоминать о привычке",
+  "lazyHabitReminderQuiet": "Тихое уведомление вечером",
+  "lazyHabitReminderChannelName": "Напоминание о привычке",
+  "lazyHabitReminderChannelDescription": "Ежедневное напоминание отметить привычку недели",
+  "lazyHabitReminderNotificationTitle": "Привычка недели",
+  "lazyHabitReminderNotificationBody": "Один маленький шаг на эту неделю. Отметьте, если получилось.",
+  "lazyHabitSleepTitle": "Ложиться на 30 минут раньше",
+  "lazyHabitSleepWhy": "Недосып усиливает аппетит и тягу к калорийной еде.",
+  "lazyHabitSlowTitle": "Есть без телефона хотя бы раз в день",
+  "lazyHabitSlowWhy": "Внимание к еде помогает вовремя заметить сытость.",
+  "lazyHabitStandupTitle": "Вставать каждый час",
+  "lazyHabitStandupWhy": "Короткие перерывы в сидении повышают бытовую активность.",
+  "lazyHabitVegTitle": "Овощи в двух приёмах пищи",
+  "lazyHabitVegWhy": "Объём и клетчатка: сытость при малой калорийности.",
+  "lazyHabitWalkTitle": "10 минут ходьбы после еды",
+  "lazyHabitWalkWhy": "Смягчает подъём сахара после еды и добавляет шаги.",
+  "lazyHabitWeighTitle": "Взвешиваться утром",
+  "lazyHabitWeighWhy": "Регулярное взвешивание — самый частый общий признак тех, кто удержал вес.",
+  "lazyHungerHintHigh": "Сильный голод. Ешьте не откладывая и медленно: сильный голод толкает к перееданию.",
+  "lazyHungerHintLow": "Похоже, тело не голодно. Попробуйте подождать 10 минут, выпить воды или сделать что-то приятное — если желание останется, ешьте спокойно.",
+  "lazyHungerHintMedium": "Умеренный голод — хорошее время поесть. Начните с белка и овощей.",
+  "lazyHungerPauseChannelDescription": "Напоминание об окончании десятиминутной паузы перед едой",
+  "lazyHungerPauseChannelName": "Пауза перед едой",
+  "lazyHungerPauseDone": "Пауза закончилась. Если всё ещё хочется — ешьте спокойно: это осознанный выбор, а не срыв.",
+  "lazyHungerPauseHint": "Пока идёт время: выпейте воды, пройдитесь по комнате или напишите кому-нибудь. Еда никуда не денется.",
+  "lazyHungerPauseNotificationBody": "10 минут прошли. Если всё ещё хочется есть — поешьте спокойно.",
+  "lazyHungerPauseNotificationTitle": "Пауза окончена",
+  "lazyHungerPauseStart": "Пауза 10 минут",
+  "lazyHungerPauseStop": "Остановить",
+  "lazyHungerPauseTitle": "Пауза",
+  "lazyHungerReasonBored": "Скука",
+  "lazyHungerReasonCompany": "Компания",
+  "lazyHungerReasonHungry": "Голод",
+  "lazyHungerReasonScheduled": "Время по расписанию",
+  "lazyHungerReasonsTitle": "Что подталкивает поесть?",
+  "lazyHungerReasonStress": "Стресс",
+  "lazyHungerReasonTasty": "Вкусно выглядит",
+  "lazyHungerReasonTired": "Усталость",
+  "lazyHungerRecentTitle": "Последние отметки",
+  "lazyHungerSaved": "Записано. Приятного аппетита.",
+  "lazyHungerScaleLabel": "Насколько вы голодны: {percent} из 10",
+  "@lazyHungerScaleLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyHungerShareFrequent": "Это частый сценарий: эмоциональное питание лечится не запретами, а другими способами справляться со скукой и стрессом. Посмотрите раздел «Поддержка».",
+  "lazyHungerShareRare": "Вы в основном едите по голоду — отлично.",
+  "lazyHungerShareSummary": "За 14 дней {percent} % приёмов пищи были без сильного голода.",
+  "@lazyHungerShareSummary": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyHungerSubmit": "Отметить",
+  "lazyMeasurementsCancelLabel": "Отмена",
+  "lazyMeasurementsNotificationsDenied": "Уведомления запрещены. Разрешите их в настройках телефона.",
+  "lazyMeasurementsReminderDaily": "Каждый день в {time}",
+  "@lazyMeasurementsReminderDaily": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMeasurementsReminderFailed": "Не удалось настроить напоминание.",
+  "lazyMeasurementsReminderQuiet": "Тихое уведомление утром",
+  "lazyMeasurementsReminderTitle": "Напоминать взвеситься",
+  "lazyMeasurementsSaveLabel": "Сохранить",
+  "lazyMeasurementsTimeLabel": "Время",
+  "lazyMeasurementsTitle": "Замеры",
+  "lazyMovementAllow": "Разрешить",
+  "lazyMovementAudiobookHow": "Привяжите любимое удовольствие к ходьбе",
+  "lazyMovementAudiobookTitle": "Аудиокнига только на ходу",
+  "lazyMovementAudiobookWhere": "улица, квартира",
+  "lazyMovementCallsHow": "Любой разговор без камеры — на ногах",
+  "lazyMovementCallsTitle": "Ходить во время звонков",
+  "lazyMovementCallsWhere": "дом",
+  "lazyMovementChannelDescription": "Короткие напоминания встать и подвигаться в течение дня",
+  "lazyMovementChannelName": "Напоминания размяться",
+  "lazyMovementCleaningHow": "3 песни в бодром темпе ≈ 10 минут",
+  "lazyMovementCleaningTitle": "Уборка под музыку",
+  "lazyMovementCleaningWhere": "дом",
+  "lazyMovementDeskHow": "Подъёмы прямых ног, сжатия ягодиц, разгибания рук с бутылкой воды",
+  "lazyMovementDeskTitle": "Упражнения сидя",
+  "lazyMovementDeskWhere": "за столом, у телевизора",
+  "lazyMovementEvery2Hours": "раз в 2 часа",
+  "lazyMovementEvery3Hours": "раз в 3 часа",
+  "lazyMovementEveryHour": "каждый час",
+  "lazyMovementEveryLabel": "Как часто",
+  "lazyMovementFrom": "С",
+  "lazyMovementGoalStepsHow": "Повышайте цель раз в 2 недели, не раньше",
+  "lazyMovementGoalStepsTitle": "+1000 шагов к своей норме",
+  "lazyMovementGoalStepsWhere": "везде",
+  "lazyMovementIntro": "Бытовая активность (NEAT) у разных людей отличается на сотни ккал в день. Для сидячего образа жизни это главный рычаг: выберите одну привычку на неделю.",
+  "lazyMovementNotificationTitle": "Пора размяться",
+  "lazyMovementPostMealHow": "Хотя бы по квартире: снижает пик сахара после еды",
+  "lazyMovementPostMealTitle": "10 минут прогулки после еды",
+  "lazyMovementPostMealWhere": "дом, улица",
+  "lazyMovementRefresh": "Обновить",
+  "lazyMovementReminderFailed": "Не удалось настроить напоминания.",
+  "lazyMovementReminderQuiet": "Тихое уведомление с идеей на 1–2 минуты",
+  "lazyMovementReminderSummary": "{count} в день, с {start}:00 до {end}:00",
+  "@lazyMovementReminderSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyMovementReminderSwitch": "Напоминать размяться",
+  "lazyMovementRetry": "Повторить",
+  "lazyMovementSquatsHow": "«Перекус движением» 3–5 раз в день",
+  "lazyMovementSquatsTitle": "20 приседаний",
+  "lazyMovementSquatsWhere": "везде",
+  "lazyMovementStairsHow": "Вместо лифта хотя бы часть пути",
+  "lazyMovementStairsTitle": "Лестница 1–2 пролёта",
+  "lazyMovementStairsWhere": "подъезд, офис",
+  "lazyMovementStandHow": "Каждые 30–45 минут сидения",
+  "lazyMovementStandTitle": "Встать и пройтись 2 минуты",
+  "lazyMovementStandWhere": "работа, дом",
+  "lazyMovementStandingHow": "Подставка под ноутбук или кухонная столешница",
+  "lazyMovementStandingTitle": "Стоя 15 минут в час",
+  "lazyMovementStandingWhere": "работа",
+  "lazyMovementStepsCount": "{count, plural, one{{count} шаг} few{{count} шага} many{{count} шагов} other{{count} шага}}",
+  "@lazyMovementStepsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyMovementStepsDenied": "Доступ к шагам не выдан. Можно разрешить его позже.",
+  "lazyMovementStepsEmpty": "Пока нет данных о шагах.",
+  "lazyMovementStepsEmptyHint": "Так бывает, если Health Connect пока не получает шаги с телефона, часов или приложения-шагомера.",
+  "lazyMovementStepsFailed": "Не удалось прочитать шаги. Попробуйте ещё раз позже.",
+  "lazyMovementStepsIntro": "Покажем шаги из Health Connect. Доступ спросим только по кнопке.",
+  "lazyMovementStepsLoading": "Читаем шаги…",
+  "lazyMovementStepsShow": "Показать шаги",
+  "lazyMovementStepsTitle": "Шаги",
+  "lazyMovementStepsToday": "Сегодня",
+  "lazyMovementStepsUnavailable": "Шаги сейчас недоступны: Health Connect не найден или не поддерживается.",
+  "lazyMovementStepsWeek": "За неделю",
+  "lazyMovementTitle": "Движение без усилий",
+  "lazyMovementTo": "До",
+  "lazyMovementWeightDenied": "Доступ к весу не выдан. Можно разрешить его позже.",
+  "lazyMovementWeightEmpty": "Пока нет данных о весе.",
+  "lazyMovementWeightEmptyHint": "Так бывает, если умные весы ещё не передают вес в Health Connect.",
+  "lazyMovementWeightFailed": "Не удалось прочитать вес. Попробуйте ещё раз позже.",
+  "lazyMovementWeightIntro": "Покажем последний вес из Health Connect. Доступ спросим только по кнопке.",
+  "lazyMovementWeightLastWeigh": "Последнее взвешивание: {date}",
+  "@lazyMovementWeightLastWeigh": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMovementWeightLoading": "Читаем вес…",
+  "lazyMovementWeightSave": "Записать вес",
+  "lazyMovementWeightSaveFailedToast": "Не удалось записать вес.",
+  "lazyMovementWeightSaved": "Вес записан в дневник.",
+  "lazyMovementWeightSavedToast": "Вес записан.",
+  "lazyMovementWeightSaving": "Записываем…",
+  "lazyMovementWeightShow": "Показать вес",
+  "lazyMovementWeightTitle": "Вес",
+  "lazyMovementWeightUnavailable": "Вес сейчас недоступен: Health Connect не найден или не поддерживается.",
+  "lazyMythAfterSixEvidence": "Вес определяется суммарным балансом калорий за дни и недели. Поздний ужин сам по себе не «откладывается в жир»; проблема бывает в том, что вечером легче переесть. Удобный режим важнее часов на циферблате.",
+  "lazyMythAfterSixTitle": "Есть после шести — гарантированно толстеть",
+  "lazyMythAllCardsTitle": "Все карточки",
+  "lazyMythBadDayEvidence": "Чтобы набрать 1 кг жира, нужен избыток примерно 7700 ккал. Скачок на весах на следующий день — это вода и соль. Поэтому приложение показывает сглаженный тренд, а не отдельные цифры.",
+  "lazyMythBadDayTitle": "Один «плохой» день всё испортил",
+  "lazyMythBreakfastEvidence": "В метаанализе РКИ (Sievert, BMJ 2019) добавление завтрака не помогало снижать вес. Завтракать стоит, если так удобнее и меньше тянет переедать позже.",
+  "lazyMythBreakfastTitle": "Завтрак обязателен для похудения",
+  "lazyMythCarbsEvidence": "В крупном РКИ DIETFITS (Gardner, JAMA 2018) низкоуглеводная и низкожировая диеты дали сопоставимое снижение веса за год. Работает та диета, которую вы можете соблюдать.",
+  "lazyMythCarbsTitle": "Углеводы — главная причина лишнего веса",
+  "lazyMythDetoxEvidence": "Печень и почки выводят вещества сами; доказательств пользы детокс-программ для веса или здоровья нет. Быстрый минус на весах после них — вода и содержимое кишечника.",
+  "lazyMythDetoxTitle": "Нужно «очищать» организм детоксами",
+  "lazyMythEvidenceLevel": "Доказательность: {level}",
+  "@lazyMythEvidenceLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMythFatBurningEvidence": "Ни грейпфрут, ни имбирь, ни сельдерей не сжигают жир в значимом количестве. Помогают продукты с низкой калорийностью на грамм и много белка и клетчатки: они дольше насыщают.",
+  "lazyMythFatBurningTitle": "Есть «жиросжигающие» продукты",
+  "lazyMythFruitEvidence": "Сахар в целых фруктах идёт вместе с клетчаткой и водой; употребление фруктов связано с меньшим набором веса. ВОЗ советует от 400 г овощей и фруктов в день. Ограничивать стоит соки, а не яблоки.",
+  "lazyMythFruitTitle": "Фрукты на диете вредны из-за сахара",
+  "lazyMythHungerEvidence": "Сильный голод — сигнал слишком большого дефицита. Умеренный дефицит 300–500 ккал, белок 1,2–1,6 г на кг, овощи и сон 7+ часов делают снижение веса терпимым.",
+  "lazyMythHungerTitle": "Без голода не похудеть",
+  "lazyMythLabel": "Миф: {myth}",
+  "@lazyMythLabel": {
+    "placeholders": {
+      "myth": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMythOfTheDayTitle": "Миф дня",
+  "lazyMythPlateauEvidence": "Адаптация обмена реальна, но обычно умеренная. Чаще причина — недоучёт порций и то, что вы незаметно меньше двигаетесь. Проверьте шаги и точность записи, прежде чем урезать еду.",
+  "lazyMythPlateauTitle": "Плато значит, что метаболизм «сломался»",
+  "lazyMythSpeedEvidence": "Темп 0,5–1 % массы тела в неделю лучше сохраняет мышцы и легче удерживается. Очень быстрое снижение веса повышает потерю мышц и риск желчнокаменной болезни.",
+  "lazyMythSpeedTitle": "Чем быстрее худеешь, тем лучше",
+  "lazyMythSweetsEvidence": "Жёсткие запреты связаны с более частыми срывами и перееданием, а гибкий контроль — с лучшим удержанием веса. Рекомендация ВОЗ — добавленный сахар меньше 10 % калорий. Это примерно 50 г в день при 2000 ккал: место для десерта есть.",
+  "lazyMythSweetsTitle": "Сладкое нужно полностью запретить",
+  "lazyMythUltraProcessedEvidence": "В контролируемом эксперименте (Hall, Cell Metabolism 2019) на такой еде люди съедали около 500 ккал в день больше. Вывод не «запретить», а делать основой рациона минимально обработанные продукты, а остальное — осознанно и реже.",
+  "lazyMythUltraProcessedTitle": "Ультрапереработанную еду есть нельзя совсем",
+  "lazyPhotoDiaryDayCount": "{date} · {count} фото",
+  "@lazyPhotoDiaryDayCount": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyPhotoDiaryDeleteAction": "Удалить",
+  "lazyPhotoDiaryDeleteTitle": "Удалить фото?",
+  "lazyPhotoDiaryEmptyHint": "Просто фотографируйте всё, что едите. Считать ничего не нужно: сама фиксация помогает замечать привычки.",
+  "lazyPhotoDiaryGallery": "Выбрать из галереи",
+  "lazyPhotoDiaryLoadError": "Не удалось загрузить фото.",
+  "lazyPhotoDiaryLoading": "Загружаем фото…",
+  "lazyPhotoFullnessFull": "Плотно",
+  "lazyPhotoFullnessHungry": "Голодно",
+  "lazyPhotoFullnessLight": "Маловато",
+  "lazyPhotoFullnessRight": "В самый раз",
+  "lazyPhotoFullnessTooMuch": "Слишком много",
+  "lazyPhotoViewFullnessQuestion": "Как было после еды?",
+  "lazyPhotoViewNoteHint": "Заметка: что это и где",
+  "lazyPlansAdd": "Взять в мои планы",
+  "lazyPlansBoredAction": "выпью стакан воды и на пять минут займусь чем-то другим",
+  "lazyPlansBoredSituation": "Хочется есть от скуки",
+  "lazyPlansBoredWhy": "Если это был не голод, желание часто проходит. Если голод — поем.",
+  "lazyPlansDeliveryAction": "добавлю к заказу салат или овощной гарнир",
+  "lazyPlansDeliverySituation": "Заказываю доставку",
+  "lazyPlansDeliveryWhy": "Овощи добавляют объём и сытость почти без калорий.",
+  "lazyPlansEveningAction": "сначала съем йогурт или фрукт, а сладкое — после, если всё ещё хочется",
+  "lazyPlansEveningSituation": "Вечером тянет на сладкое",
+  "lazyPlansEveningWhy": "Часть тяги — обычный голод. Сладкое остаётся разрешённым.",
+  "lazyPlansEvidence": "В метаанализе 23 исследований планы «если — то» заметно помогали добавлять в рацион полезное и слабее — убирать лишнее. Планы-запреты вида «то не буду есть…» в опытах тех же авторов давали обратный эффект, поэтому здесь только планы-замены.",
+  "lazyPlansFeastAction": "сначала положу на тарелку овощи и белок, остальное — потом",
+  "lazyPlansFeastSituation": "Иду на застолье",
+  "lazyPlansFeastWhy": "Порядок еды помогает наесться раньше, чем дойдёт до самого калорийного.",
+  "lazyPlansIntro": "Решение, принятое заранее, не требует силы воли в трудный момент. Выберите до трёх планов на свои трудные ситуации.",
+  "lazyPlansLimit": "Трёх планов достаточно. Снимите один, чтобы взять другой.",
+  "lazyPlansMineTitle": "Мои планы",
+  "lazyPlansOtherTitle": "Другие ситуации",
+  "lazyPlansOverateAction": "сегодня ем как обычно, без голодания и «отработки»",
+  "lazyPlansOverateSituation": "Вчера я переел",
+  "lazyPlansOverateWhy": "Наказание за переедание ведёт к следующему срыву. Один день тренд не меняет.",
+  "lazyPlansPlateauAction": "проверю напитки и шаги и подожду ещё неделю",
+  "lazyPlansPlateauSituation": "Вес стоит две недели",
+  "lazyPlansPlateauWhy": "Две недели без изменений — ещё не плато: вес колеблется из-за воды.",
+  "lazyPlansRemove": "Убрать из моих планов",
+  "lazyPlansSentence": "Если {situation} — {action}.",
+  "@lazyPlansSentence": {
+    "placeholders": {
+      "situation": {
+        "type": "String"
+      },
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyPlansSituationsTitle": "Ситуации",
+  "lazyPlansSkippedAction": "следующий съем в обычном размере и не торопясь",
+  "lazyPlansSkippedSituation": "Пропустил приём пищи",
+  "lazyPlansSkippedWhy": "Сильный голод толкает к перееданию — помогает привычная порция и медленный темп.",
+  "lazyPlansSource": "Adriaanse и др., Appetite, 2011",
+  "lazyPlansStressAction": "отмечу голод в «Я голоден?» и поставлю паузу на 10 минут",
+  "lazyPlansStressSituation": "Накрыл стресс и тянет к еде",
+  "lazyPlansStressWhy": "Пауза отделяет эмоцию от действия. Еда после неё не запрещена.",
+  "lazyPlansThen": "То {action}.",
+  "@lazyPlansThen": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyPlansTiredAction": "соберу тарелку из готового: творог или яйца, хлеб, замороженные овощи",
+  "lazyPlansTiredSituation": "Нет сил готовить",
+  "lazyPlansTiredWhy": "Запасной вариант на 5 минут надёжнее, чем доставка на голодную голову.",
+  "lazyPlansTreatAction": "возьму одну порцию и съем её сидя, не на ходу",
+  "lazyPlansTreatSituation": "На работе угощают",
+  "lazyPlansTreatWhy": "Так порцию легче заметить и получить от неё удовольствие.",
+  "lazyPortionDisclaimer": "Схема тарелки — «Diabetes Plate» Американской диабетической ассоциации. Она создана для людей с диабетом, но ассоциация называет её полезной всем, кто хочет следить за порциями без подсчёта. Мерка рукой — бытовая прикидка, а не измерение: ладонь у всех разная, зато всегда с собой.",
+  "lazyPortionExampleLazyParts": "Пельмени на четверть тарелки, к ним яйцо или творог и замороженные овощи из микроволновки.",
+  "lazyPortionExampleLazyTitle": "Когда лень готовить",
+  "lazyPortionExampleSoupParts": "Овощной суп или борщ закрывают овощную половину. К нему — кусок мяса и ломтик хлеба.",
+  "lazyPortionExampleSoupTitle": "Суп тоже считается",
+  "lazyPortionExampleSweetParts": "Десерт удобно положить на место гарнира, а не «сверх». Запрещать его не нужно.",
+  "lazyPortionExampleSweetTitle": "Место для сладкого",
+  "lazyPortionExampleUsualParts": "Гречка с кулак, куриное бедро без кожи, полтарелки салата из капусты.",
+  "lazyPortionExampleUsualTitle": "Обычный ужин",
+  "lazyPortionExamplesTitle": "Как это выглядит",
+  "lazyPortionHandFistTitle": "Кулак",
+  "lazyPortionHandFistWhat": "крупа, макароны, картофель",
+  "lazyPortionHandPalmTitle": "Ладонь",
+  "lazyPortionHandPalmWhat": "мясо, рыба, птица",
+  "lazyPortionHandSubtitle": "Когда тарелки нет: в гостях, в столовой, с контейнером.",
+  "lazyPortionHandThumbTitle": "Большой палец",
+  "lazyPortionHandThumbWhat": "масло, орехи, сыр",
+  "lazyPortionHandTitle": "Мерка рукой",
+  "lazyPortionHandTwoHandfulsTitle": "Две горсти",
+  "lazyPortionHandTwoHandfulsWhat": "овощи и зелень",
+  "lazyPortionIntro": "Способ собрать порцию без весов и подсчёта: делим тарелку диаметром около 23 см на три части.",
+  "lazyPortionPartProteinExamples": "Курица, рыба, яйца, творог, нежирное мясо, тофу. Порция примерно с ладонь без пальцев.",
+  "lazyPortionPartProteinTitle": "Белок",
+  "lazyPortionPartSideExamples": "Гречка, рис, макароны, картофель, бобовые, хлеб, фрукты. Порция примерно с кулак.",
+  "lazyPortionPartSideTitle": "Гарнир",
+  "lazyPortionPartVegetablesExamples": "Огурцы, помидоры, капуста, морковь, кабачки, зелень, грибы. Свежие, тушёные, квашеные, замороженные — любые.",
+  "lazyPortionPartVegetablesTitle": "Овощи",
+  "lazyPortionPlateSemantics": "Схема тарелки: половина — овощи, четверть — белок, четверть — гарнир",
+  "lazyPortionShareHalf": "половина",
+  "lazyPortionShareQuarter": "четверть",
+  "lazyPortionSourceButton": "Первоисточник (на английском)",
+  "lazyPortionTitle": "Тарелка и ладонь",
+  "lazyProductsAyranName": "Айран",
+  "lazyProductsBeansName": "Фасоль / нут в собственном соку",
+  "lazyProductsBreadCrispsKcal": "300–380 на 100 г, 1 шт — 30 ккал",
+  "lazyProductsBreadCrispsName": "Хлебцы",
+  "lazyProductsChickenName": "Куриное филе / индейка",
+  "lazyProductsCottageDessertName": "Творожный десерт 0 %",
+  "lazyProductsCrunchySubtitle": "Объём и хруст",
+  "lazyProductsCrunchyTitle": "Хрустящее вместо чипсов",
+  "lazyProductsDinnerSubtitle": "Без готовки по рецептам",
+  "lazyProductsDinnerTitle": "Ужин за 10 минут",
+  "lazyProductsDisclaimer": "Калорийность — типичный диапазон на 100 г. Точное значение смотрите на упаковке или по штрихкоду.",
+  "lazyProductsDrinksSubtitle": "Жидкие калории — первое, что стоит убрать",
+  "lazyProductsDrinksTitle": "Напитки",
+  "lazyProductsEggsName": "Яйца",
+  "lazyProductsFrozenVegName": "Замороженная овощная смесь",
+  "lazyProductsGrainCottageName": "Зернёный творог",
+  "lazyProductsGreekYogurtName": "Греческий йогурт 0–2 %",
+  "lazyProductsJellyName": "Желе без сахара",
+  "lazyProductsKcalPer100": "{value} ккал на 100 г",
+  "@lazyProductsKcalPer100": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyProductsKefirName": "Кефир 1 %",
+  "lazyProductsMarmaladeName": "Мармелад без сахара",
+  "lazyProductsMineralWaterName": "Минеральная вода с лимоном",
+  "lazyProductsNoriChipsKcal": "~400 на 100 г, пачка 5 г — 20 ккал",
+  "lazyProductsNoriChipsName": "Чипсы нори",
+  "lazyProductsPopcornKcal": "~380 на 100 г, но 20 г — 75 ккал",
+  "lazyProductsPopcornName": "Попкорн без масла",
+  "lazyProductsProteinIceCreamName": "Мороженое протеиновое",
+  "lazyProductsProteinPuddingName": "Протеиновый пудинг",
+  "lazyProductsProteinSubtitle": "Сытость на 2–3 часа",
+  "lazyProductsProteinTitle": "Белковый перекус",
+  "lazyProductsSearchInShop": "Поиск «{query}» в магазине",
+  "@lazyProductsSearchInShop": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyProductsSkyrName": "Скир",
+  "lazyProductsSweetSubtitle": "Десерт без чувства вины",
+  "lazyProductsSweetTitle": "Сладкий вечер < 150 ккал",
+  "lazyProductsTeaCoffeeName": "Чай / кофе без сахара",
+  "lazyProductsVeggiesName": "Огурцы, морковь, редис",
+  "lazyProductsWhereToBuy": "Где купить",
+  "lazyProductsZefirKcal": "~30–35 ккал за штуку",
+  "lazyProductsZefirName": "Зефир, 1–2 шт",
+  "lazyProductsZeroSauceName": "Соус zero",
+  "lazyProductsZeroSodaName": "Газировка zero",
+  "lazyQuickPhotoButton": "Снять еду",
+  "lazyQuickPhotoCameraFailed": "Не удалось открыть камеру.",
+  "lazyQuickPhotoCount": "Сегодня в фотодневнике: {count}",
+  "@lazyQuickPhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyQuickPhotoEmptyHint": "Одно фото на приём пищи. Считать ничего не нужно.",
+  "lazyReferenceEvidenceSubtitle": "Доказательная диетология без мифов",
+  "lazyReferenceEvidenceTitle": "Как это устроено",
+  "lazyReferenceProductsSubtitle": "Готовые наборы продуктов из магазинов",
+  "lazyReferenceProductsTitle": "Полезно и приятно",
+  "lazyReferenceSectionTitle": "Полезное",
+  "lazyReferenceSupportSubtitle": "Группы взаимопомощи и самопроверка",
+  "lazyReferenceSupportTitle": "Поддержка",
+  "lazySupportCheckSubtitle": "Пять вопросов SCOFF. Это не диагноз, а повод поговорить со специалистом.",
+  "lazySupportCheckTitle": "Проверка отношений с едой",
+  "lazySupportGroupArppSubtitle": "Анонимные с расстройством пищевого поведения",
+  "lazySupportGroupArppTitle": "АРПП",
+  "lazySupportGroupInPersonSubtitle": "Встречи в городах",
+  "lazySupportGroupInPersonTitle": "Анонимные Переедающие России — очные группы",
+  "lazySupportGroupMoscowSubtitle": "Расписание онлайн-собраний",
+  "lazySupportGroupMoscowTitle": "Московская интергруппа АП",
+  "lazySupportGroupOaSubtitle": "Международное сообщество, русская версия",
+  "lazySupportGroupOaTitle": "Overeaters Anonymous",
+  "lazySupportGroupOnlineSubtitle": "Ежедневно: Zoom, Telegram, GemSpace",
+  "lazySupportGroupOnlineTitle": "Анонимные Переедающие России — онлайн",
+  "lazySupportGroupsSubtitle": "Бесплатно, анонимно, без диет и обсуждения веса.",
+  "lazySupportGroupsTitle": "Группы взаимопомощи (12 шагов)",
+  "lazySupportQuestion1": "Вызываете ли вы рвоту, потому что чувствуете неприятную переполненность?",
+  "lazySupportQuestion2": "Беспокоитесь ли вы, что потеряли контроль над количеством съеденного?",
+  "lazySupportQuestion3": "Похудели ли вы недавно более чем на 6 кг за 3 месяца?",
+  "lazySupportQuestion4": "Считаете ли вы себя полным, когда другие говорят, что вы слишком худой?",
+  "lazySupportQuestion5": "Можно ли сказать, что еда доминирует в вашей жизни?",
+  "lazySupportWarning": "Два и более ответа «да» — признак возможного расстройства пищевого поведения. Пожалуйста, не урезайте калории самостоятельно: обратитесь к психотерапевту или психиатру, работающему с РПП, и посетите одну из групп выше. Подсчёт калорий в такой ситуации может навредить.",
+  "lazySwapsItem": "{name} — {kcal} ккал/нед",
+  "@lazySwapsItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "lazySwapsPortionTip": "Порция на 20 % меньше сэкономит около {kcal} ккал в неделю без отказа от продукта.",
+  "@lazySwapsPortionTip": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "lazySwapsSubtitle": "Топ-3 источника калорий за 7 дней. Без запретов, только замены.",
+  "lazySwapsTipAlcohol": "Алкоголь — пустые калории и аппетит. Чередуйте с водой или выбирайте безалкогольное.",
+  "lazySwapsTipBread": "Цельнозерновой хлеб или хлебцы и больше овощей на тарелке — сытнее при меньших калориях.",
+  "lazySwapsTipCheese": "Сыр 15–17 % или зернёный творог: белка столько же, жира меньше.",
+  "lazySwapsTipChips": "Попкорн без масла или чипсы нори: тот же хруст, втрое меньше калорий.",
+  "lazySwapsTipJuice": "Целый фрукт вместо сока: та же сладость, меньше калорий и больше сытости.",
+  "lazySwapsTipMayo": "Греческий йогурт с чесноком или соус zero вместо майонеза: в 5–10 раз меньше калорий.",
+  "lazySwapsTipNuts": "Орехи полезны, но плотные: отсыпайте порцию 20–30 г, а не едите из пачки.",
+  "lazySwapsTipOil": "Масло отмеряйте ложкой или распылителем: «на глаз» легко добавить 200+ ккал.",
+  "lazySwapsTipSausage": "Куриная или индейка-ветчина, запечённое филе вместо колбасы.",
+  "lazySwapsTipSoda": "Версия zero — вкус тот же, калорий почти нет.",
+  "lazySwapsTipSugar": "Подсластитель (эритрит, стевия, сукралоза) в чай и кофе — безопасен в обычных количествах.",
+  "lazySwapsTipSweets": "Оставьте сладкое, но в меньшей порции или замените на зефир, пастилу, протеиновый пудинг.",
+  "lazySwapsTitle": "Где проще всего сэкономить",
+  "lazyTabLoading": "Загружаем…",
+  "lazyToolHungerSubtitle": "Голод или эмоции",
+  "lazyToolHungerTitle": "Я голоден?",
+  "lazyToolMeasurementsSubtitle": "Талия и напоминание",
+  "lazyToolMeasurementsTitle": "Замеры",
+  "lazyToolMovementSubtitle": "Идеи и напоминания",
+  "lazyToolMovementTitle": "Движение",
+  "lazyToolPhotoDiarySubtitle": "Фото еды без подсчёта",
+  "lazyToolPhotoDiaryTitle": "Фотодневник",
+  "lazyToolPlansSubtitle": "Планы «если — то»",
+  "lazyToolPlansTitle": "Трудные моменты",
+  "lazyToolPortionSubtitle": "Порции без подсчёта",
+  "lazyToolPortionTitle": "Тарелка и ладонь",
+  "lazyToolsSectionTitle": "Инструменты",
+  "lazyTrendChartSemantics": "График тренда веса за последние 60 дней",
+  "lazyTrendDown": "Тренд снижается: на {weight} кг в неделю. Так держать.",
+  "@lazyTrendDown": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendEditToday": "Изменить вес за сегодня",
+  "lazyTrendEmptyHint": "Взвешивайтесь утром после туалета, 3–7 раз в неделю. После первой записи здесь появится сглаженный тренд.",
+  "lazyTrendEtaApr": "в апреле",
+  "lazyTrendEtaAug": "в августе",
+  "lazyTrendEtaDec": "в декабре",
+  "lazyTrendEtaFeb": "в феврале",
+  "lazyTrendEtaJan": "в январе",
+  "lazyTrendEtaJul": "в июле",
+  "lazyTrendEtaJun": "в июне",
+  "lazyTrendEtaMar": "в марте",
+  "lazyTrendEtaMay": "в мае",
+  "lazyTrendEtaNov": "в ноябре",
+  "lazyTrendEtaOct": "в октябре",
+  "lazyTrendEtaSep": "в сентябре",
+  "lazyTrendEtaWithYear": "{month} {year}",
+  "@lazyTrendEtaWithYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyTrendFlat": "Тренд стабилен. Для снижения хватит минус 200–300 ккал в день или +2000 шагов.",
+  "lazyTrendKg": "{weight} кг",
+  "@lazyTrendKg": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendLastWeigh": "Последнее взвешивание: {weight} кг",
+  "@lazyTrendLastWeigh": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendLogWeight": "Записать вес",
+  "lazyTrendNeedMore": "Нужно ещё несколько взвешиваний, чтобы увидеть тренд.",
+  "lazyTrendScaleNoise": "Скачки на весах — это вода и соль; ориентируйтесь на тренд.",
+  "lazyTrendTitle": "Тренд веса",
+  "lazyTrendUp": "Тренд растёт: на {weight} кг в неделю. Без паники — посмотрите на жидкие калории и шаги.",
+  "@lazyTrendUp": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistAdd": "Записать талию",
+  "lazyWaistCardTitle": "Обхват талии",
+  "lazyWaistDelete": "Удалить замер",
+  "lazyWaistDeleted": "Замер талии удалён",
+  "lazyWaistDelta": "{value} см с первого замера",
+  "@lazyWaistDelta": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistEmptyHint": "Бывает, что вес стоит, а талия уменьшается. Вторая метрика помогает это увидеть и не бросить на плато.",
+  "lazyWaistHistoryTitle": "История",
+  "lazyWaistHowTo": "Как мерить: лента посередине между нижним ребром и верхом тазовой кости, на спокойном выдохе, не втягивая живот. Достаточно раза в 2–4 недели.",
+  "lazyWaistNiceDisclaimer": "Оценка по руководству NICE NG246; она рассчитана на взрослых с ИМТ ниже 35.",
+  "lazyWaistNoChange": "Без изменений с первого замера",
+  "lazyWaistRangeError": "Введите число от {min} до {max}",
+  "@lazyWaistRangeError": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyWaistRatioLine": "Талия к росту: {ratio}. {risk}",
+  "@lazyWaistRatioLine": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      },
+      "risk": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistRatioSemantics": "Отношение талии к росту {ratio}",
+  "@lazyWaistRatioSemantics": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistRiskBelowRange": "Ниже диапазона, для которого есть оценка. Снижать вес при таком показателе обычно незачем.",
+  "lazyWaistRiskHealthy": "Талия меньше половины роста: повышенного риска для здоровья нет.",
+  "lazyWaistRiskHigh": "Талия заметно больше половины роста: риск для здоровья высокий. Стоит обсудить план с врачом.",
+  "lazyWaistRiskIncreased": "Талия больше половины роста: риск для здоровья повышен. Ориентир — меньше половины роста.",
+  "lazyWaistUndo": "Вернуть",
+  "lazyWaistUnit": "см",
+  "lazyWaterLoadError": "Не удалось загрузить воду за сегодня.",
+  "lazyWaterReminderChannelDescription": "Ежедневное напоминание выпить немного воды",
+  "lazyWaterReminderChannelName": "Напоминание о воде",
+  "lazyWaterReminderNotificationBody": "Пара глотков сейчас и потом. Считать и спешить не нужно.",
+  "lazyWaterReminderNotificationTitle": "Стакан воды?",
+  "lazyWaterReminderQuiet": "Тихое уведомление днём",
+  "lazyWaterReminderTitle": "Напоминать пить воду",
+  "lazyWeekSummaryCheckIns": "{count, plural, one{отметка голода} few{отметки голода} many{отметок голода} other{отметки голода}}",
+  "@lazyWeekSummaryCheckIns": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryDataHint": "Это данные, а не оценка: чем больше отметок, тем точнее подсказки.",
+  "lazyWeekSummaryEmptyHint": "Неделя только началась. Хватит одного маленького шага: фото еды или взвешивания.",
+  "lazyWeekSummaryHabitDays": "{count, plural, one{день привычки} few{дня привычки} many{дней привычки} other{дня привычки}}",
+  "@lazyWeekSummaryHabitDays": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryPhotos": "{count, plural, one{фото еды} few{фото еды} many{фото еды} other{фото еды}}",
+  "@lazyWeekSummaryPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryTitle": "Эта неделя",
+  "lazyWeekSummaryWeighIns": "{count, plural, one{взвешивание} few{взвешивания} many{взвешиваний} other{взвешивания}}",
+  "@lazyWeekSummaryWeighIns": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeighReminderChannelDescription": "Ежедневное напоминание взвеситься утром",
+  "lazyWeighReminderChannelName": "Напоминание о взвешивании",
+  "lazyWeighReminderNotificationBody": "Утром после туалета, до еды. Одна цифра — и всё.",
+  "lazyWeighReminderNotificationTitle": "Пора на весы",
   "lowKcalWarningTitle": "Эта дневная норма довольно низкая",
   "lowKcalWarningBody": "Большинству взрослых не стоит долго питаться менее чем на {threshold} ккал в день без наблюдения врача. Прежде чем придерживаться такой низкой нормы, стоит посоветоваться со специалистом.",
   "@lowKcalWarningBody": {
@@ -346,6 +1130,15 @@
   "exportImportCsvRecipesNote": "CSV сохраняет активности, дневник питания и отслеженные дни. Рецепты и прикреплённые фото доступны только в JSON — переключитесь на JSON, если хотите сохранить их в резервной копии.",
   "exportImportDescription": "Вы можете экспортировать данные приложения в zip-файл и импортировать их позже. Это полезно для резервного копирования или переноса на другое устройство.\n\nПриложение не использует облачные сервисы для хранения ваших данных.",
   "exportImportErrorLabel": "Ошибка экспорта / импорта",
+  "exportImportPhotosOmitted": "{count, plural, one{{count} фото из фотодневника не вошло в архив: не уложилось в лимит 100 МБ.} few{{count} фото из фотодневника не вошли в архив: не уложились в лимит 100 МБ.} many{{count} фото из фотодневника не вошли в архив: не уложились в лимит 100 МБ.} other{{count} фото из фотодневника не вошли в архив: не уложились в лимит 100 МБ.}}",
+  "@exportImportPhotosOmitted": {
+    "description": "Показывается под строкой успеха экспорта, если из-за лимита 100 МБ часть фото из фотодневника «Легко» не попала в архив.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "exportImportSuccessLabel": "Экспорт / импорт выполнены успешно",
   "fatLabel": "жиры",
   "fatLabelShort": "ж",
@@ -1282,7 +2075,25 @@
       }
     }
   },
-  "calorieWidgetDescription": "Съеденные сегодня килокалории и Ваша цель.",
+  "calorieWidgetAccessibilityWithWaterLabel": "{consumed} из {goal} килокалорий, вода {water} из {waterGoal} миллилитров",
+  "@calorieWidgetAccessibilityWithWaterLabel": {
+    "description": "Spoken for the home-screen widget when it also shows the water row.",
+    "placeholders": {
+      "consumed": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      },
+      "water": {
+        "type": "String"
+      },
+      "waterGoal": {
+        "type": "String"
+      }
+    }
+  },
+  "calorieWidgetDescription": "Съеденные сегодня калории, БЖУ и вода.",
   "@calorieWidgetDescription": {
     "description": "Subtitle of the calorie widget in the iOS widget gallery."
   },
@@ -1695,5 +2506,74 @@
   "addToListLabel": "Добавить в список",
   "logTrayRemoveLabel": "Удалить из списка",
   "logTrayAddedLabel": "Добавлено в список",
-  "bulkAddWaitCancelLabel": "Отмена"
+  "bulkAddWaitCancelLabel": "Отмена",
+  "scheduledBackupTitle": "Копия по расписанию",
+  "scheduledBackupDisabledDescription": "Раз в неделю приложение сохраняет копию данных в выбранную вами папку. Без интернета и без облака.",
+  "scheduledBackupUnencryptedWarning": "Копия не шифруется приложением: в ней есть данные о питании, весе, фото и настройках. Выбирайте папку, которой доверяете.",
+  "scheduledBackupNoCopiesYet": "Копий ещё не было",
+  "scheduledBackupLastCopy": "Последняя копия: {date}",
+  "@scheduledBackupLastCopy": {"placeholders": {"date": {"type": "String"}}},
+  "scheduledBackupNextCopy": "Следующая копия: не раньше {date}",
+  "@scheduledBackupNextCopy": {"placeholders": {"date": {"type": "String"}}},
+  "scheduledBackupSaved": "Копия сохранена",
+  "scheduledBackupSaving": "Сохраняю копию…",
+  "scheduledBackupOmittedPhotos": "В копию не вошли фото сверх лимита 100 МБ: {count}. Остальные данные сохранены.",
+  "@scheduledBackupOmittedPhotos": {"placeholders": {"count": {"type": "int"}}},
+  "scheduledBackupErrorPermissionLost": "Нет доступа к папке. Выберите её заново.",
+  "scheduledBackupErrorFolderMissing": "Папка больше не доступна. Выберите другую.",
+  "scheduledBackupErrorStorageFull": "Недостаточно места для сохранения копии.",
+  "scheduledBackupErrorGeneric": "Не удалось сохранить копию. Проверьте папку и попробуйте ещё раз.",
+  "scheduledBackupErrorScheduleFailed": "Не удалось включить автоматический запуск на этом устройстве.",
+  "scheduledBackupSystemDelayNote": "Система может отложить запуск. Если копия пропущена, приложение сделает её при следующем открытии. На Android после принудительной остановки — только после открытия приложения.",
+  "scheduledBackupExistingCopiesNote": "Выключение и удаление данных в приложении не удаляют уже сохранённые копии из папки.",
+  "scheduledBackupChooseFolderEnable": "Выбрать папку и включить",
+  "scheduledBackupChangeFolder": "Изменить папку",
+  "scheduledBackupChooseFolderAgain": "Выбрать папку заново",
+  "scheduledBackupRunNow": "Сделать копию сейчас",
+  "scheduledBackupDisable": "Выключить",
+  "scheduledBackupRetry": "Повторить",
+  "scheduledBackupFolderLabel": "Папка",
+  "scheduledBackupFolderUnknown": "Выбранная папка",
+  "scheduledBackupEnabledLabel": "Автоматические копии включены",
+  "scheduledBackupSize": "Размер: {size}",
+  "@scheduledBackupSize": {"placeholders": {"size": {"type": "String"}}},
+  "adaptiveGoalTitle": "Адаптивная цель калорий",
+  "adaptiveGoalCardSubtitle": "Сверьте дневную цель с дневником и динамикой веса. Решение об изменении — за вами.",
+  "adaptiveGoalRetry": "Повторить",
+  "adaptiveGoalLoadError": "Не удалось проверить цель",
+  "adaptiveGoalApplyError": "Не удалось сохранить новую цель. Повторите попытку.",
+  "adaptiveGoalStale": "Ваши записи изменились. Расчёт обновлён.",
+  "adaptiveGoalApply": "Применить новую цель",
+  "adaptiveGoalAppliedTitle": "Цель обновлена",
+  "adaptiveGoalAppliedMessage": "Дневная цель без учёта активности теперь {goal}. Следующая проверка через 7 дней. Корректировку можно изменить в настройках в любой момент.",
+  "@adaptiveGoalAppliedMessage": {"placeholders": {"goal": {"type": "String"}}},
+  "adaptiveGoalNeedsDataTitle": "Пока мало данных",
+  "adaptiveGoalNeedsDataMessage": "Записывайте приёмы пищи и регулярно взвешивайтесь. Расчёт учитывает последние 28 дней.",
+  "adaptiveGoalNeedsRecentWeighIn": "Добавьте взвешивание за последние 7 дней.",
+  "adaptiveGoalLoggedDaysLabel": "Полностью заполненные дни",
+  "adaptiveGoalWeighInsLabel": "Взвешивания",
+  "adaptiveGoalSpanLabel": "Дней между первым и последним взвешиванием",
+  "adaptiveGoalBlockedTitle": "Цель не меняется",
+  "adaptiveGoalBlockedUnderAge": "Адаптивная цель доступна только взрослым.",
+  "adaptiveGoalBlockedNoisy": "Показания веса слишком разнятся, чтобы увидеть тенденцию. Продолжайте взвешиваться в одинаковых условиях.",
+  "adaptiveGoalBlockedImplausible": "По записям получается неправдоподобный результат. Проверьте, нет ли неполных дней и ошибок в весе.",
+  "adaptiveGoalBlockedMinimum": "Цель уже близка к рекомендуемому дневному минимуму, поэтому снижаться не будет.",
+  "adaptiveGoalBlockedUnderweight": "Ваш вес ниже здорового диапазона, поэтому цель не будет снижена.",
+  "adaptiveGoalBlockedLimit": "Ручная корректировка калорий достигла предела.",
+  "adaptiveGoalCoolingTitle": "Наблюдаем за тенденцией",
+  "adaptiveGoalCoolingMessage": "Цель недавно менялась. Следующая проверка: {date}.",
+  "@adaptiveGoalCoolingMessage": {"placeholders": {"date": {"type": "String"}}},
+  "adaptiveGoalOnTrackTitle": "Цель подобрана верно",
+  "adaptiveGoalOnTrackMessage": "Она соответствует вашим записям. Менять ничего не нужно.",
+  "adaptiveGoalProposedLabel": "Предлагаемая дневная цель",
+  "adaptiveGoalCurrentLabel": "Текущая цель",
+  "adaptiveGoalChangeLabel": "Изменение",
+  "adaptiveGoalReplacesAdjustment": "Это заменит вашу текущую ручную корректировку ({adjustment}).",
+  "@adaptiveGoalReplacesAdjustment": {"placeholders": {"adjustment": {"type": "String"}}},
+  "adaptiveGoalBeforeActivityNote": "Записанная активность прибавляется сверху.",
+  "adaptiveGoalPartialNote": "Это первый шаг более крупной корректировки. Остальное можно принять при следующих проверках.",
+  "adaptiveGoalEvidenceTitle": "На основе ваших записей",
+  "adaptiveGoalExpenditureLabel": "Оценка суточного расхода",
+  "adaptiveGoalIntakeLabel": "Среднее потребление в день",
+  "adaptiveGoalWeightChangeLabel": "Изменение веса за неделю"
 }

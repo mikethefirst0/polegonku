@@ -19,6 +19,8 @@ import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/app_theme.dart';
 import 'package:opennutritracker/core/utils/app_locale_service.dart';
 import 'package:opennutritracker/core/utils/app_locale_sync.dart';
+import 'package:opennutritracker/core/utils/backup/backup_task_runner.dart';
+import 'package:opennutritracker/core/utils/backup/scheduled_backup_service.dart';
 import 'package:opennutritracker/core/utils/daily_reminder_scheduler.dart';
 import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
 import 'package:opennutritracker/core/utils/env.dart';
@@ -38,6 +40,7 @@ import 'package:opennutritracker/features/add_activity/presentation/add_activity
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/onboarding/onboarding_screen.dart';
 import 'package:opennutritracker/features/fasting/presentation/fasting_screen.dart';
+import 'package:opennutritracker/features/lazy/photo_store.dart';
 import 'package:opennutritracker/features/profile/presentation/screens/manage_profiles_screen.dart';
 import 'package:opennutritracker/features/profile/presentation/weight_history_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/import_recipe_scanner_screen.dart';
@@ -56,6 +59,7 @@ import 'package:opennutritracker/features/settings/settings_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:provider/provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:workmanager/workmanager.dart';
 
 /// The locales the app resolves against: gen-l10n's list narrowed to the
 /// shipped languages, computed once (WidgetsApp compares the list by
@@ -67,9 +71,36 @@ final _appLocales = appLocales(S.supportedLocales);
 Future<void> _refreshDailyReminder(Locale? locale) =>
     locator<DailyReminderScheduler>().refresh(locale: locale);
 
+Future<void> _initializeBackupWorker() async {
+  if (kIsWeb ||
+      (defaultTargetPlatform != TargetPlatform.android &&
+          defaultTargetPlatform != TargetPlatform.iOS)) {
+    return;
+  }
+  try {
+    await Workmanager().initialize(backupCallbackDispatcher);
+  } catch (error) {
+    Logger('main').warning(
+      'Could not initialize the scheduled backup worker '
+      '(${error.runtimeType})',
+    );
+  }
+}
+
+Future<void> _catchUpScheduledBackup() async {
+  try {
+    await locator<ScheduledBackupService>().catchUpIfDue();
+  } catch (error) {
+    Logger(
+      'main',
+    ).warning('Could not run a due scheduled backup (${error.runtimeType})');
+  }
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LoggerConfig.intiLogger();
+  await _initializeBackupWorker();
   await _bootstrapApp();
 }
 
@@ -106,6 +137,11 @@ Future<void> _bootstrapApp() async {
   // Read once ahead of the add-food screen, so a user who hid the AI
   // features never sees the Snap meal tile appear for a frame (#1518).
   unawaited(locator<AiCredentialStorage>().isHidden());
+
+  // Android can kill the app while the camera is open; image_picker keeps
+  // the photo of that capture until the next launch asks for it. Recover it
+  // before the lazy tab reads its photo list.
+  await PhotoDiary.recoverLost();
 
   final isUserInitialized = await locator<UserDataSource>().hasUserData();
   final configRepo = locator<ConfigRepository>();
@@ -240,6 +276,9 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_catchUpScheduledBackup());
+    });
   }
 
   @override
@@ -390,7 +429,8 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
         NavigationOptions.settingsRoute: (context) => const SettingsScreen(),
         NavigationOptions.accentColourRoute: (context) =>
             const AccentColourScreen(),
-        NavigationOptions.healthSyncRoute: (context) => const HealthSyncScreen(),
+        NavigationOptions.healthSyncRoute: (context) =>
+            const HealthSyncScreen(),
         NavigationOptions.addMealRoute: (context) => const AddMealScreen(),
         NavigationOptions.bulkAddRoute: (context) => const BulkAddScreen(),
         NavigationOptions.scannerRoute: (context) => const ScannerScreen(),

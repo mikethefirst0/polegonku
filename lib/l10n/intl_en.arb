@@ -307,7 +307,25 @@
       }
     }
   },
-  "calorieWidgetDescription": "Today's calories eaten and your goal.",
+  "calorieWidgetAccessibilityWithWaterLabel": "{consumed} of {goal} kilocalories, water {water} of {waterGoal} millilitres",
+  "@calorieWidgetAccessibilityWithWaterLabel": {
+    "description": "Spoken for the home-screen widget when it also shows the water row.",
+    "placeholders": {
+      "consumed": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      },
+      "water": {
+        "type": "String"
+      },
+      "waterGoal": {
+        "type": "String"
+      }
+    }
+  },
+  "calorieWidgetDescription": "Today's calories, macros and water.",
   "@calorieWidgetDescription": {
     "description": "Subtitle of the calorie widget in the iOS widget gallery."
   },
@@ -397,6 +415,790 @@
   "policyChangeNoticeReadAction": "Read the policy",
   "policyChangeNoticeDismissAction": "Got it",
   "settingsDeleteAllDataConfirmAction": "Reset profile",
+  "lazyBackupOffHint": "Not set up: your records live only on this phone.",
+  "lazyDoneLabel": "Done",
+  "lazyEvidenceDisclaimer": "This is reference information, not medical advice. With chronic conditions, during pregnancy, or with eating disorders, discuss a nutrition plan with a doctor.",
+  "lazyEvidenceIntro": "Evidence-based nutrition does not divide food into good and bad. It asks what exactly was tested, in whom, and how large the effect is.",
+  "lazyEvidenceLadderCaseControlNote": "Good for hypotheses, not for conclusions.",
+  "lazyEvidenceLadderCaseControlTitle": "Case-control and case series",
+  "lazyEvidenceLadderCohortNote": "People are followed for years. You see a link, not a cause.",
+  "lazyEvidenceLadderCohortTitle": "Cohort studies",
+  "lazyEvidenceLadderNote": "This is a starting point, not a verdict. Under GRADE, RCT evidence starts out as high quality but is downgraded for flaws in the methods, few participants, and inconsistent results. Observational studies, by contrast, can raise it when the effect is very large.",
+  "lazyEvidenceLadderOpinionNote": "Where most sensational headlines come from.",
+  "lazyEvidenceLadderOpinionTitle": "Opinions, mechanisms, mice and cells",
+  "lazyEvidenceLadderRctNote": "People are randomly split into groups — that lets us talk about cause.",
+  "lazyEvidenceLadderRctTitle": "Randomized trials (RCTs)",
+  "lazyEvidenceLadderSystematicNote": "Gather all studies on a question and assess their quality.",
+  "lazyEvidenceLadderSystematicTitle": "Systematic reviews and meta-analyses",
+  "lazyEvidenceLadderTitle": "What to trust more",
+  "lazyEvidencePaceText": "The UK NICE guideline calls losing 0.5–1 kg per week safe and sustainable, and a realistic first goal is minus 5–10% of your starting weight. Anything faster only under a doctor's supervision.",
+  "lazyEvidencePaceTitle": "A safe pace",
+  "lazyEvidencePrioritiesSubtitle": "From the largest contribution to the smallest. The order is a practical summary of the research, not the conclusion of a single study.",
+  "lazyEvidencePrioritiesTitle": "What affects weight",
+  "lazyEvidencePriorityAdherenceText": "In the year-long DIETFITS trial (609 people), low-fat and low-carb diets gave comparable results. The one you can stick to wins.",
+  "lazyEvidencePriorityAdherenceTitle": "Adherence",
+  "lazyEvidencePriorityEnergyText": "Weight goes down when, over weeks, you eat less than you spend. No single food cancels or guarantees that.",
+  "lazyEvidencePriorityEnergyTitle": "Energy balance",
+  "lazyEvidencePriorityProcessingText": "In Hall's trial (20 people, 2 weeks each), people ate about 500 kcal more per day on an ultra-processed diet, even though the meals were matched for calories, sugar, fat, and fiber.",
+  "lazyEvidencePriorityProcessingTitle": "Processing level and food volume",
+  "lazyEvidencePriorityProteinText": "Reviews of RCTs converge on 1.2–1.6 g per kg of body weight per day: better satiety and muscle preservation while in a deficit.",
+  "lazyEvidencePriorityProteinTitle": "Protein",
+  "lazyEvidencePrioritySleepText": "Too little sleep increases appetite. Activity speeds up weight loss only slightly, but helps keep the result.",
+  "lazyEvidencePrioritySleepTitle": "Sleep and movement",
+  "lazyEvidencePriorityTimingText": "Intermittent fasting works no better than an ordinary deficit at equal calories. The contribution of “fat burners” is small or unproven.",
+  "lazyEvidencePriorityTimingTitle": "Meal timing and supplements",
+  "lazyEvidenceQuestionControl": "Was there a control group and random assignment?",
+  "lazyEvidenceQuestionEffect": "How large is the effect — not just “statistically significant”?",
+  "lazyEvidenceQuestionOutcome": "What was measured: weight and health, or a single lab marker?",
+  "lazyEvidenceQuestionRepeated": "Have other groups replicated the result, and who paid for the work?",
+  "lazyEvidenceQuestionSize": "How many participants were there, and how long did the study run?",
+  "lazyEvidenceQuestionWho": "Who was tested: people, mice, or cells in a dish?",
+  "lazyEvidenceQuestionsTitle": "Six questions for any food headline",
+  "lazyEvidenceSourceCochraneSubtitle": "Handbook for review authors, chapter 14",
+  "lazyEvidenceSourceCochraneTitle": "Cochrane: how evidence certainty is assessed (GRADE)",
+  "lazyEvidenceSourceDietfitsSubtitle": "Gardner et al., JAMA, 2018",
+  "lazyEvidenceSourceDietfitsTitle": "DIETFITS: low-fat and low-carbohydrate diets",
+  "lazyEvidenceSourceHallSubtitle": "Hall et al., Cell Metabolism, 2019",
+  "lazyEvidenceSourceHallTitle": "Ultra-processed food and calorie intake",
+  "lazyEvidenceSourceIssnSubtitle": "Position stand of the International Society of Sports Nutrition (ISSN)",
+  "lazyEvidenceSourceIssnTitle": "Diets for weight loss: comparing approaches",
+  "lazyEvidenceSourceLeidySubtitle": "Leidy et al., American Journal of Clinical Nutrition, 2015",
+  "lazyEvidenceSourceLeidyTitle": "The role of protein in weight loss and maintenance",
+  "lazyEvidenceSourceNiceSubtitle": "Clinical guideline NG246",
+  "lazyEvidenceSourceNiceTitle": "NICE: overweight and obesity management",
+  "lazyEvidenceSourcesTitle": "Sources",
+  "lazyFirstStepsFooter": "Add the rest gradually: the app asks for nothing up front.",
+  "lazyFirstStepsHabitSubtitle": "A small step for this week",
+  "lazyFirstStepsHabitTitle": "Pick one habit",
+  "lazyFirstStepsPhotoSubtitle": "One photo, no calorie counting",
+  "lazyFirstStepsPhotoTitle": "Take your first meal photo",
+  "lazyFirstStepsProgress": "{done} of 3",
+  "@lazyFirstStepsProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyFirstStepsTitle": "First steps",
+  "lazyFirstStepsWeighSubtitle": "A starting point for the trend",
+  "lazyFirstStepsWeighTitle": "Log your first weight",
+  "lazyFoodMythsTitle": "Food is not the enemy",
+  "lazyGoalAtPace": "At the current pace that is {span} — {when}.",
+  "@lazyGoalAtPace": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalNoForecast": "A forecast will appear once the trend heads toward the goal.",
+  "lazyGoalReached": "The goal of {goal} kg is reached by the trend. Now the task is to hold it: keep weighing yourself and eat at your maintenance level.",
+  "@lazyGoalReached": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalRemaining": "{left} kg left to reach the goal of {goal} kg.",
+  "@lazyGoalRemaining": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyGoalSpan": "{count, plural, one{about {count} week} other{about {count} weeks}}",
+  "@lazyGoalSpan": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyGoalTooFast": "A pace above 1% of body weight a week is faster than usually advised. You can eat a little more: the result will be easier to keep.",
+  "lazyHabitCardTitle": "Habit of the week",
+  "lazyHabitChangeButton": "Change",
+  "lazyHabitDayDone": "done",
+  "lazyHabitDayFri": "Fri",
+  "lazyHabitDayMon": "Mon",
+  "lazyHabitDayNotDone": "not marked",
+  "lazyHabitDaySat": "Sat",
+  "lazyHabitDaySun": "Sun",
+  "lazyHabitDayThu": "Thu",
+  "lazyHabitDayTue": "Tue",
+  "lazyHabitDayWed": "Wed",
+  "lazyHabitDoneToday": "Done today",
+  "lazyHabitDrinksTitle": "Calorie-free drinks",
+  "lazyHabitDrinksWhy": "Liquid calories hardly fill you up, so they are the easiest to cut.",
+  "lazyHabitEmptySubtitle": "One small habit at a time works better than everything at once",
+  "lazyHabitEmptyTitle": "Pick a habit for the week",
+  "lazyHabitHungerTitle": "Note hunger before eating",
+  "lazyHabitHungerWhy": "Helps tell physical hunger from boredom and stress.",
+  "lazyHabitLastWeek": "{count, plural, one{Last week you managed 1 day out of 7. You can keep this habit or take the next one.} other{Last week you managed {count} days out of 7. You can keep this habit or take the next one.}}",
+  "@lazyHabitLastWeek": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyHabitMarkToday": "Mark today",
+  "lazyHabitNextButton": "Next: {title}",
+  "@lazyHabitNextButton": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyHabitPhotoTitle": "Photograph every meal",
+  "lazyHabitPhotoWhy": "Noting food without counting already reduces unnoticed snacking.",
+  "lazyHabitPickerTitle": "Habit for this week",
+  "lazyHabitProteinTitle": "Protein at every meal",
+  "lazyHabitProteinWhy": "Protein keeps you full best and preserves muscle while in a deficit.",
+  "lazyHabitReminderTitle": "Remind me about this habit",
+  "lazyHabitReminderQuiet": "Quiet evening notification",
+  "lazyHabitReminderChannelName": "Habit reminder",
+  "lazyHabitReminderChannelDescription": "Daily reminder to mark the habit of the week",
+  "lazyHabitReminderNotificationTitle": "Habit of the week",
+  "lazyHabitReminderNotificationBody": "One small step for this week. Mark it if it worked out.",
+  "lazyHabitSleepTitle": "Go to bed 30 minutes earlier",
+  "lazyHabitSleepWhy": "Lack of sleep boosts appetite and cravings for calorie-dense food.",
+  "lazyHabitSlowTitle": "Eat without your phone at least once a day",
+  "lazyHabitSlowWhy": "Paying attention to food helps you notice fullness in time.",
+  "lazyHabitStandupTitle": "Stand up every hour",
+  "lazyHabitStandupWhy": "Short breaks from sitting increase everyday activity.",
+  "lazyHabitVegTitle": "Vegetables at two meals",
+  "lazyHabitVegWhy": "Volume and fiber: fullness with few calories.",
+  "lazyHabitWalkTitle": "10-minute walk after a meal",
+  "lazyHabitWalkWhy": "Blunts the post-meal blood sugar rise and adds steps.",
+  "lazyHabitWeighTitle": "Weigh yourself in the morning",
+  "lazyHabitWeighWhy": "Regular weigh-ins are the most common shared habit of people who kept weight off.",
+  "lazyHungerHintHigh": "Strong hunger. Eat without delay and slowly: strong hunger pushes you to overeat.",
+  "lazyHungerHintLow": "Your body doesn't seem hungry. Try waiting 10 minutes, drinking some water or doing something pleasant — if the urge stays, eat calmly.",
+  "lazyHungerHintMedium": "Moderate hunger is a good time to eat. Start with protein and vegetables.",
+  "lazyHungerPauseChannelDescription": "Reminder that the 10-minute pause before eating is over",
+  "lazyHungerPauseChannelName": "Pause before eating",
+  "lazyHungerPauseDone": "The pause is over. If you still want to eat, go ahead calmly: this is a deliberate choice, not a slip.",
+  "lazyHungerPauseHint": "While the timer runs: drink some water, walk around the room or message someone. The food isn't going anywhere.",
+  "lazyHungerPauseNotificationBody": "10 minutes are up. If you still want to eat, go ahead calmly.",
+  "lazyHungerPauseNotificationTitle": "The pause is over",
+  "lazyHungerPauseStart": "Pause for 10 minutes",
+  "lazyHungerPauseStop": "Stop",
+  "lazyHungerPauseTitle": "Pause",
+  "lazyHungerReasonBored": "Boredom",
+  "lazyHungerReasonCompany": "Company",
+  "lazyHungerReasonHungry": "Hunger",
+  "lazyHungerReasonScheduled": "Scheduled mealtime",
+  "lazyHungerReasonsTitle": "What is prompting you to eat?",
+  "lazyHungerReasonStress": "Stress",
+  "lazyHungerReasonTasty": "Looks tasty",
+  "lazyHungerReasonTired": "Tiredness",
+  "lazyHungerRecentTitle": "Recent check-ins",
+  "lazyHungerSaved": "Logged. Enjoy your meal.",
+  "lazyHungerScaleLabel": "How hungry are you: {percent} out of 10",
+  "@lazyHungerScaleLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyHungerShareFrequent": "This is a common pattern: emotional eating is not fixed by bans but by other ways to cope with boredom and stress. Take a look at the Support section.",
+  "lazyHungerShareRare": "You mostly eat when hungry — great.",
+  "lazyHungerShareSummary": "Over the last 14 days, {percent}% of meals were not driven by strong hunger.",
+  "@lazyHungerShareSummary": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyHungerSubmit": "Log it",
+  "lazyMeasurementsCancelLabel": "Cancel",
+  "lazyMeasurementsNotificationsDenied": "Notifications are blocked. Allow them in your phone settings.",
+  "lazyMeasurementsReminderDaily": "Every day at {time}",
+  "@lazyMeasurementsReminderDaily": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMeasurementsReminderFailed": "Could not set up the reminder.",
+  "lazyMeasurementsReminderQuiet": "Quiet morning notification",
+  "lazyMeasurementsReminderTitle": "Remind me to weigh in",
+  "lazyMeasurementsSaveLabel": "Save",
+  "lazyMeasurementsTimeLabel": "Time",
+  "lazyMeasurementsTitle": "Measurements",
+  "lazyMovementAllow": "Allow",
+  "lazyMovementAudiobookHow": "Link a favourite pleasure to walking",
+  "lazyMovementAudiobookTitle": "Audiobooks only while walking",
+  "lazyMovementAudiobookWhere": "outdoors, at home",
+  "lazyMovementCallsHow": "Any call without video — on your feet",
+  "lazyMovementCallsTitle": "Walk during phone calls",
+  "lazyMovementCallsWhere": "home",
+  "lazyMovementChannelDescription": "Short reminders to stand up and move during the day",
+  "lazyMovementChannelName": "Move reminders",
+  "lazyMovementCleaningHow": "3 upbeat songs ≈ 10 minutes",
+  "lazyMovementCleaningTitle": "Cleaning to music",
+  "lazyMovementCleaningWhere": "home",
+  "lazyMovementDeskHow": "Straight-leg raises, glute squeezes, arm extensions with a water bottle",
+  "lazyMovementDeskTitle": "Chair exercises",
+  "lazyMovementDeskWhere": "at your desk, watching TV",
+  "lazyMovementEvery2Hours": "every 2 hours",
+  "lazyMovementEvery3Hours": "every 3 hours",
+  "lazyMovementEveryHour": "every hour",
+  "lazyMovementEveryLabel": "How often",
+  "lazyMovementFrom": "From",
+  "lazyMovementGoalStepsHow": "Raise the goal once every 2 weeks, no sooner",
+  "lazyMovementGoalStepsTitle": "+1000 steps towards your goal",
+  "lazyMovementGoalStepsWhere": "anywhere",
+  "lazyMovementIntro": "Everyday activity (NEAT) differs by hundreds of kcal a day between people. For a sitting lifestyle it is the main lever: pick one habit for the week.",
+  "lazyMovementNotificationTitle": "Time to move",
+  "lazyMovementPostMealHow": "Even around the flat: it lowers the post-meal sugar spike",
+  "lazyMovementPostMealTitle": "A 10-minute walk after a meal",
+  "lazyMovementPostMealWhere": "home, outdoors",
+  "lazyMovementRefresh": "Refresh",
+  "lazyMovementReminderFailed": "Could not set up the reminders.",
+  "lazyMovementReminderQuiet": "A quiet notification with a 1–2 minute idea",
+  "lazyMovementReminderSummary": "{count} a day, from {start}:00 to {end}:00",
+  "@lazyMovementReminderSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyMovementReminderSwitch": "Remind me to move",
+  "lazyMovementRetry": "Try again",
+  "lazyMovementSquatsHow": "A movement snack 3–5 times a day",
+  "lazyMovementSquatsTitle": "20 squats",
+  "lazyMovementSquatsWhere": "anywhere",
+  "lazyMovementStairsHow": "Instead of the lift, at least part of the way",
+  "lazyMovementStairsTitle": "1–2 flights of stairs",
+  "lazyMovementStairsWhere": "stairwell, office",
+  "lazyMovementStandHow": "Every 30–45 minutes of sitting",
+  "lazyMovementStandTitle": "Stand up and walk for 2 minutes",
+  "lazyMovementStandWhere": "work, home",
+  "lazyMovementStandingHow": "A laptop stand or the kitchen counter",
+  "lazyMovementStandingTitle": "Stand for 15 minutes every hour",
+  "lazyMovementStandingWhere": "work",
+  "lazyMovementStepsCount": "{count, plural, one{{count} step} other{{count} steps}}",
+  "@lazyMovementStepsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyMovementStepsDenied": "Steps access was not granted. You can allow it later.",
+  "lazyMovementStepsEmpty": "No step data yet.",
+  "lazyMovementStepsEmptyHint": "This happens when Health Connect does not receive steps from your phone, watch or step-counter app yet.",
+  "lazyMovementStepsFailed": "Could not read steps. Try again later.",
+  "lazyMovementStepsIntro": "We will show steps from Health Connect. We ask for access only when you tap the button.",
+  "lazyMovementStepsLoading": "Reading steps…",
+  "lazyMovementStepsShow": "Show steps",
+  "lazyMovementStepsTitle": "Steps",
+  "lazyMovementStepsToday": "Today",
+  "lazyMovementStepsUnavailable": "Steps are not available right now: Health Connect is missing or not supported.",
+  "lazyMovementStepsWeek": "This week",
+  "lazyMovementTitle": "Easy movement",
+  "lazyMovementTo": "To",
+  "lazyMovementWeightDenied": "Weight access was not granted. You can allow it later.",
+  "lazyMovementWeightEmpty": "No weight data yet.",
+  "lazyMovementWeightEmptyHint": "This happens when smart scales do not send weight to Health Connect yet.",
+  "lazyMovementWeightFailed": "Could not read weight. Try again later.",
+  "lazyMovementWeightIntro": "We will show the latest weight from Health Connect. We ask for access only when you tap the button.",
+  "lazyMovementWeightLastWeigh": "Last weigh-in: {date}",
+  "@lazyMovementWeightLastWeigh": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMovementWeightLoading": "Reading weight…",
+  "lazyMovementWeightSave": "Save weight",
+  "lazyMovementWeightSaveFailedToast": "Could not save weight.",
+  "lazyMovementWeightSaved": "Weight saved to the diary.",
+  "lazyMovementWeightSavedToast": "Weight saved.",
+  "lazyMovementWeightSaving": "Saving…",
+  "lazyMovementWeightShow": "Show weight",
+  "lazyMovementWeightTitle": "Weight",
+  "lazyMovementWeightUnavailable": "Weight is not available right now: Health Connect is missing or not supported.",
+  "lazyMythAfterSixEvidence": "Weight is determined by the total calorie balance over days and weeks. A late dinner by itself does not turn into fat; the problem can be that it is easier to overeat in the evening. A routine that works for you matters more than the clock.",
+  "lazyMythAfterSixTitle": "Eating after six guarantees weight gain",
+  "lazyMythAllCardsTitle": "All cards",
+  "lazyMythBadDayEvidence": "Gaining 1 kg of fat requires an excess of about 7700 kcal. A jump on the scale the next day is water and salt. That is why the app shows a smoothed trend rather than individual readings.",
+  "lazyMythBadDayTitle": "One bad day ruined everything",
+  "lazyMythBreakfastEvidence": "In an RCT meta-analysis (Sievert, BMJ 2019), adding breakfast did not help with weight loss. Eat breakfast if it suits you better and makes you less likely to overeat later.",
+  "lazyMythBreakfastTitle": "Breakfast is required for weight loss",
+  "lazyMythCarbsEvidence": "In the large DIETFITS RCT (Gardner, JAMA 2018), low-carb and low-fat diets produced similar weight loss over a year. The diet that works is the one you can stick to.",
+  "lazyMythCarbsTitle": "Carbs are the main cause of excess weight",
+  "lazyMythDetoxEvidence": "The liver and kidneys remove substances on their own; there is no evidence that detox programs help with weight or health. A quick drop on the scale afterwards is water and gut contents.",
+  "lazyMythDetoxTitle": "You need to cleanse your body with detoxes",
+  "lazyMythEvidenceLevel": "Evidence level: {level}",
+  "@lazyMythEvidenceLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMythFatBurningEvidence": "Neither grapefruit, ginger, nor celery burns fat in any meaningful amount. Foods with few calories per gram and plenty of protein and fiber help: they keep you full longer.",
+  "lazyMythFatBurningTitle": "There are fat-burning foods",
+  "lazyMythFruitEvidence": "Sugar in whole fruit comes with fiber and water; eating fruit is linked to less weight gain. The WHO recommends at least 400 g of vegetables and fruit a day. It is juice, not apples, that is worth limiting.",
+  "lazyMythFruitTitle": "Fruit is bad for diets because of sugar",
+  "lazyMythHungerEvidence": "Strong hunger is a sign that the deficit is too large. A moderate deficit of 300–500 kcal, protein at 1.2–1.6 g per kg, vegetables, and 7+ hours of sleep make weight loss manageable.",
+  "lazyMythHungerTitle": "You cannot lose weight without hunger",
+  "lazyMythLabel": "Myth: {myth}",
+  "@lazyMythLabel": {
+    "placeholders": {
+      "myth": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyMythOfTheDayTitle": "Myth of the day",
+  "lazyMythPlateauEvidence": "Metabolic adaptation is real, but usually modest. More often the cause is undercounting portions and moving less without noticing. Check your steps and how accurately you log food before cutting calories.",
+  "lazyMythPlateauTitle": "A plateau means your metabolism is broken",
+  "lazyMythSpeedEvidence": "A rate of 0.5–1% of body weight per week preserves muscle better and is easier to maintain. Very rapid weight loss increases muscle loss and the risk of gallstones.",
+  "lazyMythSpeedTitle": "The faster you lose weight, the better",
+  "lazyMythSweetsEvidence": "Strict bans are linked to more frequent lapses and overeating, while flexible control is linked to better weight maintenance. The WHO recommends keeping added sugar below 10% of calories. That is about 50 g a day on 2000 kcal: there is room for dessert.",
+  "lazyMythSweetsTitle": "Sweets must be banned completely",
+  "lazyMythUltraProcessedEvidence": "In a controlled trial (Hall, Cell Metabolism 2019), people ate about 500 kcal more per day on such a diet. The takeaway is not to ban it, but to make minimally processed foods the base of your diet and keep the rest deliberate and less frequent.",
+  "lazyMythUltraProcessedTitle": "Ultra-processed food must be avoided completely",
+  "lazyPhotoDiaryDayCount": "{date} · {count, plural, one{{count} photo} other{{count} photos}}",
+  "@lazyPhotoDiaryDayCount": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyPhotoDiaryDeleteAction": "Delete",
+  "lazyPhotoDiaryDeleteTitle": "Delete photo?",
+  "lazyPhotoDiaryEmptyHint": "Just photograph everything you eat. Nothing to count: the act of noting it helps you notice your habits.",
+  "lazyPhotoDiaryGallery": "Choose from gallery",
+  "lazyPhotoDiaryLoadError": "Could not load the photos.",
+  "lazyPhotoDiaryLoading": "Loading photos…",
+  "lazyPhotoFullnessFull": "Full",
+  "lazyPhotoFullnessHungry": "Hungry",
+  "lazyPhotoFullnessLight": "A bit light",
+  "lazyPhotoFullnessRight": "Just right",
+  "lazyPhotoFullnessTooMuch": "Too much",
+  "lazyPhotoViewFullnessQuestion": "How did it feel after eating?",
+  "lazyPhotoViewNoteHint": "Note: what it was and where",
+  "lazyPlansAdd": "Add to my plans",
+  "lazyPlansBoredAction": "drink a glass of water and do something else for five minutes",
+  "lazyPlansBoredSituation": "You want to eat out of boredom",
+  "lazyPlansBoredWhy": "If it was not hunger, the urge often passes. If it is hunger — eat.",
+  "lazyPlansDeliveryAction": "add a salad or a vegetable side to the order",
+  "lazyPlansDeliverySituation": "You are ordering delivery",
+  "lazyPlansDeliveryWhy": "Vegetables add volume and fullness with almost no calories.",
+  "lazyPlansEveningAction": "have yogurt or fruit first, and sweets after if you still want them",
+  "lazyPlansEveningSituation": "You crave something sweet in the evening",
+  "lazyPlansEveningWhy": "Part of the craving is ordinary hunger. Sweets stay allowed.",
+  "lazyPlansEvidence": "In a meta-analysis of 23 studies, if-then plans clearly helped add healthy foods to the diet and helped less with cutting out extras. Prohibition plans like “then I will not eat…” had the opposite effect in trials by the same authors, so only replacement plans are here.",
+  "lazyPlansFeastAction": "put vegetables and protein on your plate first, and the rest after",
+  "lazyPlansFeastSituation": "You are heading to a feast",
+  "lazyPlansFeastWhy": "The order of eating helps you feel full before you reach the most calorie-dense food.",
+  "lazyPlansIntro": "A decision made in advance does not need willpower in a tricky moment. Choose up to three plans for your own tricky situations.",
+  "lazyPlansLimit": "Three plans are enough. Remove one to take another.",
+  "lazyPlansMineTitle": "My plans",
+  "lazyPlansOtherTitle": "Other situations",
+  "lazyPlansOverateAction": "eat as usual today, without fasting or “making up for it”",
+  "lazyPlansOverateSituation": "You overate yesterday",
+  "lazyPlansOverateWhy": "Punishing yourself for overeating leads to the next slip. One day does not change the trend.",
+  "lazyPlansPlateauAction": "check your drinks and steps and wait one more week",
+  "lazyPlansPlateauSituation": "Your weight has not moved for two weeks",
+  "lazyPlansPlateauWhy": "Two weeks without change is not a plateau yet: weight fluctuates with water.",
+  "lazyPlansRemove": "Remove from my plans",
+  "lazyPlansSentence": "If {situation} — {action}.",
+  "@lazyPlansSentence": {
+    "placeholders": {
+      "situation": {
+        "type": "String"
+      },
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyPlansSituationsTitle": "Situations",
+  "lazyPlansSkippedAction": "make the next meal a normal size and eat slowly",
+  "lazyPlansSkippedSituation": "You skipped a meal",
+  "lazyPlansSkippedWhy": "Intense hunger pushes you to overeat — a familiar portion and a slower pace help.",
+  "lazyPlansSource": "Adriaanse et al., Appetite, 2011",
+  "lazyPlansStressAction": "log your hunger in “Am I hungry?” and take a 10-minute pause",
+  "lazyPlansStressSituation": "Stress hits and you reach for food",
+  "lazyPlansStressWhy": "A pause separates the emotion from the action. Food afterwards is not forbidden.",
+  "lazyPlansThen": "Then {action}.",
+  "@lazyPlansThen": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyPlansTiredAction": "put together a plate from ready-made food: cottage cheese or eggs, bread, frozen vegetables",
+  "lazyPlansTiredSituation": "No energy to cook",
+  "lazyPlansTiredWhy": "A 5-minute fallback is more reliable than ordering delivery while hungry.",
+  "lazyPlansTreatAction": "take one portion and eat it sitting down, not on the go",
+  "lazyPlansTreatSituation": "Someone brings treats at work",
+  "lazyPlansTreatWhy": "That makes the portion easier to notice and enjoy.",
+  "lazyPortionDisclaimer": "The plate diagram comes from the “Diabetes Plate” method of the American Diabetes Association. It was created for people with diabetes, but the association calls it useful for anyone who wants to manage portions without counting. Hand measures are a rough everyday estimate, not a measurement: everyone's hand is different, but it is always with you.",
+  "lazyPortionExampleLazyParts": "Dumplings on a quarter of the plate, plus an egg or cottage cheese and frozen vegetables from the microwave.",
+  "lazyPortionExampleLazyTitle": "When you don't feel like cooking",
+  "lazyPortionExampleSoupParts": "Vegetable soup or borscht fills the vegetable half. Add a piece of meat and a slice of bread.",
+  "lazyPortionExampleSoupTitle": "Soup counts too",
+  "lazyPortionExampleSweetParts": "Dessert can take the place of the side dish instead of being added on top. There is no need to ban it.",
+  "lazyPortionExampleSweetTitle": "Room for dessert",
+  "lazyPortionExampleUsualParts": "A fist-sized portion of buckwheat, a skinless chicken thigh, and half a plate of cabbage salad.",
+  "lazyPortionExampleUsualTitle": "A regular dinner",
+  "lazyPortionExamplesTitle": "What it looks like",
+  "lazyPortionHandFistTitle": "Fist",
+  "lazyPortionHandFistWhat": "grains, pasta, potatoes",
+  "lazyPortionHandPalmTitle": "Palm",
+  "lazyPortionHandPalmWhat": "meat, fish, poultry",
+  "lazyPortionHandSubtitle": "When there is no plate: at a party, in a cafeteria, or with a food container.",
+  "lazyPortionHandThumbTitle": "Thumb",
+  "lazyPortionHandThumbWhat": "oil, nuts, cheese",
+  "lazyPortionHandTitle": "Hand measures",
+  "lazyPortionHandTwoHandfulsTitle": "Two handfuls",
+  "lazyPortionHandTwoHandfulsWhat": "vegetables and greens",
+  "lazyPortionIntro": "A way to build a portion without scales or counting: divide a plate about 23 cm across into three parts.",
+  "lazyPortionPartProteinExamples": "Chicken, fish, eggs, cottage cheese, lean meat, tofu. A portion about the size of your palm without the fingers.",
+  "lazyPortionPartProteinTitle": "Protein",
+  "lazyPortionPartSideExamples": "Buckwheat, rice, pasta, potatoes, legumes, bread, fruit. A portion about the size of your fist.",
+  "lazyPortionPartSideTitle": "Side dish",
+  "lazyPortionPartVegetablesExamples": "Cucumbers, tomatoes, cabbage, carrots, zucchini, greens, mushrooms. Fresh, stewed, pickled, or frozen — any kind.",
+  "lazyPortionPartVegetablesTitle": "Vegetables",
+  "lazyPortionPlateSemantics": "Plate diagram: half vegetables, a quarter protein, a quarter side dish",
+  "lazyPortionShareHalf": "half",
+  "lazyPortionShareQuarter": "quarter",
+  "lazyPortionSourceButton": "Primary source (in English)",
+  "lazyPortionTitle": "Plate and hand",
+  "lazyProductsAyranName": "Ayran",
+  "lazyProductsBeansName": "Beans / chickpeas in their own juice",
+  "lazyProductsBreadCrispsKcal": "300–380 per 100 g, 1 piece is 30 kcal",
+  "lazyProductsBreadCrispsName": "Bread crisps",
+  "lazyProductsChickenName": "Chicken breast / turkey",
+  "lazyProductsCottageDessertName": "Cottage cheese dessert 0%",
+  "lazyProductsCrunchySubtitle": "Volume and crunch",
+  "lazyProductsCrunchyTitle": "Something crunchy instead of chips",
+  "lazyProductsDinnerSubtitle": "No recipe cooking",
+  "lazyProductsDinnerTitle": "Dinner in 10 minutes",
+  "lazyProductsDisclaimer": "Calories are a typical range per 100 g. Check the exact value on the package or by barcode.",
+  "lazyProductsDrinksSubtitle": "Liquid calories are the first thing to cut",
+  "lazyProductsDrinksTitle": "Drinks",
+  "lazyProductsEggsName": "Eggs",
+  "lazyProductsFrozenVegName": "Frozen vegetable mix",
+  "lazyProductsGrainCottageName": "Grain cottage cheese",
+  "lazyProductsGreekYogurtName": "Greek yogurt 0–2%",
+  "lazyProductsJellyName": "Sugar-free jelly",
+  "lazyProductsKcalPer100": "{value} kcal per 100 g",
+  "@lazyProductsKcalPer100": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyProductsKefirName": "Kefir 1%",
+  "lazyProductsMarmaladeName": "Sugar-free marmalade",
+  "lazyProductsMineralWaterName": "Mineral water with lemon",
+  "lazyProductsNoriChipsKcal": "~400 per 100 g, a 5 g pack is 20 kcal",
+  "lazyProductsNoriChipsName": "Nori chips",
+  "lazyProductsPopcornKcal": "~380 per 100 g, but 20 g is 75 kcal",
+  "lazyProductsPopcornName": "Oil-free popcorn",
+  "lazyProductsProteinIceCreamName": "Protein ice cream",
+  "lazyProductsProteinPuddingName": "Protein pudding",
+  "lazyProductsProteinSubtitle": "Fullness for 2–3 hours",
+  "lazyProductsProteinTitle": "Protein snack",
+  "lazyProductsSearchInShop": "Search for “{query}” in a store",
+  "@lazyProductsSearchInShop": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyProductsSkyrName": "Skyr",
+  "lazyProductsSweetSubtitle": "Dessert without the guilt",
+  "lazyProductsSweetTitle": "A sweet evening under 150 kcal",
+  "lazyProductsTeaCoffeeName": "Tea / coffee without sugar",
+  "lazyProductsVeggiesName": "Cucumbers, carrots, radishes",
+  "lazyProductsWhereToBuy": "Where to buy",
+  "lazyProductsZefirKcal": "~30–35 kcal each",
+  "lazyProductsZefirName": "Zefir marshmallow, 1–2 pieces",
+  "lazyProductsZeroSauceName": "Zero sauce",
+  "lazyProductsZeroSodaName": "Zero soda",
+  "lazyQuickPhotoButton": "Take a food photo",
+  "lazyQuickPhotoCameraFailed": "Could not open the camera.",
+  "lazyQuickPhotoCount": "In the photo diary today: {count}",
+  "@lazyQuickPhotoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyQuickPhotoEmptyHint": "One photo per meal. No counting needed.",
+  "lazyReferenceEvidenceSubtitle": "Evidence-based nutrition without myths",
+  "lazyReferenceEvidenceTitle": "How it works",
+  "lazyReferenceProductsSubtitle": "Ready-made grocery product sets",
+  "lazyReferenceProductsTitle": "Useful and enjoyable",
+  "lazyReferenceSectionTitle": "Useful",
+  "lazyReferenceSupportSubtitle": "Support groups and self-check",
+  "lazyReferenceSupportTitle": "Support",
+  "lazySupportCheckSubtitle": "Five SCOFF questions. This is not a diagnosis, but a reason to talk to a specialist.",
+  "lazySupportCheckTitle": "Checking your relationship with food",
+  "lazySupportGroupArppSubtitle": "Anonymous support for eating disorders",
+  "lazySupportGroupArppTitle": "ARPP",
+  "lazySupportGroupInPersonSubtitle": "Meetings in cities",
+  "lazySupportGroupInPersonTitle": "Overeaters Anonymous Russia — in-person groups",
+  "lazySupportGroupMoscowSubtitle": "Online meeting schedule",
+  "lazySupportGroupMoscowTitle": "Moscow Intergroup OA",
+  "lazySupportGroupOaSubtitle": "International community, Russian version",
+  "lazySupportGroupOaTitle": "Overeaters Anonymous",
+  "lazySupportGroupOnlineSubtitle": "Daily: Zoom, Telegram, GemSpace",
+  "lazySupportGroupOnlineTitle": "Overeaters Anonymous Russia — online",
+  "lazySupportGroupsSubtitle": "Free, anonymous, no diets or weight talk.",
+  "lazySupportGroupsTitle": "Mutual-aid groups (12 steps)",
+  "lazySupportQuestion1": "Do you make yourself vomit because you feel uncomfortably full?",
+  "lazySupportQuestion2": "Do you worry that you have lost control over how much you eat?",
+  "lazySupportQuestion3": "Have you recently lost more than 6 kg in 3 months?",
+  "lazySupportQuestion4": "Do you believe you are fat when others say you are too thin?",
+  "lazySupportQuestion5": "Would you say that food dominates your life?",
+  "lazySupportWarning": "Two or more 'yes' answers may be a sign of a possible eating disorder. Please do not cut calories on your own: contact a psychotherapist or psychiatrist who works with eating disorders, and visit one of the groups above. Counting calories in this situation can be harmful.",
+  "lazySwapsItem": "{name} — {kcal} kcal/week",
+  "@lazySwapsItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "lazySwapsPortionTip": "A 20% smaller portion saves about {kcal} kcal a week without giving the food up.",
+  "@lazySwapsPortionTip": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      }
+    }
+  },
+  "lazySwapsSubtitle": "Top 3 calorie sources over 7 days. No bans, only swaps.",
+  "lazySwapsTipAlcohol": "Alcohol is empty calories and more appetite. Alternate with water or choose the alcohol-free version.",
+  "lazySwapsTipBread": "Whole-grain bread or crispbreads and more vegetables on the plate: more filling for fewer calories.",
+  "lazySwapsTipCheese": "15–17% cheese or grained cottage cheese: the same protein, less fat.",
+  "lazySwapsTipChips": "Popcorn without butter or nori chips: the same crunch, a third of the calories.",
+  "lazySwapsTipJuice": "A whole fruit instead of juice: the same sweetness, fewer calories and more fullness.",
+  "lazySwapsTipMayo": "Greek yogurt with garlic or a zero sauce instead of mayonnaise: 5–10 times fewer calories.",
+  "lazySwapsTipNuts": "Nuts are healthy but calorie-dense: pour out a 20–30 g portion instead of eating from the bag.",
+  "lazySwapsTipOil": "Measure oil with a spoon or a spray: it is easy to add 200+ kcal by eye.",
+  "lazySwapsTipSausage": "Chicken or turkey ham, or baked fillet instead of sausage.",
+  "lazySwapsTipSoda": "The zero version: the same taste, almost no calories.",
+  "lazySwapsTipSugar": "A sweetener (erythritol, stevia, sucralose) in tea and coffee is safe in normal amounts.",
+  "lazySwapsTipSweets": "Keep the sweets, but in a smaller portion or swap them for marshmallow, pastila or a protein pudding.",
+  "lazySwapsTitle": "Where it's easiest to save",
+  "lazyTabLoading": "Loading…",
+  "lazyToolHungerSubtitle": "Hunger or emotions",
+  "lazyToolHungerTitle": "Am I hungry?",
+  "lazyToolMeasurementsSubtitle": "Waist and reminder",
+  "lazyToolMeasurementsTitle": "Measurements",
+  "lazyToolMovementSubtitle": "Ideas and reminders",
+  "lazyToolMovementTitle": "Movement",
+  "lazyToolPhotoDiarySubtitle": "Meal photos without counting",
+  "lazyToolPhotoDiaryTitle": "Photo diary",
+  "lazyToolPlansSubtitle": "If-then plans",
+  "lazyToolPlansTitle": "Tricky moments",
+  "lazyToolPortionSubtitle": "Portions without counting",
+  "lazyToolPortionTitle": "Plate and hand",
+  "lazyToolsSectionTitle": "Tools",
+  "lazyTrendChartSemantics": "Weight trend chart for the last 60 days",
+  "lazyTrendDown": "The trend is going down: {weight} kg a week. Keep it up.",
+  "@lazyTrendDown": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendEditToday": "Change today's weight",
+  "lazyTrendEmptyHint": "Weigh yourself in the morning after the toilet, 3–7 times a week. Your smoothed trend will appear here after the first entry.",
+  "lazyTrendEtaApr": "in April",
+  "lazyTrendEtaAug": "in August",
+  "lazyTrendEtaDec": "in December",
+  "lazyTrendEtaFeb": "in February",
+  "lazyTrendEtaJan": "in January",
+  "lazyTrendEtaJul": "in July",
+  "lazyTrendEtaJun": "in June",
+  "lazyTrendEtaMar": "in March",
+  "lazyTrendEtaMay": "in May",
+  "lazyTrendEtaNov": "in November",
+  "lazyTrendEtaOct": "in October",
+  "lazyTrendEtaSep": "in September",
+  "lazyTrendEtaWithYear": "{month} {year}",
+  "@lazyTrendEtaWithYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyTrendFlat": "The trend is stable. Cutting 200–300 kcal a day or adding +2000 steps is enough to start losing.",
+  "lazyTrendKg": "{weight} kg",
+  "@lazyTrendKg": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendLastWeigh": "Last weigh-in: {weight} kg",
+  "@lazyTrendLastWeigh": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyTrendLogWeight": "Log weight",
+  "lazyTrendNeedMore": "A few more weigh-ins are needed to see a trend.",
+  "lazyTrendScaleNoise": "Jumps on the scale are water and salt; follow the trend.",
+  "lazyTrendTitle": "Weight trend",
+  "lazyTrendUp": "The trend is going up: {weight} kg a week. Don't panic — look at liquid calories and steps.",
+  "@lazyTrendUp": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistAdd": "Log waist",
+  "lazyWaistCardTitle": "Waist circumference",
+  "lazyWaistDelete": "Delete measurement",
+  "lazyWaistDeleted": "Waist measurement deleted",
+  "lazyWaistDelta": "{value} cm since the first measurement",
+  "@lazyWaistDelta": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistEmptyHint": "Sometimes weight stays the same while your waist shrinks. A second measurement helps you see it and not give up on a plateau.",
+  "lazyWaistHistoryTitle": "History",
+  "lazyWaistHowTo": "How to measure: place the tape halfway between your lowest rib and the top of your hip bone, at the end of a normal exhale, without pulling in your stomach. Once every 2–4 weeks is enough.",
+  "lazyWaistNiceDisclaimer": "Estimate based on NICE guideline NG246; it is intended for adults with a BMI below 35.",
+  "lazyWaistNoChange": "No change since the first measurement",
+  "lazyWaistRangeError": "Enter a number from {min} to {max}",
+  "@lazyWaistRangeError": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "lazyWaistRatioLine": "Waist-to-height ratio: {ratio}. {risk}",
+  "@lazyWaistRatioLine": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      },
+      "risk": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistRatioSemantics": "Waist-to-height ratio {ratio}",
+  "@lazyWaistRatioSemantics": {
+    "placeholders": {
+      "ratio": {
+        "type": "String"
+      }
+    }
+  },
+  "lazyWaistRiskBelowRange": "Below the range covered by this estimate. There is usually no need to lose weight at this measurement.",
+  "lazyWaistRiskHealthy": "Your waist is less than half your height: no increased health risk.",
+  "lazyWaistRiskHigh": "Your waist is well above half your height: health risk is high. It is worth discussing a plan with a doctor.",
+  "lazyWaistRiskIncreased": "Your waist is more than half your height: health risk is increased. Aim for less than half your height.",
+  "lazyWaistUndo": "Undo",
+  "lazyWaistUnit": "cm",
+  "lazyWaterLoadError": "Could not load today's water.",
+  "lazyWaterReminderChannelDescription": "Daily reminder to drink some water",
+  "lazyWaterReminderChannelName": "Water reminder",
+  "lazyWaterReminderNotificationBody": "A few sips now and then. No need to count or rush.",
+  "lazyWaterReminderNotificationTitle": "A glass of water?",
+  "lazyWaterReminderQuiet": "Quiet daytime notification",
+  "lazyWaterReminderTitle": "Remind me to drink water",
+  "lazyWeekSummaryCheckIns": "{count, plural, one{hunger check-in} other{hunger check-ins}}",
+  "@lazyWeekSummaryCheckIns": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryDataHint": "This is data, not a grade: the more check-ins, the more accurate the hints.",
+  "lazyWeekSummaryEmptyHint": "The week has just started. One small step is enough: a food photo or a weigh-in.",
+  "lazyWeekSummaryHabitDays": "{count, plural, one{habit day} other{habit days}}",
+  "@lazyWeekSummaryHabitDays": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryPhotos": "{count, plural, one{food photo} other{food photos}}",
+  "@lazyWeekSummaryPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeekSummaryTitle": "This week",
+  "lazyWeekSummaryWeighIns": "{count, plural, one{weigh-in} other{weigh-ins}}",
+  "@lazyWeekSummaryWeighIns": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "lazyWeighReminderChannelDescription": "Daily morning weigh-in reminder",
+  "lazyWeighReminderChannelName": "Weigh-in reminder",
+  "lazyWeighReminderNotificationBody": "In the morning, after using the toilet and before eating. One number is all it takes.",
+  "lazyWeighReminderNotificationTitle": "Time to weigh in",
   "lowKcalWarningTitle": "This daily target is on the low side",
   "lowKcalWarningBody": "Most adults shouldn't eat fewer than {threshold} kcal a day for any length of time without medical guidance. Please consider speaking with a healthcare professional before sticking with a target this low.",
   "@lowKcalWarningBody": {
@@ -467,6 +1269,15 @@
   "exportImportErrorLabel": "Export / Import error",
   "exportImportErrorUnreadableLabel": "The selected file could not be read. Choose the .zip backup that OpenNutriTracker exported.",
   "exportImportErrorWriteFailedLabel": "The file could not be saved to the chosen location. Try a different folder.",
+  "exportImportPhotosOmitted": "{count, plural, one{{count} food-diary photo was left out of the archive: it didn't fit the 100 MB photo limit.} other{{count} food-diary photos were left out of the archive: they didn't fit the 100 MB photo limit.}}",
+  "@exportImportPhotosOmitted": {
+    "description": "Shown under the export success line when the 100 MB photo limit kept some \"Легко\" food-diary photos out of the archive.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "exportImportSuccessLabel": "Export / Import successful",
   "fatLabel": "fat",
   "fatLabelShort": "f",
@@ -1570,5 +2381,74 @@
   "removeIngredientLabel": "Remove ingredient",
   "@removeIngredientLabel": {
     "description": "Tooltip and screen reader label of the delete button on a recipe ingredient row."
-  }
+  },
+  "scheduledBackupTitle": "Scheduled backup",
+  "scheduledBackupDisabledDescription": "Once a week, the app saves a copy of your data to a folder you choose. No internet and no cloud.",
+  "scheduledBackupUnencryptedWarning": "The copy is not encrypted by the app: it contains nutrition, weight, photo and settings data. Choose a folder you trust.",
+  "scheduledBackupNoCopiesYet": "No copies yet",
+  "scheduledBackupLastCopy": "Last copy: {date}",
+  "@scheduledBackupLastCopy": {"placeholders": {"date": {"type": "String"}}},
+  "scheduledBackupNextCopy": "Next copy: not before {date}",
+  "@scheduledBackupNextCopy": {"placeholders": {"date": {"type": "String"}}},
+  "scheduledBackupSaved": "Copy saved",
+  "scheduledBackupSaving": "Saving copy…",
+  "scheduledBackupOmittedPhotos": "Photos over the 100 MB limit were not included: {count}. All other data was saved.",
+  "@scheduledBackupOmittedPhotos": {"placeholders": {"count": {"type": "int"}}},
+  "scheduledBackupErrorPermissionLost": "There is no access to the folder. Choose it again.",
+  "scheduledBackupErrorFolderMissing": "The folder is no longer available. Choose another one.",
+  "scheduledBackupErrorStorageFull": "There is not enough space to save the copy.",
+  "scheduledBackupErrorGeneric": "Could not save the copy. Check the folder and try again.",
+  "scheduledBackupErrorScheduleFailed": "Could not turn on automatic launch on this device.",
+  "scheduledBackupSystemDelayNote": "The system may delay the launch. If a copy is missed, the app will make it the next time it opens. On Android, after a force stop, only after the app opens.",
+  "scheduledBackupExistingCopiesNote": "Turning this off and deleting data in the app does not delete copies already saved in the folder.",
+  "scheduledBackupChooseFolderEnable": "Choose folder and turn on",
+  "scheduledBackupChangeFolder": "Change folder",
+  "scheduledBackupChooseFolderAgain": "Choose folder again",
+  "scheduledBackupRunNow": "Make a copy now",
+  "scheduledBackupDisable": "Turn off",
+  "scheduledBackupRetry": "Try again",
+  "scheduledBackupFolderLabel": "Folder",
+  "scheduledBackupFolderUnknown": "Selected folder",
+  "scheduledBackupEnabledLabel": "Automatic copies are on",
+  "scheduledBackupSize": "Size: {size}",
+  "@scheduledBackupSize": {"placeholders": {"size": {"type": "String"}}},
+  "adaptiveGoalTitle": "Adaptive calorie goal",
+  "adaptiveGoalCardSubtitle": "Compare your daily goal with your diary and weight trend. You decide whether to accept a change.",
+  "adaptiveGoalRetry": "Try again",
+  "adaptiveGoalLoadError": "Could not review your goal",
+  "adaptiveGoalApplyError": "Could not save the new goal. Try again.",
+  "adaptiveGoalStale": "Your records changed. The review was updated.",
+  "adaptiveGoalApply": "Apply new goal",
+  "adaptiveGoalAppliedTitle": "Goal updated",
+  "adaptiveGoalAppliedMessage": "Your daily goal before activity is now {goal}. The next review is in 7 days. You can change the adjustment in Settings at any time.",
+  "@adaptiveGoalAppliedMessage": {"placeholders": {"goal": {"type": "String"}}},
+  "adaptiveGoalNeedsDataTitle": "Not enough data yet",
+  "adaptiveGoalNeedsDataMessage": "Log your meals and weigh yourself regularly. The review uses the last 28 days.",
+  "adaptiveGoalNeedsRecentWeighIn": "Add a weigh-in from the last 7 days.",
+  "adaptiveGoalLoggedDaysLabel": "Fully logged days",
+  "adaptiveGoalWeighInsLabel": "Weigh-ins",
+  "adaptiveGoalSpanLabel": "Days between first and last weigh-in",
+  "adaptiveGoalBlockedTitle": "Goal left unchanged",
+  "adaptiveGoalBlockedUnderAge": "The adaptive goal is available for adults only.",
+  "adaptiveGoalBlockedNoisy": "Your weight readings vary too much to show a trend. Keep weighing yourself under the same conditions.",
+  "adaptiveGoalBlockedImplausible": "Your records give an unlikely result. Check for partly logged days and mistyped weights.",
+  "adaptiveGoalBlockedMinimum": "Your goal is already close to the recommended daily minimum, so it will not be lowered.",
+  "adaptiveGoalBlockedUnderweight": "Your weight is below the healthy range, so the goal will not be lowered.",
+  "adaptiveGoalBlockedLimit": "Your manual calorie adjustment is at its limit.",
+  "adaptiveGoalCoolingTitle": "Watching the trend",
+  "adaptiveGoalCoolingMessage": "The goal was changed recently. The next review is on {date}.",
+  "@adaptiveGoalCoolingMessage": {"placeholders": {"date": {"type": "String"}}},
+  "adaptiveGoalOnTrackTitle": "Your goal is on track",
+  "adaptiveGoalOnTrackMessage": "It matches what your records show. No change is needed.",
+  "adaptiveGoalProposedLabel": "Proposed daily goal",
+  "adaptiveGoalCurrentLabel": "Current goal",
+  "adaptiveGoalChangeLabel": "Change",
+  "adaptiveGoalReplacesAdjustment": "This replaces your current manual adjustment ({adjustment}).",
+  "@adaptiveGoalReplacesAdjustment": {"placeholders": {"adjustment": {"type": "String"}}},
+  "adaptiveGoalBeforeActivityNote": "Logged activity is added on top.",
+  "adaptiveGoalPartialNote": "This is the first step of a larger correction. The rest can follow in later reviews.",
+  "adaptiveGoalEvidenceTitle": "Based on your records",
+  "adaptiveGoalExpenditureLabel": "Estimated daily expenditure",
+  "adaptiveGoalIntakeLabel": "Average daily intake",
+  "adaptiveGoalWeightChangeLabel": "Weight change per week"
 }

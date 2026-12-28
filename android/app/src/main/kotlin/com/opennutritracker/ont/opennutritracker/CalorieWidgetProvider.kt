@@ -59,6 +59,11 @@ private class WidgetView private constructor(
     private val consumedKcal: Int = snapshot?.optInt("consumed", 0) ?: 0
     private val goalKcal: Int = snapshot?.optInt("goal", 0) ?: 0
 
+    /** Today's water in millilitres and the daily goal. Home writes neither
+     * key when it has no water goal, so both read as zero and the water
+     * line stays hidden instead of showing an unreachable target. */
+    private val waterGoalMl: Int = snapshot?.optInt("waterGoal", 0) ?: 0
+
     /** Same rule as `DayBoundaryCalc` on the Dart side and the iOS
      * extension: subtract the offset, then take the local Gregorian day. */
     private val isCurrent: Boolean
@@ -257,6 +262,38 @@ private class WidgetView private constructor(
             goalG = macros?.optJSONObject("fat")?.optInt("goalG", 0) ?: 0,
             gram = gram,
         )
+        showWaterRow(views, wide)
+    }
+
+    /** The water line: today's millilitres over the daily goal, as one
+     * translated figure string with the unit inside. The wide body puts it
+     * under the macro rows; the narrow body, which has no row column, gets
+     * a caption under the goal. Hidden without a water goal. */
+    private fun showWaterRow(
+        views: RemoteViews,
+        wide: Boolean,
+    ) {
+        val figures = figureLabel("water") ?: ""
+        val show = waterGoalMl > 0 && figures.isNotEmpty()
+        views.setViewVisibility(
+            R.id.calorie_widget_row_water,
+            if (show && wide) View.VISIBLE else View.GONE,
+        )
+        views.setViewVisibility(
+            R.id.calorie_widget_water_caption,
+            if (show && !wide) View.VISIBLE else View.GONE,
+        )
+        if (!show) return
+        val name = label("water", FALLBACK_WATER)
+        if (wide) {
+            views.setTextViewText(R.id.calorie_widget_water_name, name)
+            views.setTextViewText(R.id.calorie_widget_water_value, figures)
+        } else {
+            views.setTextViewText(
+                R.id.calorie_widget_water_caption,
+                "$name $figures",
+            )
+        }
     }
 
     private fun showMacroRow(
@@ -305,6 +342,7 @@ private class WidgetView private constructor(
         private const val FALLBACK_PROTEIN = "protein"
         private const val FALLBACK_CARBS = "carbs"
         private const val FALLBACK_FAT = "fat"
+        private const val FALLBACK_WATER = "Water"
         private const val FALLBACK_HINT = "Open the app"
 
         /** The plugin's shared-preferences file is shared by both keys;

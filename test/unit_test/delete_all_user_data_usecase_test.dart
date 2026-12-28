@@ -393,6 +393,35 @@ void main() {
     expect(await credentials.isEnabled(), isFalse);
   });
 
+  test(
+    'cancels scheduled backup before the wipe and cannot block it',
+    () async {
+      await configBox.put(
+        'ConfigKey',
+        ConfigDBO.empty()..userKcalAdjustment = 120,
+      );
+      final valuesAtCancel = <double?>[];
+      final withHook = DeleteAllUserDataUsecase(
+        provider,
+        DailyReminderScheduler(
+          ConfigRepository(ConfigDataSource(provider)),
+          _SilentNotificationService(),
+        ),
+        credentials,
+        calorieWidgetStore: widgetStore,
+        cancelScheduledBackup: () async {
+          valuesAtCancel.add(configBox.get('ConfigKey')?.userKcalAdjustment);
+          throw StateError('task scheduler unavailable');
+        },
+      );
+
+      await withHook.deleteAll();
+
+      expect(valuesAtCancel, [120.0]);
+      expect(configBox.get('ConfigKey')?.userKcalAdjustment, isNull);
+    },
+  );
+
   test('leaves the shared app settings alone', () async {
     // The exclusions #892 warned against widening. App-wide settings are
     // shared by every profile, so a per-profile reset must not touch them —
