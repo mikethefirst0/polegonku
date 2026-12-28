@@ -56,6 +56,15 @@ List<WaistEntry> addWaist(List<WaistEntry> items, WaistEntry entry) {
   ]..sort((a, b) => a.date.compareTo(b.date));
 }
 
+/// Убирает замер за тот же день, что у [entry]; остальные и порядок остаются.
+List<WaistEntry> removeWaist(List<WaistEntry> items, WaistEntry entry) {
+  final key = dayKey(entry.date);
+  return [
+    for (final e in items)
+      if (dayKey(e.date) != key) e,
+  ];
+}
+
 /// Категории NICE NG246 (рекомендация 1.9.14) по отношению талии к росту.
 enum WaistRisk { belowRange, healthy, increased, high }
 
@@ -137,12 +146,41 @@ class _MeasurementsPageState extends State<MeasurementsPage> {
           WaistDialog(initial: _waist.isEmpty ? null : _waist.last.cm),
     );
     if (cm == null) return;
-    final next = addWaist(_waist, WaistEntry(DateTime.now(), cm));
+    await _saveWaist(addWaist(_waist, WaistEntry(DateTime.now(), cm)));
+  }
+
+  Future<void> _saveWaist(List<WaistEntry> next) async {
     setState(() => _waist = next);
     await LazyStore.update(
       (d) => d['waist'] = [for (final e in next) e.toJson()],
     );
     LazyData.notifyChanged();
+  }
+
+  /// Удаляет замер и предлагает вернуть его из снекбара: одно случайное
+  /// касание не должно стоить записи.
+  Future<void> _deleteWaist(WaistEntry entry) async {
+    final next = removeWaist(_waist, entry);
+    if (next.length == _waist.length) return;
+    final s = S.of(context);
+    await _saveWaist(next);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(s.lazyWaistDeleted),
+          action: SnackBarAction(
+            label: s.lazyWaistUndo,
+            onPressed: () => _restoreWaist(entry),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _restoreWaist(WaistEntry entry) async {
+    if (!mounted) return;
+    await _saveWaist(addWaist(_waist, entry));
   }
 
   Future<void> _applyReminder({bool? on, TimeOfDay? time}) async {
@@ -237,7 +275,12 @@ class _MeasurementsPageState extends State<MeasurementsPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              WaistCard(entries: _waist, heightCm: _heightCm, onAdd: _addWaist),
+              WaistCard(
+                entries: _waist,
+                heightCm: _heightCm,
+                onAdd: _addWaist,
+                onDelete: _deleteWaist,
+              ),
             ],
           ),
         ),
@@ -251,11 +294,15 @@ class WaistCard extends StatelessWidget {
   final List<WaistEntry> entries;
   final double? heightCm;
   final VoidCallback onAdd;
+
+  /// Удаление замера из истории; null — история без кнопок удаления.
+  final ValueChanged<WaistEntry>? onDelete;
   const WaistCard({
     super.key,
     required this.entries,
     required this.heightCm,
     required this.onAdd,
+    this.onDelete,
   });
 
   @override
@@ -331,7 +378,7 @@ class WaistCard extends StatelessWidget {
             Text(s.lazyWaistHowTo, style: muted),
             const SizedBox(height: 6),
             Text(s.lazyWaistNiceDisclaimer, style: muted),
-            if (entries.length > 1) ...[
+            if (entries.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(s.lazyWaistHistoryTitle, style: t.titleSmall),
               for (final e in entries.reversed.take(8))
@@ -345,9 +392,32 @@ class WaistCard extends StatelessWidget {
                             context,
                           ).formatCompactDate(e.date),
                           style: muted,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      Text('${_num(s.localeName, e.cm, 1)} ${s.lazyWaistUnit}'),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${_num(s.localeName, e.cm, 1)} ${s.lazyWaistUnit}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (onDelete != null)
+                        Semantics(
+                          identifier: 'waist-history-delete-${dayKey(e.date)}',
+                          child: IconButton(
+                            // Явные 48 dp: у M3-кнопки по умолчанию 40 dp.
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                            ),
+                            tooltip: s.lazyWaistDelete,
+                            onPressed: () => onDelete!(e),
+                            icon: Icon(
+                              Icons.delete_outline,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),

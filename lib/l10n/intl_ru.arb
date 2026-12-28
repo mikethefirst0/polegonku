@@ -943,6 +943,8 @@
   },
   "lazyWaistAdd": "Записать талию",
   "lazyWaistCardTitle": "Обхват талии",
+  "lazyWaistDelete": "Удалить замер",
+  "lazyWaistDeleted": "Замер талии удалён",
   "lazyWaistDelta": "{value} см с первого замера",
   "@lazyWaistDelta": {
     "placeholders": {
@@ -990,6 +992,7 @@
   "lazyWaistRiskHealthy": "Талия меньше половины роста: повышенного риска для здоровья нет.",
   "lazyWaistRiskHigh": "Талия заметно больше половины роста: риск для здоровья высокий. Стоит обсудить план с врачом.",
   "lazyWaistRiskIncreased": "Талия больше половины роста: риск для здоровья повышен. Ориентир — меньше половины роста.",
+  "lazyWaistUndo": "Вернуть",
   "lazyWaistUnit": "см",
   "lazyWaterLoadError": "Не удалось загрузить воду за сегодня.",
   "lazyWaterReminderChannelDescription": "Ежедневное напоминание выпить немного воды",

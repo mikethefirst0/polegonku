@@ -1102,6 +1102,8 @@
   },
   "lazyWaistAdd": "Log waist",
   "lazyWaistCardTitle": "Waist circumference",
+  "lazyWaistDelete": "Delete measurement",
+  "lazyWaistDeleted": "Waist measurement deleted",
   "lazyWaistDelta": "{value} cm since the first measurement",
   "@lazyWaistDelta": {
     "placeholders": {
@@ -1149,6 +1151,7 @@
   "lazyWaistRiskHealthy": "Your waist is less than half your height: no increased health risk.",
   "lazyWaistRiskHigh": "Your waist is well above half your height: health risk is high. It is worth discussing a plan with a doctor.",
   "lazyWaistRiskIncreased": "Your waist is more than half your height: health risk is increased. Aim for less than half your height.",
+  "lazyWaistUndo": "Undo",
   "lazyWaistUnit": "cm",
   "lazyWaterLoadError": "Could not load today's water.",
   "lazyWaterReminderChannelDescription": "Daily reminder to drink some water",
