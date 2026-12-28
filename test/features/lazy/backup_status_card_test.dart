@@ -15,12 +15,14 @@ import 'package:opennutritracker/core/utils/backup/backup_destination.dart';
 import 'package:opennutritracker/core/utils/backup/backup_schedule.dart';
 import 'package:opennutritracker/core/utils/backup/backup_schedule_store.dart';
 import 'package:opennutritracker/core/utils/backup/scheduled_backup_service.dart';
+import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/lazy/backup_status.dart';
 import 'package:opennutritracker/features/lazy/lazy_page.dart';
 import 'package:opennutritracker/features/lazy/week_summary.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/scheduled_backup_screen.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 import 'l10n_harness.dart';
 
@@ -229,6 +231,81 @@ void main() {
     });
   });
 
+  group('BackupFailureCode.ofStored', () {
+    test('round-trips every stored failure code', () {
+      for (final code in BackupFailureCode.values) {
+        expect(BackupFailureCode.ofStored(code.name), code);
+      }
+    });
+
+    test('maps an unknown stored code to writeFailed', () {
+      expect(
+        BackupFailureCode.ofStored('bogus'),
+        BackupFailureCode.writeFailed,
+      );
+      expect(BackupFailureCode.ofStored(''), BackupFailureCode.writeFailed);
+      expect(
+        BackupFailureCode.ofStored('permissionlosT'),
+        BackupFailureCode.writeFailed,
+      );
+    });
+  });
+
+  group('scheduledBackupErrorText', () {
+    test('maps each failure code to its message in English and Russian', () {
+      final en = lookupS(const Locale('en'));
+      final ru = lookupS(const Locale('ru'));
+
+      expect(
+        scheduledBackupErrorText(en, BackupFailureCode.permissionLost),
+        en.scheduledBackupErrorPermissionLost,
+      );
+      expect(
+        scheduledBackupErrorText(en, BackupFailureCode.folderMissing),
+        en.scheduledBackupErrorFolderMissing,
+      );
+      expect(
+        scheduledBackupErrorText(en, BackupFailureCode.storageFull),
+        en.scheduledBackupErrorStorageFull,
+      );
+      expect(
+        scheduledBackupErrorText(en, BackupFailureCode.scheduleFailed),
+        en.scheduledBackupErrorScheduleFailed,
+      );
+      expect(
+        scheduledBackupErrorText(ru, BackupFailureCode.permissionLost),
+        ru.scheduledBackupErrorPermissionLost,
+      );
+      expect(
+        scheduledBackupErrorText(ru, BackupFailureCode.folderMissing),
+        ru.scheduledBackupErrorFolderMissing,
+      );
+      expect(
+        scheduledBackupErrorText(ru, BackupFailureCode.storageFull),
+        ru.scheduledBackupErrorStorageFull,
+      );
+      expect(
+        scheduledBackupErrorText(ru, BackupFailureCode.scheduleFailed),
+        ru.scheduledBackupErrorScheduleFailed,
+      );
+      for (final generic in [
+        BackupFailureCode.writeFailed,
+        BackupFailureCode.archiveFailed,
+        BackupFailureCode.noProfile,
+        null,
+      ]) {
+        expect(
+          scheduledBackupErrorText(en, generic),
+          en.scheduledBackupErrorGeneric,
+        );
+        expect(
+          scheduledBackupErrorText(ru, generic),
+          ru.scheduledBackupErrorGeneric,
+        );
+      }
+    });
+  });
+
   group('BackupStatusCard', () {
     testWidgets('renders all four states in English', (tester) async {
       final onOpen = <int>[];
@@ -361,6 +438,60 @@ void main() {
         );
         expect(tester.takeException(), isNull);
       }
+    });
+
+    testWidgets(
+      'paints a failure in the error color and falls back to the generic message',
+      (tester) async {
+        await tester.pumpWidget(
+          lazyApp(
+            locale: const Locale('en'),
+            home: _card(const BackupCardModel(BackupCardState.failed)),
+          ),
+        );
+        final scheme = Theme.of(
+          tester.element(find.byType(BackupStatusCard)),
+        ).colorScheme;
+        final icon = tester.widget<Icon>(
+          find.byIcon(Icons.error_outline_rounded),
+        );
+        expect(icon.color, scheme.error);
+        final message = tester.widget<Text>(
+          find.text('Could not save the copy. Check the folder and try again.'),
+        );
+        expect(message.style?.color, scheme.error);
+
+        await tester.pumpWidget(
+          lazyApp(
+            locale: const Locale('en'),
+            home: _card(const BackupCardModel(BackupCardState.pending)),
+          ),
+        );
+        final pendingScheme = Theme.of(
+          tester.element(find.byType(BackupStatusCard)),
+        ).colorScheme;
+        final pendingIcon = tester.widget<Icon>(
+          find.byIcon(Icons.schedule_send_outlined),
+        );
+        expect(pendingIcon.color, pendingScheme.primary);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('the whole card is a tap target at least 48dp tall', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        lazyApp(
+          locale: const Locale('en'),
+          home: _card(const BackupCardModel(BackupCardState.off)),
+        ),
+      );
+      final size = tester.getSize(
+        find.bySemanticsIdentifier('lazy-backup-status'),
+      );
+      expect(size.height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -535,6 +666,97 @@ void main() {
           of: find.byType(AppBar),
           matching: find.text('Scheduled backup'),
         ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'reloads the backup state after returning from the settings screen',
+      (tester) async {
+        tester.view.physicalSize = const Size(411, 3000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          lazyApp(
+            locale: const Locale('en'),
+            home: const Scaffold(body: LazyPage()),
+          ),
+        );
+        await _settleDiskIo(tester);
+        expect(find.textContaining('Last copy: '), findsOneWidget);
+
+        await tester.tap(find.bySemanticsIdentifier('lazy-backup-status'));
+        await _settleDiskIo(tester);
+        expect(find.byType(ScheduledBackupScreen), findsOneWidget);
+
+        // The backup settings screen saved a new state while it was open.
+        store.schedule = _enabled();
+
+        await tester.tap(find.byType(BackButton));
+        await _settleDiskIo(tester, cycles: 12);
+
+        expect(find.byType(ScheduledBackupScreen), findsNothing);
+        expect(find.text('No copies yet'), findsOneWidget);
+        expect(find.textContaining('Last copy: '), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('a photo diary entry counts as data for the backup hint', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(411, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      store.schedule = const BackupSchedule();
+      final photoDir = Directory(
+        '${docs.path}${Platform.pathSeparator}photo_diary',
+      )..createSync();
+      File(
+        '${photoDir.path}${Platform.pathSeparator}'
+        '${DateTime.now().millisecondsSinceEpoch}.jpg',
+      ).writeAsBytesSync([1, 2, 3]);
+
+      await tester.pumpWidget(
+        lazyApp(
+          locale: const Locale('en'),
+          home: const Scaffold(body: LazyPage()),
+        ),
+      );
+      await _settleDiskIo(tester);
+
+      expect(find.bySemanticsIdentifier('lazy-backup-status'), findsOneWidget);
+      expect(
+        find.text('Not set up: your records live only on this phone.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a chosen weekly habit counts as data for the backup hint', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(411, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      store.schedule = const BackupSchedule();
+      File(
+        '${docs.path}${Platform.pathSeparator}${LazyData.settingsFile}',
+      ).writeAsStringSync('{"habit":{"id":"walk"}}');
+
+      await tester.pumpWidget(
+        lazyApp(
+          locale: const Locale('en'),
+          home: const Scaffold(body: LazyPage()),
+        ),
+      );
+      await _settleDiskIo(tester);
+
+      expect(find.bySemanticsIdentifier('lazy-backup-status'), findsOneWidget);
+      expect(
+        find.text('Not set up: your records live only on this phone.'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
