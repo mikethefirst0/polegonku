@@ -40,6 +40,7 @@ import 'package:opennutritracker/features/add_activity/presentation/add_activity
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/onboarding/onboarding_screen.dart';
 import 'package:opennutritracker/features/fasting/presentation/fasting_screen.dart';
+import 'package:opennutritracker/features/lazy/photo_store.dart';
 import 'package:opennutritracker/features/profile/presentation/screens/manage_profiles_screen.dart';
 import 'package:opennutritracker/features/profile/presentation/weight_history_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/import_recipe_scanner_screen.dart';
@@ -136,6 +137,11 @@ Future<void> _bootstrapApp() async {
   // Read once ahead of the add-food screen, so a user who hid the AI
   // features never sees the Snap meal tile appear for a frame (#1518).
   unawaited(locator<AiCredentialStorage>().isHidden());
+
+  // Android can kill the app while the camera is open; image_picker keeps
+  // the photo of that capture until the next launch asks for it. Recover it
+  // before the lazy tab reads its photo list.
+  await PhotoDiary.recoverLost();
 
   final isUserInitialized = await locator<UserDataSource>().hasUserData();
   final configRepo = locator<ConfigRepository>();

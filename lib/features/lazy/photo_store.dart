@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -44,11 +45,34 @@ class PhotoDiary {
       imageQuality: 80,
     );
     if (picked == null) return false;
+    return _store(picked);
+  }
+
+  static Future<bool> _store(XFile picked) async {
     final ms = DateTime.now().millisecondsSinceEpoch;
     final target = '${(await dir()).path}${Platform.pathSeparator}$ms.jpg';
     await File(picked.path).copy(target);
     LazyData.notifyChanged();
     return true;
+  }
+
+  /// Забирает снимок, который Android выбросил, убив приложение ради памяти,
+  /// пока была открыта камера. image_picker держит такой результат до первого
+  /// запроса на следующем запуске; без него фото пропадает.
+  ///
+  /// Только Android копит потерянный результат, на остальных платформах
+  /// спрашивать нечего. Никогда не бросает: false — если фото не нашлось
+  /// или сохранить его не удалось.
+  static Future<bool> recoverLost() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      final lost = await ImagePicker().retrieveLostData();
+      final file = lost.file;
+      if (file == null || lost.type != RetrieveType.image) return false;
+      return await _store(file);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Сколько фото сделано в день [day]; 0 при любой ошибке доступа.
