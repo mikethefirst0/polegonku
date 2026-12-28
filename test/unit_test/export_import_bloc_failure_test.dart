@@ -365,6 +365,30 @@ void main() {
       expect((states.last as ExportImportSuccess).omittedPhotos, 0);
     });
 
+    test(
+      'a cancelled save dialog returns to initial with no success',
+      () async {
+        final bloc = _bloc(exportResult: ExportDataResult.cancelled);
+        addTearDown(bloc.close);
+
+        final states = await _drive(bloc, const ExportDataEvent());
+
+        expect(states, [ExportImportLoadingState(), ExportImportInitial()]);
+        expect(states.whereType<ExportImportSuccess>(), isEmpty);
+      },
+    );
+
+    test('the success state compares by its omitted photo count', () {
+      expect(
+        const ExportImportSuccess(omittedPhotos: 1),
+        isNot(const ExportImportSuccess(omittedPhotos: 2)),
+      );
+      expect(
+        const ExportImportSuccess(omittedPhotos: 2),
+        const ExportImportSuccess(omittedPhotos: 2),
+      );
+    });
+
     test('sample downloads share the classification', () async {
       final bloc = _bloc(
         sampleCsvError: const ExportImportFailure(

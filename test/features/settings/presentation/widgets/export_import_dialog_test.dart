@@ -168,4 +168,31 @@ void main() {
       findsNothing,
     );
   });
+
+  group('exportImportPhotosOmitted plural', () {
+    test(
+      'English uses the singular for one photo and the plural otherwise',
+      () {
+        final en = lookupS(const Locale('en'));
+
+        expect(
+          en.exportImportPhotosOmitted(1),
+          startsWith('1 food-diary photo was left out'),
+        );
+        expect(
+          en.exportImportPhotosOmitted(3),
+          startsWith('3 food-diary photos were left out'),
+        );
+      },
+    );
+
+    test('Russian picks one, few and many for 1, 2, 5 and 21', () {
+      final ru = lookupS(const Locale('ru'));
+
+      expect(ru.exportImportPhotosOmitted(1), contains('не вошло'));
+      expect(ru.exportImportPhotosOmitted(2), contains('не вошли'));
+      expect(ru.exportImportPhotosOmitted(5), contains('не вошли'));
+      expect(ru.exportImportPhotosOmitted(21), contains('не вошло'));
+    });
+  });
 }
