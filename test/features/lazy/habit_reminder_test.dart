@@ -263,9 +263,13 @@ class _EmptyIntake implements GetIntakeUsecase {
 
 class _DeniedNotifications extends NotificationService {
   int schedules = 0;
+  int requests = 0;
 
   @override
-  Future<bool> requestPermission() async => false;
+  Future<bool> requestPermission() async {
+    requests++;
+    return false;
+  }
 
   @override
   Future<void> scheduleHabitReminder({
@@ -871,6 +875,169 @@ void main() {
       expect(moved.minute, 30);
       expect(_settings(docs)['habitReminder'], {'on': true, 'h': 8, 'm': 30});
       expect(find.text('Every day at 8:30'), findsOneWidget);
+    });
+
+    testWidgets('a non-map stored reminder falls back to the quiet off state', (
+      tester,
+    ) async {
+      _installPlatform(platform);
+      _writeSettings(docs, {
+        'habit': {'id': 'walk'},
+        'habitReminder': 'evening',
+      });
+      _registerNotifications(NotificationService());
+      await _pumpLazyPage(tester);
+
+      expect(_reminderSwitchValue(tester), isFalse);
+      expect(find.text('Quiet evening notification'), findsOneWidget);
+      expect(find.bySemanticsIdentifier(_reminderTime), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('out-of-range stored times fall back to 19:00', (tester) async {
+      _installPlatform(platform);
+      _writeSettings(docs, {
+        'habit': {'id': 'walk'},
+        'habitReminder': {'on': true, 'h': 24, 'm': 75},
+      });
+      _registerNotifications(NotificationService());
+      await _pumpLazyPage(tester);
+
+      expect(_reminderSwitchValue(tester), isTrue);
+      expect(find.text('Every day at 19:00'), findsOneWidget);
+      expect(find.text('19:00'), findsOneWidget);
+      expect(find.bySemanticsIdentifier(_reminderTime), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('cancelling the time dialog leaves the reminder as it was', (
+      tester,
+    ) async {
+      _installPlatform(platform);
+      final en = lookupS(const Locale('en'));
+      _writeSettings(docs, {
+        'habit': {'id': 'walk'},
+        'habitReminder': {'on': true, 'h': 19, 'm': 0},
+      });
+      final service = NotificationService();
+      _registerNotifications(service);
+      await tester.runAsync(() => _scheduleAt(service, 19, 0, en));
+      await _pumpLazyPage(tester, builder: _use24HourClock);
+      final before = _scheduledAt(platform, _habitNotificationId);
+
+      await tester.tap(find.bySemanticsIdentifier(_reminderTime));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await _settleDiskIo(tester);
+
+      expect(find.byType(Dialog), findsNothing);
+      expect(_scheduledAt(platform, _habitNotificationId), before);
+      expect(platform.pending.keys, [_habitNotificationId]);
+      expect(_settings(docs)['habitReminder'], {'on': true, 'h': 19, 'm': 0});
+      expect(find.text('Every day at 19:00'), findsOneWidget);
+      expect(_reminderSwitchValue(tester), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a failed cancel keeps the switch on and the retry turns it '
+        'off', (tester) async {
+      _installPlatform(platform);
+      final en = lookupS(const Locale('en'));
+      _writeSettings(docs, {
+        'habit': {'id': 'walk'},
+        'habitReminder': {'on': true, 'h': 20, 'm': 30},
+      });
+      final service = NotificationService();
+      _registerNotifications(service);
+      await tester.runAsync(() => _scheduleAt(service, 20, 30, en));
+      platform.pending[7] = {'id': 7};
+      await _pumpLazyPage(tester);
+      platform.failNextCancel = true;
+
+      await tester.tap(find.bySemanticsIdentifier(_reminderSwitch));
+      await _settleDiskIo(tester);
+
+      expect(find.text('Could not set up the reminder.'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      // The phone still has the reminder, so the switch keeps showing it on.
+      expect(_reminderSwitchValue(tester), isTrue);
+      expect(find.text('Every day at 20:30'), findsOneWidget);
+      expect(
+        platform.pending.keys,
+        containsAll(<int>[_habitNotificationId, 7]),
+      );
+      expect(_settings(docs)['habitReminder'], {'on': true, 'h': 20, 'm': 30});
+
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Try again'));
+      await _settleDiskIo(tester);
+
+      expect(platform.pending.keys, [7]);
+      expect(_reminderSwitchValue(tester), isFalse);
+      expect(find.text('Quiet evening notification'), findsOneWidget);
+      expect(find.bySemanticsIdentifier(_reminderTime), findsNothing);
+      expect(_settings(docs)['habitReminder'], {'on': false, 'h': 20, 'm': 30});
+    });
+
+    testWidgets('marking the habit today keeps the reminder setting intact', (
+      tester,
+    ) async {
+      _installPlatform(platform);
+      final en = lookupS(const Locale('en'));
+      _writeSettings(docs, {
+        'habit': {'id': 'walk'},
+        'habitReminder': {'on': true, 'h': 20, 'm': 30},
+      });
+      final service = NotificationService();
+      _registerNotifications(service);
+      await tester.runAsync(() => _scheduleAt(service, 20, 30, en));
+      await _pumpLazyPage(tester);
+      final now = DateTime.now();
+
+      await tester.tap(find.text('Mark today'));
+      await _settleDiskIo(tester);
+
+      expect(find.text('Done today'), findsOneWidget);
+      final saved = _settings(docs);
+      // The habit write rewrites the whole `habit` value; the reminder lives
+      // under its own key and must survive it.
+      expect((saved['habit'] as Map)['done'], contains(dayKey(now)));
+      expect(saved['habitReminder'], {'on': true, 'h': 20, 'm': 30});
+      expect(platform.pending.keys, [_habitNotificationId]);
+      expect(_reminderSwitchValue(tester), isTrue);
+    });
+
+    testWidgets('turning the reminder off never asks for permission', (
+      tester,
+    ) async {
+      _installPlatform(platform);
+      final en = lookupS(const Locale('en'));
+      _writeSettings(docs, {
+        'habit': {'id': 'walk'},
+        'habitReminder': {'on': true, 'h': 20, 'm': 30},
+      });
+      final service = _DeniedNotifications();
+      _registerNotifications(service);
+      await tester.runAsync(
+        () => _scheduleAt(NotificationService(), 20, 30, en),
+      );
+      await _pumpLazyPage(tester);
+
+      await tester.tap(find.bySemanticsIdentifier(_reminderSwitch));
+      await _settleDiskIo(tester);
+
+      expect(service.requests, 0);
+      expect(platform.pending, isEmpty);
+      expect(find.text('Quiet evening notification'), findsOneWidget);
+      expect(
+        find.text(
+          'Notifications are blocked. Allow them in your phone settings.',
+        ),
+        findsNothing,
+      );
+      expect(_reminderSwitchValue(tester), isFalse);
+      expect(_settings(docs)['habitReminder'], {'on': false, 'h': 20, 'm': 30});
     });
   });
 }
