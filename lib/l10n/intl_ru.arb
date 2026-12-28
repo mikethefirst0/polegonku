@@ -992,6 +992,12 @@
   "lazyWaistRiskIncreased": "Талия больше половины роста: риск для здоровья повышен. Ориентир — меньше половины роста.",
   "lazyWaistUnit": "см",
   "lazyWaterLoadError": "Не удалось загрузить воду за сегодня.",
+  "lazyWaterReminderChannelDescription": "Ежедневное напоминание выпить немного воды",
+  "lazyWaterReminderChannelName": "Напоминание о воде",
+  "lazyWaterReminderNotificationBody": "Пара глотков сейчас и потом. Считать и спешить не нужно.",
+  "lazyWaterReminderNotificationTitle": "Стакан воды?",
+  "lazyWaterReminderQuiet": "Тихое уведомление днём",
+  "lazyWaterReminderTitle": "Напоминать пить воду",
   "lazyWeekSummaryCheckIns": "{count, plural, one{отметка голода} few{отметки голода} many{отметок голода} other{отметки голода}}",
   "@lazyWeekSummaryCheckIns": {
     "placeholders": {

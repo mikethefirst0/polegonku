@@ -1151,6 +1151,12 @@
   "lazyWaistRiskIncreased": "Your waist is more than half your height: health risk is increased. Aim for less than half your height.",
   "lazyWaistUnit": "cm",
   "lazyWaterLoadError": "Could not load today's water.",
+  "lazyWaterReminderChannelDescription": "Daily reminder to drink some water",
+  "lazyWaterReminderChannelName": "Water reminder",
+  "lazyWaterReminderNotificationBody": "A few sips now and then. No need to count or rush.",
+  "lazyWaterReminderNotificationTitle": "A glass of water?",
+  "lazyWaterReminderQuiet": "Quiet daytime notification",
+  "lazyWaterReminderTitle": "Remind me to drink water",
   "lazyWeekSummaryCheckIns": "{count, plural, one{hunger check-in} other{hunger check-ins}}",
   "@lazyWeekSummaryCheckIns": {
     "placeholders": {

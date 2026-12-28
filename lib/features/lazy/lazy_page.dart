@@ -34,6 +34,7 @@ import 'package:opennutritracker/features/lazy/support_page.dart';
 import 'package:opennutritracker/features/lazy/trend_chart.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
 import 'package:opennutritracker/features/lazy/water_card.dart';
+import 'package:opennutritracker/features/lazy/water_reminder.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -62,6 +63,8 @@ class _LazyPageState extends State<LazyPage> {
   HabitState _habit = const HabitState();
   HabitReminder _habitReminder = const HabitReminder();
   bool _habitReminderBusy = false;
+  WaterReminder _waterReminder = const WaterReminder();
+  bool _waterReminderBusy = false;
   List<DateTime> _photoTimes = [];
   List<DateTime> _checkInTimes = [];
   List<DateTime> _weighTimes = [];
@@ -127,6 +130,7 @@ class _LazyPageState extends State<LazyPage> {
     setState(() {
       _habit = HabitState.fromJson(stored['habit'], now);
       _habitReminder = HabitReminder.fromJson(stored['habitReminder']);
+      _waterReminder = WaterReminder.fromJson(stored['waterReminder']);
       _photoTimes = photos;
       _checkInTimes = [for (final c in checkIns) c.at];
       _loading = false;
@@ -449,6 +453,80 @@ class _LazyPageState extends State<LazyPage> {
     if (picked != null) await _applyHabitReminder(time: picked);
   }
 
+  Future<void> _applyWaterReminder({bool? on, TimeOfDay? time}) async {
+    if (!mounted) return;
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final enable = on ?? _waterReminder.enabled;
+    final h = time?.hour ?? _waterReminder.hour;
+    final m = time?.minute ?? _waterReminder.minute;
+    setState(() => _waterReminderBusy = true);
+    var applied = enable;
+    var failed = false;
+    try {
+      final service = locator<NotificationService>();
+      if (enable) {
+        if (await service.requestPermission()) {
+          await service.scheduleWaterReminder(
+            hour: h,
+            minute: m,
+            title: s.lazyWaterReminderNotificationTitle,
+            body: s.lazyWaterReminderNotificationBody,
+            channelName: s.lazyWaterReminderChannelName,
+            channelDescription: s.lazyWaterReminderChannelDescription,
+          );
+        } else {
+          applied = false;
+          messenger.showSnackBar(
+            SnackBar(content: Text(s.lazyMeasurementsNotificationsDenied)),
+          );
+        }
+      } else {
+        await service.cancelWaterReminder();
+      }
+    } catch (_) {
+      // Keep the stored state untouched: the previously scheduled reminder
+      // (if any) is still what the phone has, so the switch must not claim
+      // otherwise. The snackbar offers to repeat the same action.
+      failed = true;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(s.lazyMeasurementsReminderFailed),
+          action: SnackBarAction(
+            label: s.lazyMovementRetry,
+            onPressed: () => _applyWaterReminder(
+              on: enable,
+              time: TimeOfDay(hour: h, minute: m),
+            ),
+          ),
+        ),
+      );
+    }
+    if (failed) {
+      if (!mounted) return;
+      setState(() => _waterReminderBusy = false);
+      return;
+    }
+    final next = WaterReminder(enabled: applied, hour: h, minute: m);
+    await LazyStore.update((d) => d['waterReminder'] = next.toJson());
+    if (!mounted) return;
+    setState(() {
+      _waterReminder = next;
+      _waterReminderBusy = false;
+    });
+  }
+
+  Future<void> _pickWaterReminderTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: _waterReminder.hour,
+        minute: _waterReminder.minute,
+      ),
+    );
+    if (picked != null) await _applyWaterReminder(time: picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -493,6 +571,10 @@ class _LazyPageState extends State<LazyPage> {
         onLogWater: _waterMl == null ? null : _logWater,
         waterFailed: _waterFailed,
         onRetryWater: _load,
+        waterReminder: _waterReminder,
+        waterReminderBusy: _waterReminderBusy,
+        onToggleWaterReminder: (enabled) => _applyWaterReminder(on: enabled),
+        onPickWaterReminderTime: _pickWaterReminderTime,
         fastingElapsed: _fasting?.elapsed,
         fastingTarget: _fasting?.target,
         onOpenFasting: _fasting == null ? null : _openFasting,
@@ -624,6 +706,13 @@ class LazyView extends StatelessWidget {
   final bool waterFailed;
   final VoidCallback? onRetryWater;
 
+  /// Напоминание пить воду: показывается в карточке воды, если передан
+  /// [onToggleWaterReminder].
+  final WaterReminder waterReminder;
+  final bool waterReminderBusy;
+  final ValueChanged<bool>? onToggleWaterReminder;
+  final VoidCallback? onPickWaterReminderTime;
+
   /// Активное голодание: прошло и цель; null — карточку не показываем.
   final Duration? fastingElapsed;
   final Duration? fastingTarget;
@@ -657,6 +746,10 @@ class LazyView extends StatelessWidget {
     this.onLogWater,
     this.waterFailed = false,
     this.onRetryWater,
+    this.waterReminder = const WaterReminder(),
+    this.waterReminderBusy = false,
+    this.onToggleWaterReminder,
+    this.onPickWaterReminderTime,
     this.fastingElapsed,
     this.fastingTarget,
     this.onOpenFasting,
@@ -716,6 +809,10 @@ class LazyView extends StatelessWidget {
                 goalMl: waterGoalMl!,
                 usesImperialUnits: usesImperialUnits,
                 onAdd: onLogWater!,
+                reminder: waterReminder,
+                reminderBusy: waterReminderBusy,
+                onToggleReminder: onToggleWaterReminder,
+                onPickReminderTime: onPickWaterReminderTime,
               ),
             ] else if (waterFailed && onRetryWater != null) ...[
               const SizedBox(height: 12),

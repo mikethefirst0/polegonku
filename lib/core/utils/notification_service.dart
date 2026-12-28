@@ -21,6 +21,8 @@ class NotificationService {
   static const String _weighChannelId = 'weigh_reminder';
   static const int _habitReminderId = 92;
   static const String _habitChannelId = 'habit_reminder';
+  static const int _waterReminderId = 93;
+  static const String _waterChannelId = 'water_reminder';
   static const int _hungerPauseId = 95;
   static const String _hungerPauseChannelId = 'hunger_pause';
 
@@ -294,37 +296,19 @@ class NotificationService {
     required String body,
     required String channelName,
     required String channelDescription,
-  }) async {
-    await _ensureInitialized();
-    await _plugin.zonedSchedule(
-      id: _weighReminderId,
-      title: title,
-      body: body,
-      scheduledDate: computeNextOccurrence(
-        tz.TZDateTime.now(tz.local),
-        hour,
-        minute,
-      ),
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          _weighChannelId,
-          channelName,
-          channelDescription: channelDescription,
-          importance: Importance.low,
-          priority: Priority.low,
-        ),
-        iOS: const DarwinNotificationDetails(),
-      ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
-    _log.fine('Weigh-in reminder scheduled for $hour:$minute');
-  }
+  }) => _scheduleDaily(
+    id: _weighReminderId,
+    channelId: _weighChannelId,
+    logLabel: 'Weigh-in reminder',
+    hour: hour,
+    minute: minute,
+    title: title,
+    body: body,
+    channelName: channelName,
+    channelDescription: channelDescription,
+  );
 
-  Future<void> cancelWeighReminder() async {
-    await _ensureInitialized();
-    await _plugin.cancel(id: _weighReminderId);
-  }
+  Future<void> cancelWeighReminder() => _cancel(_weighReminderId);
 
   /// «Полегоньку»: ежедневное напоминание отметить привычку недели. Один
   /// идентификатор, поэтому повторный вызов заменяет прежнее время.
@@ -335,10 +319,60 @@ class NotificationService {
     required String body,
     required String channelName,
     required String channelDescription,
+  }) => _scheduleDaily(
+    id: _habitReminderId,
+    channelId: _habitChannelId,
+    logLabel: 'Habit reminder',
+    hour: hour,
+    minute: minute,
+    title: title,
+    body: body,
+    channelName: channelName,
+    channelDescription: channelDescription,
+  );
+
+  Future<void> cancelHabitReminder() => _cancel(_habitReminderId);
+
+  /// «Полегоньку»: ежедневное напоминание выпить воды. Один идентификатор,
+  /// поэтому повторный вызов заменяет прежнее время.
+  Future<void> scheduleWaterReminder({
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
+  }) => _scheduleDaily(
+    id: _waterReminderId,
+    channelId: _waterChannelId,
+    logLabel: 'Water reminder',
+    hour: hour,
+    minute: minute,
+    title: title,
+    body: body,
+    channelName: channelName,
+    channelDescription: channelDescription,
+  );
+
+  Future<void> cancelWaterReminder() => _cancel(_waterReminderId);
+
+  /// Общий путь ежедневных тихих напоминаний вкладки «Легко»: у каждого свой
+  /// идентификатор и канал, низкая важность и повтор каждый день в одно и то
+  /// же время.
+  Future<void> _scheduleDaily({
+    required int id,
+    required String channelId,
+    required String logLabel,
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
   }) async {
     await _ensureInitialized();
     await _plugin.zonedSchedule(
-      id: _habitReminderId,
+      id: id,
       title: title,
       body: body,
       scheduledDate: computeNextOccurrence(
@@ -348,7 +382,7 @@ class NotificationService {
       ),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          _habitChannelId,
+          channelId,
           channelName,
           channelDescription: channelDescription,
           importance: Importance.low,
@@ -359,12 +393,12 @@ class NotificationService {
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
     );
-    _log.fine('Habit reminder scheduled for $hour:$minute');
+    _log.fine('$logLabel scheduled for $hour:$minute');
   }
 
-  Future<void> cancelHabitReminder() async {
+  Future<void> _cancel(int id) async {
     await _ensureInitialized();
-    await _plugin.cancel(id: _habitReminderId);
+    await _plugin.cancel(id: id);
   }
 
   /// Cancels every notification this app has scheduled.
