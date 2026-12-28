@@ -942,6 +942,7 @@
   "lazyProductsZeroSauceName": "Zero sauce",
   "lazyProductsZeroSodaName": "Zero soda",
   "lazyQuickPhotoButton": "Take a food photo",
+  "lazyQuickPhotoCameraFailed": "Could not open the camera.",
   "lazyQuickPhotoCount": "In the photo diary today: {count}",
   "@lazyQuickPhotoCount": {
     "placeholders": {
@@ -1024,6 +1025,7 @@
   "lazyToolPortionSubtitle": "Portions without counting",
   "lazyToolPortionTitle": "Plate and hand",
   "lazyToolsSectionTitle": "Tools",
+  "lazyTrendChartSemantics": "Weight trend chart for the last 60 days",
   "lazyTrendDown": "The trend is going down: {weight} kg a week. Keep it up.",
   "@lazyTrendDown": {
     "placeholders": {

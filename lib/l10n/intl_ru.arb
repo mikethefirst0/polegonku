@@ -783,6 +783,7 @@
   "lazyProductsZeroSauceName": "Соус zero",
   "lazyProductsZeroSodaName": "Газировка zero",
   "lazyQuickPhotoButton": "Снять еду",
+  "lazyQuickPhotoCameraFailed": "Не удалось открыть камеру.",
   "lazyQuickPhotoCount": "Сегодня в фотодневнике: {count}",
   "@lazyQuickPhotoCount": {
     "placeholders": {
@@ -865,6 +866,7 @@
   "lazyToolPortionSubtitle": "Порции без подсчёта",
   "lazyToolPortionTitle": "Тарелка и ладонь",
   "lazyToolsSectionTitle": "Инструменты",
+  "lazyTrendChartSemantics": "График тренда веса за последние 60 дней",
   "lazyTrendDown": "Тренд снижается: на {weight} кг в неделю. Так держать.",
   "@lazyTrendDown": {
     "placeholders": {

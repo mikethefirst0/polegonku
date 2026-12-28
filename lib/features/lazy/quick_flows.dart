@@ -14,6 +14,7 @@ import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/lazy/photo_store.dart';
 import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:opennutritracker/features/profile/presentation/widgets/set_weight_dialog.dart';
+import 'package:opennutritracker/generated/l10n.dart';
 
 /// Быстрые действия, общие для вкладки «Легко» и виджета на рабочем столе.
 
@@ -66,15 +67,16 @@ class QuickActions {
 /// Открывает камеру и кладёт снимок в фотодневник.
 Future<void> quickPhotoFlow(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
+  final s = S.of(context);
   try {
     if (!await PhotoDiary.capture(ImageSource.camera)) return;
     final count = await PhotoDiary.countOn(DateTime.now());
     messenger.showSnackBar(
-      SnackBar(content: Text('Фото сохранено. Сегодня: $count')),
+      SnackBar(content: Text(s.lazyQuickPhotoCount(count))),
     );
   } catch (_) {
     messenger.showSnackBar(
-      const SnackBar(content: Text('Не удалось открыть камеру.')),
+      SnackBar(content: Text(s.lazyQuickPhotoCameraFailed)),
     );
   }
 }
@@ -89,6 +91,7 @@ Future<void> logWeightFlow(
   BodyWeightUnit? unit,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
+  final s = S.of(context);
   var initial = initialKg;
   var shownUnit = unit ?? BodyWeightUnit.kg;
   try {
@@ -117,10 +120,12 @@ Future<void> logWeightFlow(
     // Через ProfileBloc, чтобы главный экран и профиль обновились сразу.
     final user = await locator<GetUserUsecase>().getUserData();
     await locator<ProfileBloc>().updateUser(user);
-    messenger.showSnackBar(const SnackBar(content: Text('Вес записан.')));
+    messenger.showSnackBar(
+      SnackBar(content: Text(s.lazyMovementWeightSavedToast)),
+    );
   } catch (_) {
     messenger.showSnackBar(
-      const SnackBar(content: Text('Не удалось записать вес.')),
+      SnackBar(content: Text(s.lazyMovementWeightSaveFailedToast)),
     );
   }
   LazyData.notifyChanged();
