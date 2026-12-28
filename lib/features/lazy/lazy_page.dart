@@ -12,6 +12,7 @@ import 'package:opennutritracker/core/domain/usecase/get_water_intake_usecase.da
 import 'package:opennutritracker/features/home/presentation/widgets/log_water_dialog.dart';
 import 'package:opennutritracker/features/lazy/backup_status.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
+import 'package:opennutritracker/features/lazy/fasting_card.dart';
 import 'package:opennutritracker/features/lazy/first_steps.dart';
 import 'package:opennutritracker/features/lazy/if_then_plans.dart';
 import 'package:opennutritracker/features/lazy/measurements.dart';
@@ -35,7 +36,9 @@ import 'package:opennutritracker/features/lazy/water_card.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
+import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/core/utils/reload_diary_and_trends.dart';
+import 'package:opennutritracker/features/fasting/domain/usecase/get_active_fasting_session_usecase.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/adaptive_goal_screen.dart';
@@ -74,6 +77,10 @@ class _LazyPageState extends State<LazyPage> {
   bool _usesImperialUnits = false;
   bool _waterFailed = false;
 
+  /// Активное голодание: сколько прошло и какова цель; null — карточки нет
+  /// (сессии нет, она уже закрыта, цель достигнута или таймер недоступен).
+  ({Duration elapsed, Duration target})? _fasting;
+
   /// Идёт первая загрузка: показываем индикатор, а не нули и пустые карточки.
   bool _loading = true;
 
@@ -108,6 +115,7 @@ class _LazyPageState extends State<LazyPage> {
     final sourcesF = _calorieSources(now);
     final backupF = _readBackupSchedule();
     final waterF = _water();
+    final fastingF = _activeFast(now);
     final stored = await storedF;
     final checkIns = await checkInsF;
     final photos = await photosF;
@@ -158,6 +166,38 @@ class _LazyPageState extends State<LazyPage> {
         _waterFailed = true;
       });
     }
+    final fasting = await fastingF;
+    if (!mounted || generation != _loadGeneration) return;
+    setState(() => _fasting = fasting);
+  }
+
+  /// Активное голодание для карточки на вкладке. Без таймера голодания
+  /// (например, в тестах) или без активной сессии карточка не показывается.
+  Future<({Duration elapsed, Duration target})?> _activeFast(
+    DateTime now,
+  ) async {
+    if (!locator.isRegistered<GetActiveFastingSessionUseCase>()) return null;
+    try {
+      final session = await locator<GetActiveFastingSessionUseCase>().call();
+      if (session == null || !session.isActive) return null;
+      final target = session.targetDuration;
+      if (target <= Duration.zero) return null;
+      var elapsed = session.elapsedAt(now);
+      if (elapsed.isNegative) elapsed = Duration.zero;
+      // Цель уже достигнута: сессию закроет сам таймер голодания, а карточка
+      // «осталось 0m» только путала бы.
+      if (elapsed >= target) return null;
+      return (elapsed: elapsed, target: target);
+    } catch (_) {
+      // Таймер голодания необязателен: при ошибке вкладка работает без карточки.
+      return null;
+    }
+  }
+
+  Future<void> _openFasting() async {
+    await Navigator.of(context).pushNamed(NavigationOptions.fastingRoute);
+    // Вернулись с таймера: сессию могли начать или завершить.
+    if (mounted) await _load();
   }
 
   /// Вода за текущие логические сутки и дневная цель. Без журнала воды
@@ -374,6 +414,9 @@ class _LazyPageState extends State<LazyPage> {
         onLogWater: _waterMl == null ? null : _logWater,
         waterFailed: _waterFailed,
         onRetryWater: _load,
+        fastingElapsed: _fasting?.elapsed,
+        fastingTarget: _fasting?.target,
+        onOpenFasting: _fasting == null ? null : _openFasting,
         onToggleHabitToday: () => _setHabit(_habit.toggle(now)),
         onPickHabit: (id) => _setHabit(_habit.pick(id)),
       ),
@@ -494,6 +537,11 @@ class LazyView extends StatelessWidget {
   final bool waterFailed;
   final VoidCallback? onRetryWater;
 
+  /// Активное голодание: прошло и цель; null — карточку не показываем.
+  final Duration? fastingElapsed;
+  final Duration? fastingTarget;
+  final VoidCallback? onOpenFasting;
+
   const LazyView({
     super.key,
     required this.now,
@@ -518,6 +566,9 @@ class LazyView extends StatelessWidget {
     this.onLogWater,
     this.waterFailed = false,
     this.onRetryWater,
+    this.fastingElapsed,
+    this.fastingTarget,
+    this.onOpenFasting,
   });
 
   @override
@@ -574,6 +625,16 @@ class LazyView extends StatelessWidget {
             ] else if (waterFailed && onRetryWater != null) ...[
               const SizedBox(height: 12),
               WaterErrorCard(onRetry: onRetryWater!),
+            ],
+            if (fastingElapsed != null &&
+                fastingTarget != null &&
+                onOpenFasting != null) ...[
+              const SizedBox(height: 12),
+              FastingCard(
+                elapsed: fastingElapsed!,
+                target: fastingTarget!,
+                onOpen: onOpenFasting!,
+              ),
             ],
             const SizedBox(height: 12),
             WeekSummaryCard(week: week),

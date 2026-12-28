@@ -8,6 +8,7 @@ MaterialApp lazyApp({
   ThemeData? theme,
   Locale locale = const Locale('ru'),
   bool debugShowCheckedModeBanner = true,
+  Map<String, WidgetBuilder> routes = const {},
 }) => MaterialApp(
   locale: locale,
   localizationsDelegates: const [
@@ -20,5 +21,6 @@ MaterialApp lazyApp({
   theme: theme,
   debugShowCheckedModeBanner: debugShowCheckedModeBanner,
   builder: builder,
+  routes: routes,
   home: home,
 );
