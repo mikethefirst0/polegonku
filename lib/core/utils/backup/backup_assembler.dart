@@ -74,6 +74,7 @@ class BackupAssembler {
     String goalSettingsJsonFileName = BackupFileNames.goalSettings,
     String favouriteJsonFileName = BackupFileNames.favourite,
     Directory? lazyRoot,
+    int photoBudgetBytes = LazyBackup.photoBudgetBytes,
   }) async {
     final imagePaths = <String>[];
 
@@ -163,7 +164,11 @@ class BackupAssembler {
     });
 
     await _addUserImages(sink, imagePaths);
-    return LazyBackup.addToSink(sink, inRoot: lazyRoot);
+    return LazyBackup.addToSink(
+      sink,
+      inRoot: lazyRoot,
+      photoBudgetBytes: photoBudgetBytes,
+    );
   }
 
   Future<void> _addJson(

@@ -666,6 +666,65 @@ void main() {
   });
 
   test(
+    'JSON export reports food-diary photos the photo limit left out',
+    () async {
+      final photoDir = Directory('${tempRoot.path}/${LazyData.photoDirName}');
+      await photoDir.create(recursive: true);
+      await File(
+        '${photoDir.path}/1700000000000.jpg',
+      ).writeAsBytes([1, 2, 3, 4]);
+      await File(
+        '${photoDir.path}/1700000001000.jpg',
+      ).writeAsBytes([5, 6, 7, 8]);
+      await File(
+        '${photoDir.path}/1700000002000.jpg',
+      ).writeAsBytes([9, 10, 11, 12]);
+
+      final usecase = ExportDataUsecase(
+        _StubUserActivityRepository(),
+        _StubIntakeRepository([]),
+        _StubTrackedDayRepository(),
+        _StubRecipeRepository(),
+        _StubCustomMealDataSource(const []),
+        _StubWeightLogRepository(),
+        _StubTemplateRepository(),
+        _StubConfigRepository(),
+        _StubFavouriteMealRepository(),
+      );
+
+      final report = await usecase.assembleArchiveWithReport(
+        format: ExportFormat.json,
+        userActivityJsonFileName: 'user_activity.json',
+        userIntakeJsonFileName: 'user_intake.json',
+        trackedDayJsonFileName: 'user_tracked_day.json',
+        recipeJsonFileName: 'user_recipes.json',
+        weightLogJsonFileName: 'weight_log.json',
+        customActivityTemplateJsonFileName: 'custom_activity_templates.json',
+        // Two 4-byte photos fit; the oldest third one is left out.
+        photoBudgetBytes: 8,
+      );
+
+      expect(report.omittedPhotos, 1);
+      final prefix = 'lazy/${LazyData.photoDirName}/';
+      expect(report.archive.findFile('${prefix}1700000002000.jpg'), isNotNull);
+      expect(report.archive.findFile('${prefix}1700000001000.jpg'), isNotNull);
+      expect(report.archive.findFile('${prefix}1700000000000.jpg'), isNull);
+
+      final csv = await usecase.assembleArchiveWithReport(
+        format: ExportFormat.csv,
+        userActivityJsonFileName: 'user_activity.json',
+        userIntakeJsonFileName: 'user_intake.json',
+        trackedDayJsonFileName: 'user_tracked_day.json',
+        recipeJsonFileName: 'user_recipes.json',
+        weightLogJsonFileName: 'weight_log.json',
+        customActivityTemplateJsonFileName: 'custom_activity_templates.json',
+        photoBudgetBytes: 8,
+      );
+      expect(csv.omittedPhotos, 0);
+    },
+  );
+
+  test(
     'automatic streaming backup matches manual JSON and restores through import',
     () async {
       const slug = 'meal_images/scheduled.webp';

@@ -1247,6 +1247,15 @@
   "exportImportErrorLabel": "Export / Import error",
   "exportImportErrorUnreadableLabel": "The selected file could not be read. Choose the .zip backup that OpenNutriTracker exported.",
   "exportImportErrorWriteFailedLabel": "The file could not be saved to the chosen location. Try a different folder.",
+  "exportImportPhotosOmitted": "{count, plural, one{{count} food-diary photo was left out of the archive: it didn't fit the 100 MB photo limit.} other{{count} food-diary photos were left out of the archive: they didn't fit the 100 MB photo limit.}}",
+  "@exportImportPhotosOmitted": {
+    "description": "Shown under the export success line when the 100 MB photo limit kept some \"Легко\" food-diary photos out of the archive.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "exportImportSuccessLabel": "Export / Import successful",
   "fatLabel": "fat",
   "fatLabelShort": "f",

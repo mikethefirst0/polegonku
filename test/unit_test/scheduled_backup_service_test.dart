@@ -95,6 +95,7 @@ class _FakeAssembler implements BackupAssembler {
     String goalSettingsJsonFileName = BackupFileNames.goalSettings,
     String favouriteJsonFileName = BackupFileNames.favourite,
     Directory? lazyRoot,
+    int photoBudgetBytes = LazyBackup.photoBudgetBytes,
   }) async {
     calls++;
     entered?.complete();

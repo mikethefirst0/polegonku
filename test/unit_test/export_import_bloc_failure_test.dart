@@ -74,11 +74,11 @@ final class _PickedFile extends PlatformFile {
   Stream<Uint8List> readAsByteStream() => File(path!).openRead().cast();
 }
 
-/// Export that fails the way the test says. The archive assembly is
-/// covered elsewhere; here only the bloc's handling of the failure is
-/// under test.
+/// Export that fails the way the test says, or returns [result] when one
+/// is given. The archive assembly is covered elsewhere; here only the
+/// bloc's handling of the outcome is under test.
 class _ThrowingExportDataUsecase extends ExportDataUsecase {
-  _ThrowingExportDataUsecase(this.error)
+  _ThrowingExportDataUsecase(this.error, {this.result})
     : super(
         UserActivityRepository(UserActivityDataSource(_provider)),
         IntakeRepository(IntakeDataSource(_provider)),
@@ -98,9 +98,10 @@ class _ThrowingExportDataUsecase extends ExportDataUsecase {
       );
 
   final Object error;
+  final ExportDataResult? result;
 
   @override
-  Future<bool> exportData(
+  Future<ExportDataResult> exportData(
     String exportZipFileName,
     String userActivityJsonFileName,
     String userIntakeJsonFileName,
@@ -115,6 +116,8 @@ class _ThrowingExportDataUsecase extends ExportDataUsecase {
     String trackedDayCsvFileName = 'user_tracked_day.csv',
     String goalSettingsJsonFileName = 'goal_settings.json',
   }) async {
+    final scripted = result;
+    if (scripted != null) return scripted;
     throw error;
   }
 }
@@ -139,6 +142,7 @@ final _provider = FakeHiveDBProvider();
 ExportImportBloc _bloc({
   Future<PlatformFile?> Function()? pickFile,
   Object? exportError,
+  ExportDataResult? exportResult,
   Object? sampleCsvError,
 }) {
   final userActivityRepository = UserActivityRepository(
@@ -157,7 +161,10 @@ ExportImportBloc _bloc({
   );
 
   return ExportImportBloc(
-    _ThrowingExportDataUsecase(exportError ?? StateError('unused')),
+    _ThrowingExportDataUsecase(
+      exportError ?? StateError('unused'),
+      result: exportResult,
+    ),
     ImportDataUsecase(
       userActivityRepository,
       intakeRepository,
@@ -333,6 +340,30 @@ void main() {
         expect(severe.single.stackTrace, isNotNull);
       },
     );
+
+    test('a JSON export that left photos out reports how many', () async {
+      final bloc = _bloc(
+        exportResult: const ExportDataResult(saved: true, omittedPhotos: 3),
+      );
+      addTearDown(bloc.close);
+
+      final states = await _drive(bloc, const ExportDataEvent());
+
+      expect(states, [
+        ExportImportLoadingState(),
+        const ExportImportSuccess(omittedPhotos: 3),
+      ]);
+    });
+
+    test('an export with every photo included reports zero omitted', () async {
+      final bloc = _bloc(exportResult: const ExportDataResult(saved: true));
+      addTearDown(bloc.close);
+
+      final states = await _drive(bloc, const ExportDataEvent());
+
+      expect(states.last, const ExportImportSuccess());
+      expect((states.last as ExportImportSuccess).omittedPhotos, 0);
+    });
 
     test('sample downloads share the classification', () async {
       final bloc = _bloc(

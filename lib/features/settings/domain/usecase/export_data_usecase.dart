@@ -21,6 +21,7 @@ import 'package:opennutritracker/core/utils/backup/backup_archive_writer.dart';
 import 'package:opennutritracker/core/utils/backup/backup_assembler.dart';
 import 'package:opennutritracker/core/utils/csv_data_exporter.dart';
 import 'package:opennutritracker/core/utils/export_write_verifier.dart';
+import 'package:opennutritracker/core/utils/lazy_backup.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/features/settings/domain/export_import_failure.dart';
 import 'package:opennutritracker/features/settings/domain/tracked_day_boundary_record.dart';
@@ -29,6 +30,23 @@ import 'package:opennutritracker/features/settings/domain/tracked_day_boundary_r
 /// JSON is the canonical backup-and-restore format the app re-imports from;
 /// CSV is a one-way spreadsheet-friendly view for analysis / sharing.
 enum ExportFormat { json, csv }
+
+/// Outcome of a manual export from Settings.
+///
+/// [saved] is false when the user dismissed the system save dialog.
+/// [omittedPhotos] counts the «Легко» food-diary photos that did not fit the
+/// per-archive photo budget of a JSON bundle, so the dialog can tell the user
+/// instead of dropping them silently. CSV exports never carry those photos,
+/// so they report zero.
+class ExportDataResult {
+  const ExportDataResult({required this.saved, this.omittedPhotos = 0});
+
+  /// The user closed the save dialog without choosing a location.
+  static const cancelled = ExportDataResult(saved: false);
+
+  final bool saved;
+  final int omittedPhotos;
+}
 
 class ExportDataUsecase {
   final UserActivityRepository _userActivityRepository;
@@ -64,7 +82,7 @@ class ExportDataUsecase {
   /// activity templates, goal settings and favourites are omitted from CSV
   /// because their shape doesn't flatten cleanly. A user who wants both can
   /// run the export twice. See `docs/export-format.md` for the schema.
-  Future<bool> exportData(
+  Future<ExportDataResult> exportData(
     String exportZipFileName,
     String userActivityJsonFileName,
     String userIntakeJsonFileName,
@@ -79,7 +97,7 @@ class ExportDataUsecase {
     String trackedDayCsvFileName = 'user_tracked_day.csv',
     String goalSettingsJsonFileName = 'goal_settings.json',
   }) async {
-    final archive = await assembleArchive(
+    final report = await assembleArchiveWithReport(
       format: format,
       userActivityJsonFileName: userActivityJsonFileName,
       userIntakeJsonFileName: userIntakeJsonFileName,
@@ -95,7 +113,7 @@ class ExportDataUsecase {
     );
 
     // Save the zip file to the user-specified location
-    final zipBytes = ZipEncoder().encode(archive);
+    final zipBytes = ZipEncoder().encode(report.archive);
     if (zipBytes.isEmpty) {
       // We built the archive ourselves a few lines up, so this should be
       // unreachable — but if it ever happens, fail loudly rather than
@@ -121,11 +139,14 @@ class ExportDataUsecase {
 
         if (result == null) {
           // User cancelled the save dialog.
-          return false;
+          return ExportDataResult.cancelled;
         }
 
         ExportWriteVerifier.verify(result, zipBytes.length);
-        return true;
+        return ExportDataResult(
+          saved: true,
+          omittedPhotos: report.omittedPhotos,
+        );
       },
     );
   }
@@ -156,30 +177,70 @@ class ExportDataUsecase {
     String userIntakeCsvFileName = 'user_intake.csv',
     String trackedDayCsvFileName = 'user_tracked_day.csv',
   }) async {
+    final report = await assembleArchiveWithReport(
+      format: format,
+      userActivityJsonFileName: userActivityJsonFileName,
+      userIntakeJsonFileName: userIntakeJsonFileName,
+      trackedDayJsonFileName: trackedDayJsonFileName,
+      recipeJsonFileName: recipeJsonFileName,
+      weightLogJsonFileName: weightLogJsonFileName,
+      customActivityTemplateJsonFileName: customActivityTemplateJsonFileName,
+      goalSettingsJsonFileName: goalSettingsJsonFileName,
+      favouriteJsonFileName: favouriteJsonFileName,
+      userActivityCsvFileName: userActivityCsvFileName,
+      userIntakeCsvFileName: userIntakeCsvFileName,
+      trackedDayCsvFileName: trackedDayCsvFileName,
+    );
+    return report.archive;
+  }
+
+  /// Builds the bundle in memory and reports how many «Легко» food-diary
+  /// photos did not fit the photo budget of a JSON archive.
+  ///
+  /// [photoBudgetBytes] is exposed so a test can force the omission without
+  /// writing a hundred megabytes; production callers keep the default.
+  Future<({Archive archive, int omittedPhotos})> assembleArchiveWithReport({
+    required ExportFormat format,
+    required String userActivityJsonFileName,
+    required String userIntakeJsonFileName,
+    required String trackedDayJsonFileName,
+    required String recipeJsonFileName,
+    required String weightLogJsonFileName,
+    required String customActivityTemplateJsonFileName,
+    String goalSettingsJsonFileName = 'goal_settings.json',
+    String favouriteJsonFileName = 'user_favourites.json',
+    String userActivityCsvFileName = 'user_activity.csv',
+    String userIntakeCsvFileName = 'user_intake.csv',
+    String trackedDayCsvFileName = 'user_tracked_day.csv',
+    int photoBudgetBytes = LazyBackup.photoBudgetBytes,
+  }) async {
     if (format == ExportFormat.json) {
       final sink = MemoryArchiveSink();
-      await BackupAssembler(
-        _userActivityRepository,
-        _intakeRepository,
-        _trackedDayRepository,
-        _recipeRepository,
-        _customMealDataSource,
-        _weightLogRepository,
-        _customActivityTemplateRepository,
-        _configRepository,
-        _favouriteMealRepository,
-      ).assembleJsonToSink(
-        sink,
-        userActivityJsonFileName: userActivityJsonFileName,
-        userIntakeJsonFileName: userIntakeJsonFileName,
-        trackedDayJsonFileName: trackedDayJsonFileName,
-        recipeJsonFileName: recipeJsonFileName,
-        weightLogJsonFileName: weightLogJsonFileName,
-        customActivityTemplateJsonFileName: customActivityTemplateJsonFileName,
-        goalSettingsJsonFileName: goalSettingsJsonFileName,
-        favouriteJsonFileName: favouriteJsonFileName,
-      );
-      return sink.archive;
+      final lazyResult =
+          await BackupAssembler(
+            _userActivityRepository,
+            _intakeRepository,
+            _trackedDayRepository,
+            _recipeRepository,
+            _customMealDataSource,
+            _weightLogRepository,
+            _customActivityTemplateRepository,
+            _configRepository,
+            _favouriteMealRepository,
+          ).assembleJsonToSink(
+            sink,
+            userActivityJsonFileName: userActivityJsonFileName,
+            userIntakeJsonFileName: userIntakeJsonFileName,
+            trackedDayJsonFileName: trackedDayJsonFileName,
+            recipeJsonFileName: recipeJsonFileName,
+            weightLogJsonFileName: weightLogJsonFileName,
+            customActivityTemplateJsonFileName:
+                customActivityTemplateJsonFileName,
+            goalSettingsJsonFileName: goalSettingsJsonFileName,
+            favouriteJsonFileName: favouriteJsonFileName,
+            photoBudgetBytes: photoBudgetBytes,
+          );
+      return (archive: sink.archive, omittedPhotos: lazyResult.omittedPhotos);
     }
 
     final archive = Archive();
@@ -237,7 +298,7 @@ class ExportDataUsecase {
         );
       }
     });
-    return archive;
+    return (archive: archive, omittedPhotos: 0);
   }
 
   /// The relative slug of every user-attached photo that belongs in a JSON
