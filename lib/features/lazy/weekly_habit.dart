@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/features/lazy/habit_reminder.dart';
 import 'package:opennutritracker/features/lazy/lazy_store.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
@@ -151,12 +152,20 @@ class HabitCard extends StatelessWidget {
   final DateTime now;
   final VoidCallback onToggleToday;
   final ValueChanged<String> onPick;
+  final HabitReminder reminder;
+  final bool reminderBusy;
+  final ValueChanged<bool>? onToggleReminder;
+  final VoidCallback? onPickReminderTime;
   const HabitCard({
     super.key,
     required this.state,
     required this.now,
     required this.onToggleToday,
     required this.onPick,
+    this.reminder = const HabitReminder(),
+    this.reminderBusy = false,
+    this.onToggleReminder,
+    this.onPickReminderTime,
   });
 
   @override
@@ -188,85 +197,127 @@ class HabitCard extends StatelessWidget {
       s.lazyHabitDaySun,
     ];
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    s.lazyHabitCardTitle,
-                    style: t.labelLarge?.copyWith(color: scheme.primary),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        s.lazyHabitCardTitle,
+                        style: t.labelLarge?.copyWith(color: scheme.primary),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _pick(context),
+                      child: Text(s.lazyHabitChangeButton),
+                    ),
+                  ],
                 ),
-                TextButton(
-                  onPressed: () => _pick(context),
-                  child: Text(s.lazyHabitChangeButton),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(habitTitle(s, habit.id), style: t.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(habitWhy(s, habit.id), style: t.bodySmall),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 7; i++)
+                            Expanded(
+                              child: _DayDot(
+                                label: letters[i],
+                                done: state.doneOn(
+                                  start.add(Duration(days: i)),
+                                ),
+                                today: i == now.weekday - 1,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: doneToday
+                            ? FilledButton.tonalIcon(
+                                onPressed: onToggleToday,
+                                icon: const Icon(Icons.check_circle),
+                                label: Text(s.lazyHabitDoneToday),
+                              )
+                            : OutlinedButton.icon(
+                                onPressed: onToggleToday,
+                                icon: const Icon(Icons.check),
+                                label: Text(s.lazyHabitMarkToday),
+                              ),
+                      ),
+                      if (state.lastWeekDone >= 4 &&
+                          state.doneDays.isEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          s.lazyHabitLastWeek(state.lastWeekDone),
+                          style: t.bodySmall,
+                        ),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            onPressed: () => onPick(nextHabit(habit.id).id),
+                            icon: const Icon(Icons.arrow_forward),
+                            label: Text(
+                              s.lazyHabitNextButton(
+                                habitTitle(
+                                  s,
+                                  nextHabit(habit.id).id,
+                                ).toLowerCase(),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(habitTitle(s, habit.id), style: t.titleMedium),
-                  const SizedBox(height: 2),
-                  Text(habitWhy(s, habit.id), style: t.bodySmall),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      for (var i = 0; i < 7; i++)
-                        Expanded(
-                          child: _DayDot(
-                            label: letters[i],
-                            done: state.doneOn(start.add(Duration(days: i))),
-                            today: i == now.weekday - 1,
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: doneToday
-                        ? FilledButton.tonalIcon(
-                            onPressed: onToggleToday,
-                            icon: const Icon(Icons.check_circle),
-                            label: Text(s.lazyHabitDoneToday),
-                          )
-                        : OutlinedButton.icon(
-                            onPressed: onToggleToday,
-                            icon: const Icon(Icons.check),
-                            label: Text(s.lazyHabitMarkToday),
-                          ),
-                  ),
-                  if (state.lastWeekDone >= 4 && state.doneDays.isEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      s.lazyHabitLastWeek(state.lastWeekDone),
-                      style: t.bodySmall,
-                    ),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        onPressed: () => onPick(nextHabit(habit.id).id),
-                        icon: const Icon(Icons.arrow_forward),
-                        label: Text(
-                          s.lazyHabitNextButton(
-                            habitTitle(s, nextHabit(habit.id).id).toLowerCase(),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+          ),
+          // The reminder rows sit outside the body padding so the divider
+          // spans the card and the tiles keep Material's 16dp inset, lining up
+          // with the habit text above.
+          if (onToggleReminder != null) ...[
+            const Divider(height: 1),
+            Semantics(
+              identifier: 'lazy-habit-reminder-switch',
+              child: SwitchListTile(
+                secondary: const Icon(Icons.alarm),
+                title: Text(s.lazyHabitReminderTitle),
+                subtitle: Text(
+                  reminder.enabled
+                      ? s.lazyMeasurementsReminderDaily(reminder.timeLabel)
+                      : s.lazyHabitReminderQuiet,
+                ),
+                value: reminder.enabled,
+                onChanged: reminderBusy ? null : onToggleReminder,
               ),
             ),
+            if (reminder.enabled)
+              Semantics(
+                identifier: 'lazy-habit-reminder-time',
+                child: ListTile(
+                  leading: const Icon(Icons.schedule),
+                  title: Text(s.lazyMeasurementsTimeLabel),
+                  trailing: Text(reminder.timeLabel, style: t.titleMedium),
+                  onTap: reminderBusy ? null : onPickReminderTime,
+                ),
+              ),
           ],
-        ),
+        ],
       ),
     );
   }

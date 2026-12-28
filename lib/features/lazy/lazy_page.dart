@@ -21,6 +21,7 @@ import 'package:opennutritracker/features/lazy/goal_forecast.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/lazy/week_summary.dart';
 import 'package:opennutritracker/features/lazy/food_myths.dart';
+import 'package:opennutritracker/features/lazy/habit_reminder.dart';
 import 'package:opennutritracker/features/lazy/hunger_checkin.dart';
 import 'package:opennutritracker/features/lazy/insights.dart';
 import 'package:opennutritracker/features/lazy/lazy_store.dart';
@@ -37,6 +38,7 @@ import 'package:opennutritracker/features/lazy/weight_trend.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
+import 'package:opennutritracker/core/utils/notification_service.dart';
 import 'package:opennutritracker/core/utils/reload_diary_and_trends.dart';
 import 'package:opennutritracker/features/fasting/domain/usecase/get_active_fasting_session_usecase.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
@@ -58,6 +60,8 @@ class _LazyPageState extends State<LazyPage> {
   List<TrendPoint> _trend = [];
   List<CalorieSource> _sources = [];
   HabitState _habit = const HabitState();
+  HabitReminder _habitReminder = const HabitReminder();
+  bool _habitReminderBusy = false;
   List<DateTime> _photoTimes = [];
   List<DateTime> _checkInTimes = [];
   List<DateTime> _weighTimes = [];
@@ -122,6 +126,7 @@ class _LazyPageState extends State<LazyPage> {
     if (!mounted || generation != _loadGeneration) return;
     setState(() {
       _habit = HabitState.fromJson(stored['habit'], now);
+      _habitReminder = HabitReminder.fromJson(stored['habitReminder']);
       _photoTimes = photos;
       _checkInTimes = [for (final c in checkIns) c.at];
       _loading = false;
@@ -370,6 +375,80 @@ class _LazyPageState extends State<LazyPage> {
     LazyStore.update((d) => d['habit'] = next.toJson(DateTime.now()));
   }
 
+  Future<void> _applyHabitReminder({bool? on, TimeOfDay? time}) async {
+    if (!mounted) return;
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final enable = on ?? _habitReminder.enabled;
+    final h = time?.hour ?? _habitReminder.hour;
+    final m = time?.minute ?? _habitReminder.minute;
+    setState(() => _habitReminderBusy = true);
+    var applied = enable;
+    var failed = false;
+    try {
+      final service = locator<NotificationService>();
+      if (enable) {
+        if (await service.requestPermission()) {
+          await service.scheduleHabitReminder(
+            hour: h,
+            minute: m,
+            title: s.lazyHabitReminderNotificationTitle,
+            body: s.lazyHabitReminderNotificationBody,
+            channelName: s.lazyHabitReminderChannelName,
+            channelDescription: s.lazyHabitReminderChannelDescription,
+          );
+        } else {
+          applied = false;
+          messenger.showSnackBar(
+            SnackBar(content: Text(s.lazyMeasurementsNotificationsDenied)),
+          );
+        }
+      } else {
+        await service.cancelHabitReminder();
+      }
+    } catch (_) {
+      // Keep the stored state untouched: the previously scheduled reminder
+      // (if any) is still what the phone has, so the switch must not claim
+      // otherwise. The snackbar offers to repeat the same action.
+      failed = true;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(s.lazyMeasurementsReminderFailed),
+          action: SnackBarAction(
+            label: s.lazyMovementRetry,
+            onPressed: () => _applyHabitReminder(
+              on: enable,
+              time: TimeOfDay(hour: h, minute: m),
+            ),
+          ),
+        ),
+      );
+    }
+    if (failed) {
+      if (!mounted) return;
+      setState(() => _habitReminderBusy = false);
+      return;
+    }
+    final next = HabitReminder(enabled: applied, hour: h, minute: m);
+    await LazyStore.update((d) => d['habitReminder'] = next.toJson());
+    if (!mounted) return;
+    setState(() {
+      _habitReminder = next;
+      _habitReminderBusy = false;
+    });
+  }
+
+  Future<void> _pickHabitReminderTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: _habitReminder.hour,
+        minute: _habitReminder.minute,
+      ),
+    );
+    if (picked != null) await _applyHabitReminder(time: picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -419,6 +498,10 @@ class _LazyPageState extends State<LazyPage> {
         onOpenFasting: _fasting == null ? null : _openFasting,
         onToggleHabitToday: () => _setHabit(_habit.toggle(now)),
         onPickHabit: (id) => _setHabit(_habit.pick(id)),
+        habitReminder: _habitReminder,
+        habitReminderBusy: _habitReminderBusy,
+        onToggleHabitReminder: (enabled) => _applyHabitReminder(on: enabled),
+        onPickHabitReminderTime: _pickHabitReminderTime,
       ),
     );
   }
@@ -522,6 +605,10 @@ class LazyView extends StatelessWidget {
   final VoidCallback onOpenAdaptiveGoal;
   final VoidCallback onToggleHabitToday;
   final ValueChanged<String> onPickHabit;
+  final HabitReminder habitReminder;
+  final bool habitReminderBusy;
+  final ValueChanged<bool>? onToggleHabitReminder;
+  final VoidCallback? onPickHabitReminderTime;
 
   /// Состояние резервной копии; null — карточку не показываем.
   final BackupCardModel? backup;
@@ -558,6 +645,10 @@ class LazyView extends StatelessWidget {
     required this.onOpenAdaptiveGoal,
     required this.onToggleHabitToday,
     required this.onPickHabit,
+    this.habitReminder = const HabitReminder(),
+    this.habitReminderBusy = false,
+    this.onToggleHabitReminder,
+    this.onPickHabitReminderTime,
     this.backup,
     this.onOpenBackup,
     this.waterMl,
@@ -611,6 +702,10 @@ class LazyView extends StatelessWidget {
               now: now,
               onToggleToday: onToggleHabitToday,
               onPick: onPickHabit,
+              reminder: habitReminder,
+              reminderBusy: habitReminderBusy,
+              onToggleReminder: onToggleHabitReminder,
+              onPickReminderTime: onPickHabitReminderTime,
             ),
             if (waterMl != null &&
                 waterGoalMl != null &&

@@ -232,7 +232,7 @@ class LazyBackup {
         // Напоминания — состояние устройства, а не данных: оставляем то,
         // что уже настроено здесь, иначе выключаем, чтобы переключатель
         // не показывал «включено» без запланированных уведомлений.
-        for (final key in const ['move', 'weighReminder']) {
+        for (final key in const ['move', 'weighReminder', 'habitReminder']) {
           final here = current is Map ? current[key] : null;
           final there = copy[key];
           if (here is Map) {

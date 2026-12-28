@@ -202,6 +202,7 @@ void main() {
               'habit': {'id': 'water'},
               'move': {'on': true, 'from': 9, 'to': 18},
               'weighReminder': {'on': true, 'hour': 7},
+              'habitReminder': {'on': true, 'h': 20, 'm': 30},
             }),
           );
         expect(await LazyBackup.restoreFrom(archive, inRoot: root), 1);
@@ -215,15 +216,18 @@ void main() {
       expect(fresh['habit'], {'id': 'water'});
       expect(fresh['move'], {'on': false, 'from': 9, 'to': 18});
       expect(fresh['weighReminder'], {'on': false, 'hour': 7});
+      expect(fresh['habitReminder'], {'on': false, 'h': 20, 'm': 30});
 
       // Здесь уже настроено иначе — это и остаётся.
       final kept = await restore({
         'habit': {'id': 'walk'},
         'move': {'on': true, 'from': 10, 'to': 20},
+        'habitReminder': {'on': true, 'h': 7, 'm': 15},
       });
       expect(kept['habit'], {'id': 'water'});
       expect(kept['move'], {'on': true, 'from': 10, 'to': 20});
       expect(kept['weighReminder'], {'on': false, 'hour': 7});
+      expect(kept['habitReminder'], {'on': true, 'h': 7, 'm': 15});
     });
 
     test('photos are taken newest first until the budget runs out', () async {

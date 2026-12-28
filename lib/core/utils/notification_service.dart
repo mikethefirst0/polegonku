@@ -19,6 +19,8 @@ class NotificationService {
   static const String _moveChannelId = 'move_reminder';
   static const int _weighReminderId = 90;
   static const String _weighChannelId = 'weigh_reminder';
+  static const int _habitReminderId = 92;
+  static const String _habitChannelId = 'habit_reminder';
   static const int _hungerPauseId = 95;
   static const String _hungerPauseChannelId = 'hunger_pause';
 
@@ -322,6 +324,47 @@ class NotificationService {
   Future<void> cancelWeighReminder() async {
     await _ensureInitialized();
     await _plugin.cancel(id: _weighReminderId);
+  }
+
+  /// «Полегоньку»: ежедневное напоминание отметить привычку недели. Один
+  /// идентификатор, поэтому повторный вызов заменяет прежнее время.
+  Future<void> scheduleHabitReminder({
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+    required String channelName,
+    required String channelDescription,
+  }) async {
+    await _ensureInitialized();
+    await _plugin.zonedSchedule(
+      id: _habitReminderId,
+      title: title,
+      body: body,
+      scheduledDate: computeNextOccurrence(
+        tz.TZDateTime.now(tz.local),
+        hour,
+        minute,
+      ),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _habitChannelId,
+          channelName,
+          channelDescription: channelDescription,
+          importance: Importance.low,
+          priority: Priority.low,
+        ),
+        iOS: const DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+    _log.fine('Habit reminder scheduled for $hour:$minute');
+  }
+
+  Future<void> cancelHabitReminder() async {
+    await _ensureInitialized();
+    await _plugin.cancel(id: _habitReminderId);
   }
 
   /// Cancels every notification this app has scheduled.
