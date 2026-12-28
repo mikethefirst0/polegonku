@@ -5,6 +5,7 @@ import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
 import 'package:opennutritracker/core/utils/lazy_data.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
+import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
@@ -54,6 +55,13 @@ class _LazyPageState extends State<LazyPage> {
   double? _profileKg;
   BodyWeightUnit _unit = BodyWeightUnit.kg;
 
+  /// Идёт первая загрузка: показываем индикатор, а не нули и пустые карточки.
+  bool _loading = true;
+
+  /// Номер последней загрузки. Ответы устаревших загрузок отбрасываются, если
+  /// изменение данных уже запустило новую, пока прежняя ещё читает диск.
+  int _loadGeneration = 0;
+
   @override
   void initState() {
     super.initState();
@@ -67,68 +75,119 @@ class _LazyPageState extends State<LazyPage> {
     super.dispose();
   }
 
+  /// Читает всё нужное вкладке одним заходом: независимые источники стартуют
+  /// одновременно, а не по очереди, и применяется только результат самой
+  /// свежей загрузки.
   Future<void> _load() async {
-    final stored = await LazyStore.read();
-    if (!mounted) return;
+    final generation = ++_loadGeneration;
+    final now = DateTime.now();
+    final storedF = LazyStore.read();
+    final checkInsF = CheckInStore.load();
+    final photosF = _loadPhotoTimes();
+    final profileF = _profile();
+    final trendF = _weightTrend();
+    final sourcesF = _calorieSources(now);
+    final stored = await storedF;
+    final checkIns = await checkInsF;
+    final photos = await photosF;
+    if (!mounted || generation != _loadGeneration) return;
     setState(() {
-      _habit = HabitState.fromJson(stored['habit'], DateTime.now());
-    });
-    var photos = <DateTime>[];
-    try {
-      photos = [for (final f in await PhotoDiary.list()) PhotoDiary.timeOf(f)!];
-    } catch (_) {
-      // Нет доступа к папке с фото — показываем вкладку без счётчика.
-    }
-    final checkIns = [for (final c in await CheckInStore.load()) c.at];
-    if (!mounted) return;
-    setState(() {
+      _habit = HabitState.fromJson(stored['habit'], now);
       _photoTimes = photos;
-      _checkInTimes = checkIns;
+      _checkInTimes = [for (final c in checkIns) c.at];
+      _loading = false;
     });
+    final profile = await profileF;
+    if (!mounted || generation != _loadGeneration) return;
+    if (profile != null) {
+      setState(() {
+        _targetKg = profile.targetKg;
+        _profileKg = profile.profileKg;
+        _unit = profile.unit;
+      });
+    }
+    final trend = await trendF;
+    final sources = await sourcesF;
+    if (!mounted || generation != _loadGeneration) return;
+    if (trend != null) {
+      setState(() {
+        _trend = trend.trend;
+        _weighTimes = trend.weighTimes;
+      });
+    }
+    if (sources != null) setState(() => _sources = sources);
+  }
+
+  /// Даты фото из фотодневника. Нет доступа к папке — вкладка работает без
+  /// счётчика, как и раньше.
+  Future<List<DateTime>> _loadPhotoTimes() async {
+    try {
+      return [for (final f in await PhotoDiary.list()) PhotoDiary.timeOf(f)!];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<({double? targetKg, double? profileKg, BodyWeightUnit unit})?>
+  _profile() async {
     try {
       final user = await locator<GetUserUsecase>().getUserData();
       final config = await locator<GetConfigUsecase>().getConfig();
-      if (!mounted) return;
-      setState(() {
-        _targetKg = user.targetWeightKg;
-        _profileKg = user.weightKG;
-        _unit = config.bodyWeightUnit;
-      });
+      return (
+        targetKg: user.targetWeightKg,
+        profileKg: user.weightKG,
+        unit: config.bodyWeightUnit,
+      );
     } catch (_) {
       // Профиль ещё не заполнен — прогноз по цели просто не показываем.
-    }
-    try {
-      final entries = await locator<GetWeightLogUsecase>().getAllEntries();
-      if (!mounted) return;
-      final trend = emaTrend([for (final e in entries) (e.date, e.weightKg)]);
-      setState(() {
-        _trend = trend;
-        _weighTimes = [for (final e in entries) e.date];
-      });
-      final now = DateTime.now();
-      final intakeUc = locator<GetIntakeUsecase>();
-      final items = <(String, DateTime, double)>[];
-      for (var i = 0; i < 7; i++) {
-        final day = now.subtract(Duration(days: i));
-        for (final list in await Future.wait([
-          intakeUc.getBreakfastIntakeByDay(day),
-          intakeUc.getLunchIntakeByDay(day),
-          intakeUc.getDinnerIntakeByDay(day),
-          intakeUc.getSnackIntakeByDay(day),
-        ])) {
-          for (final it in list) {
-            items.add((it.meal.name ?? '', it.dateTime, it.totalKcal));
-          }
-        }
-      }
-      if (!mounted) return;
-      setState(() {
-        _sources = topCalorieSources(items);
-      });
-    } catch (_) {
-      // Аналитика необязательна: при ошибке данных вкладка работает без неё.
+      return null;
     }
   }
+
+  Future<({List<TrendPoint> trend, List<DateTime> weighTimes})?>
+  _weightTrend() async {
+    try {
+      final entries = await locator<GetWeightLogUsecase>().getAllEntries();
+      return (
+        trend: emaTrend([for (final e in entries) (e.date, e.weightKg)]),
+        weighTimes: [for (final e in entries) e.date],
+      );
+    } catch (_) {
+      // Аналитика необязательна: без записей веса вкладка работает без неё.
+      return null;
+    }
+  }
+
+  Future<List<CalorieSource>?> _calorieSources(DateTime now) async {
+    try {
+      final intakeUc = locator<GetIntakeUsecase>();
+      // Все 28 запросов (7 дней × 4 приёма) стартуют сразу, а не семью
+      // последовательными кругами.
+      final lists = await Future.wait([
+        for (var i = 0; i < 7; i++)
+          ..._intakeQueriesForDay(intakeUc, now.subtract(Duration(days: i))),
+      ]);
+      final items = <(String, DateTime, double)>[
+        for (final list in lists)
+          for (final it in list)
+            (it.meal.name ?? '', it.dateTime, it.totalKcal),
+      ];
+      return topCalorieSources(items);
+    } catch (_) {
+      // Аналитика необязательна: при ошибке данных вкладка работает без неё.
+      return null;
+    }
+  }
+
+  List<Future<List<IntakeEntity>>> _intakeQueriesForDay(
+    GetIntakeUsecase intakeUc,
+    DateTime day,
+  ) => [
+    intakeUc.getBreakfastIntakeByDay(day),
+    intakeUc.getLunchIntakeByDay(day),
+    intakeUc.getDinnerIntakeByDay(day),
+    intakeUc.getSnackIntakeByDay(day),
+  ];
 
   Future<void> _quickPhoto() => quickPhotoFlow(context);
 
@@ -168,6 +227,15 @@ class _LazyPageState extends State<LazyPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loading) {
+      return Center(
+        child: Semantics(
+          identifier: 'lazy-loading',
+          label: S.of(context).lazyTabLoading,
+          child: const CircularProgressIndicator(),
+        ),
+      );
+    }
     final now = DateTime.now();
     return RefreshIndicator(
       onRefresh: _load,
