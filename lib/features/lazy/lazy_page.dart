@@ -8,6 +8,8 @@ import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/get_water_intake_usecase.dart';
+import 'package:opennutritracker/features/home/presentation/widgets/log_water_dialog.dart';
 import 'package:opennutritracker/features/lazy/backup_status.dart';
 import 'package:opennutritracker/features/lazy/evidence_page.dart';
 import 'package:opennutritracker/features/lazy/first_steps.dart';
@@ -29,6 +31,7 @@ import 'package:opennutritracker/features/lazy/product_sets.dart';
 import 'package:opennutritracker/features/lazy/support_page.dart';
 import 'package:opennutritracker/features/lazy/trend_chart.dart';
 import 'package:opennutritracker/features/lazy/weekly_habit.dart';
+import 'package:opennutritracker/features/lazy/water_card.dart';
 import 'package:opennutritracker/features/lazy/weight_trend.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
@@ -63,6 +66,14 @@ class _LazyPageState extends State<LazyPage> {
   /// (хранилище недоступно), карточка копии тогда не показывается.
   BackupSchedule? _backupSchedule;
 
+  /// Вода за сегодня и дневная цель; null — данных ещё нет или журнал воды
+  /// прочитать не удалось. Тогда карточка воды либо не показывается (журнала
+  /// нет в приложении), либо показывает ошибку с кнопкой повтора.
+  int? _waterMl;
+  int _waterGoalMl = 0;
+  bool _usesImperialUnits = false;
+  bool _waterFailed = false;
+
   /// Идёт первая загрузка: показываем индикатор, а не нули и пустые карточки.
   bool _loading = true;
 
@@ -96,6 +107,7 @@ class _LazyPageState extends State<LazyPage> {
     final trendF = _weightTrend();
     final sourcesF = _calorieSources(now);
     final backupF = _readBackupSchedule();
+    final waterF = _water();
     final stored = await storedF;
     final checkIns = await checkInsF;
     final photos = await photosF;
@@ -128,6 +140,62 @@ class _LazyPageState extends State<LazyPage> {
     final backup = await backupF;
     if (!mounted || generation != _loadGeneration) return;
     if (backup != null) setState(() => _backupSchedule = backup);
+    final water = await waterF;
+    if (!mounted || generation != _loadGeneration) return;
+    if (water != null) {
+      setState(() {
+        _waterMl = water.drunkMl;
+        _waterGoalMl = water.goalMl;
+        _usesImperialUnits = water.imperial;
+        _waterFailed = false;
+      });
+    } else if (locator.isRegistered<GetWaterIntakeUsecase>()) {
+      // Журнал воды в приложении есть, но прочитать его не удалось: показываем
+      // карточку ошибки с повтором вместо молчаливого исчезновения.
+      setState(() {
+        _waterMl = null;
+        _waterGoalMl = 0;
+        _waterFailed = true;
+      });
+    }
+  }
+
+  /// Вода за текущие логические сутки и дневная цель. Без журнала воды
+  /// (например, в тестах) вкладка работает как раньше — без карточки воды.
+  Future<({int drunkMl, int goalMl, bool imperial})?> _water() async {
+    if (!locator.isRegistered<GetWaterIntakeUsecase>()) return null;
+    try {
+      final config = await locator<GetConfigUsecase>().getConfig();
+      final user = await locator<GetUserUsecase>().getUserData();
+      final entries = await locator<GetWaterIntakeUsecase>().getTodayEntries(
+        dayStartOffsetTotalMinutes: config.dayStartOffsetTotalMinutes,
+      );
+      final drunkMl = entries.fold<int>(0, (sum, e) => sum + e.amountMl);
+      final goalMl = config.effectiveDailyWaterGoalMl(
+        user.gender,
+        caloriesProfile: user.caloriesProfile,
+      );
+      return (
+        drunkMl: drunkMl,
+        goalMl: goalMl,
+        // Вода — это пищевой объём, поэтому единицы те же, что у чипа воды
+        // на главном экране (HomeBloc тоже берёт usesImperialFoodUnits).
+        imperial: config.usesImperialFoodUnits,
+      );
+    } catch (_) {
+      // Журнал воды необязателен: при ошибке вкладка работает без карточки.
+      return null;
+    }
+  }
+
+  Future<void> _logWater() async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => LogWaterDialog(usesImperialUnits: _usesImperialUnits),
+    );
+    // Диалог пишет воду через HomeBloc, а не через LazyStore, поэтому
+    // обновляем вкладку сами после закрытия.
+    if (mounted) await _load();
   }
 
   /// Состояние резервной копии по расписанию. Без хранилища копий (например,
@@ -300,6 +368,12 @@ class _LazyPageState extends State<LazyPage> {
           hasData: _hasData,
         ),
         onOpenBackup: _openBackup,
+        waterMl: _waterMl,
+        waterGoalMl: _waterMl == null ? null : _waterGoalMl,
+        usesImperialUnits: _usesImperialUnits,
+        onLogWater: _waterMl == null ? null : _logWater,
+        waterFailed: _waterFailed,
+        onRetryWater: _load,
         onToggleHabitToday: () => _setHabit(_habit.toggle(now)),
         onPickHabit: (id) => _setHabit(_habit.pick(id)),
       ),
@@ -410,6 +484,16 @@ class LazyView extends StatelessWidget {
   final BackupCardModel? backup;
   final VoidCallback? onOpenBackup;
 
+  /// Вода за сегодня и дневная цель; null — карточку воды не показываем.
+  final int? waterMl;
+  final int? waterGoalMl;
+  final bool usesImperialUnits;
+  final VoidCallback? onLogWater;
+
+  /// Журнал воды не прочитался — показать карточку ошибки с повтором.
+  final bool waterFailed;
+  final VoidCallback? onRetryWater;
+
   const LazyView({
     super.key,
     required this.now,
@@ -428,6 +512,12 @@ class LazyView extends StatelessWidget {
     required this.onPickHabit,
     this.backup,
     this.onOpenBackup,
+    this.waterMl,
+    this.waterGoalMl,
+    this.usesImperialUnits = false,
+    this.onLogWater,
+    this.waterFailed = false,
+    this.onRetryWater,
   });
 
   @override
@@ -471,6 +561,20 @@ class LazyView extends StatelessWidget {
               onToggleToday: onToggleHabitToday,
               onPick: onPickHabit,
             ),
+            if (waterMl != null &&
+                waterGoalMl != null &&
+                onLogWater != null) ...[
+              const SizedBox(height: 12),
+              WaterCard(
+                drunkMl: waterMl!,
+                goalMl: waterGoalMl!,
+                usesImperialUnits: usesImperialUnits,
+                onAdd: onLogWater!,
+              ),
+            ] else if (waterFailed && onRetryWater != null) ...[
+              const SizedBox(height: 12),
+              WaterErrorCard(onRetry: onRetryWater!),
+            ],
             const SizedBox(height: 12),
             WeekSummaryCard(week: week),
             const SizedBox(height: 12),

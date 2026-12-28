@@ -985,6 +985,7 @@
   "lazyWaistRiskHigh": "Талия заметно больше половины роста: риск для здоровья высокий. Стоит обсудить план с врачом.",
   "lazyWaistRiskIncreased": "Талия больше половины роста: риск для здоровья повышен. Ориентир — меньше половины роста.",
   "lazyWaistUnit": "см",
+  "lazyWaterLoadError": "Не удалось загрузить воду за сегодня.",
   "lazyWeekSummaryCheckIns": "{count, plural, one{отметка голода} few{отметки голода} many{отметок голода} other{отметки голода}}",
   "@lazyWeekSummaryCheckIns": {
     "placeholders": {

@@ -1144,6 +1144,7 @@
   "lazyWaistRiskHigh": "Your waist is well above half your height: health risk is high. It is worth discussing a plan with a doctor.",
   "lazyWaistRiskIncreased": "Your waist is more than half your height: health risk is increased. Aim for less than half your height.",
   "lazyWaistUnit": "cm",
+  "lazyWaterLoadError": "Could not load today's water.",
   "lazyWeekSummaryCheckIns": "{count, plural, one{hunger check-in} other{hunger check-ins}}",
   "@lazyWeekSummaryCheckIns": {
     "placeholders": {
